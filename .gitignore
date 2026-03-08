@@ -1,0 +1,15 @@
+# Build & runtime artifacts
+dist/
+.wrangler/
+node_modules/
+__pycache__/
+*.pyc
+.env
+*.kubeconfig
+*.private.json
+raw_shots/
+docs/images/raw/
+scratch/
+*.log
+tmp/
+AUTODEV_REPORT.md
