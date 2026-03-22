@@ -1,0 +1,11 @@
+# GKE Workload Identity Federation example.
+# Binds a Kubernetes ServiceAccount (KSA) to a GCP IAM ServiceAccount (GSA)
+# with ZERO long-lived JSON private key files stored inside Kubernetes Secrets.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubeforge-wi-sa
+  namespace: kubeforge
+  annotations:
+    iam.gke.io/gcp-service-account: kubeforge-app-gsa@k8s-learn-shy.iam.gserviceaccount.com
+automountServiceAccountToken: true

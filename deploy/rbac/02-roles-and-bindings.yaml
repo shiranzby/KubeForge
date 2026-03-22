@@ -1,0 +1,74 @@
+# Least-privilege namespace deployer Role (ONLY for V1 Jenkins-direct lab).
+# Note: in V2 GitOps, Jenkins loses this Role completely; Argo CD takes over.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-deployer-role
+  namespace: kubeforge
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "events", "endpoints"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  # Deliberately EXCLUDED: secrets (delete/read), roles/rolebindings (privilege escalation),
+  # and cluster-wide nodes/namespaces.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer-binding
+  namespace: kubeforge
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-deployer-sa
+    namespace: kubeforge
+roleRef:
+  kind: Role
+  name: jenkins-deployer-role
+  apiGroup: rbac.authorization.k8s.io
+---
+# Cluster-wide read-only SRE observer role (explicitly excludes Secrets!)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ops-readonly-clusterrole
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "namespaces", "pods", "pods/log", "services", "events", "endpoints", "configmaps", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io", "gateway.networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies", "gateways", "httproutes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling", "policy"]
+    resources: ["horizontalpodautoscalers", "poddisruptionbudgets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ops-readonly-binding
+subjects:
+  - kind: ServiceAccount
+    name: ops-readonly-sa
+    namespace: kubeforge
+roleRef:
+  kind: ClusterRole
+  name: ops-readonly-clusterrole
+  apiGroup: rbac.authorization.k8s.io
