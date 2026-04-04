@@ -1,0 +1,38 @@
+# Manager VM (k8s-mgr) Docker Compose stack for Jenkins CI + Kuboard v3 UI.
+# Both UIs bind strictly to 127.0.0.1; access via SSH/IAP port-forwarding:
+#   gcloud compute ssh k8s-mgr --tunnel-through-iap -- -L 8080:127.0.0.1:8080 -L 10088:127.0.0.1:10088
+# Before starting, export the host Docker socket GID so Jenkins (USER jenkins) can run `docker`:
+#   export DOCKER_GID="$(stat -c '%g' /var/run/docker.sock)"
+#   docker compose -f deploy/mgr/docker-compose.yaml up -d --build
+services:
+  kubeforge-jenkins:
+    build:
+      context: ../../jenkins
+      dockerfile: Dockerfile
+    container_name: kubeforge-jenkins
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    group_add:
+      - "${DOCKER_GID:-999}"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=true"
+
+  kuboard:
+    image: eipwork/kuboard:v3.5.2.9
+    container_name: kuboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:10088:80"
+    volumes:
+      - kuboard_data:/data
+    environment:
+      KUBOARD_ENDPOINT: "http://127.0.0.1:10088"
+      KUBOARD_AGENT_SERVER_TCP_PORT: "10081"
+
+volumes:
+  jenkins_home:
+  kuboard_data:
