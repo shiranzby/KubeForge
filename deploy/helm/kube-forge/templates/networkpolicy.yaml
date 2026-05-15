@@ -1,0 +1,46 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kube-forge.fullname" . }}-allow-http
+  labels:
+    {{- include "kube-forge.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "kube-forge.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow same-namespace frontend proxy and ServiceHealthCheck operator
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kubeforge-frontend
+        - podSelector:
+            matchLabels:
+              app: kubeforge-shc-operator
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.targetPort }}
+    # Allow ingress-nginx controller and monitoring (Prometheus / Alertmanager) namespaces
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.targetPort }}
+    # Allow GCP L7 Load Balancer / Gateway API health check probes
+    - from:
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.targetPort }}
+{{- end }}

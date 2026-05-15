@@ -1,0 +1,126 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kube-forge.fullname" . }}
+  labels:
+    {{- include "kube-forge.labels" . | nindent 4 }}
+    version: {{ .Values.image.tag | quote }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "kube-forge.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kube-forge.selectorLabels" . | nindent 8 }}
+        version: {{ .Values.image.tag | quote }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: {{ include "kube-forge.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      terminationGracePeriodSeconds: 60
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "kube-forge.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APP_VERSION
+              value: {{ .Values.image.tag | quote }}
+            - name: ENABLE_DEBUG_FAULT
+              value: {{ .Values.env.enableDebugFault | quote }}
+            {{- if .Values.redis.enabled }}
+            - name: REDIS_ADDR
+              value: "kubeforge-redis:{{ .Values.redis.port }}"
+            - name: REDIS_REQUIRED
+              value: {{ .Values.env.redisRequired | quote }}
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.redis.auth.secretName }}
+                  key: {{ .Values.redis.auth.passwordKey }}
+            {{- end }}
+            {{- if .Values.env.ollamaUrl }}
+            - name: OLLAMA_URL
+              value: {{ .Values.env.ollamaUrl | quote }}
+            {{- end }}
+            {{- if .Values.env.ollamaModel }}
+            - name: OLLAMA_MODEL
+              value: {{ .Values.env.ollamaModel | quote }}
+            {{- end }}
+            {{- if .Values.env.rabbitmqApiUrl }}
+            - name: RABBITMQ_API_URL
+              value: {{ .Values.env.rabbitmqApiUrl | quote }}
+            {{- end }}
+            {{- if .Values.env.rabbitmqUser }}
+            - name: RABBITMQ_USER
+              value: {{ .Values.env.rabbitmqUser | quote }}
+            {{- end }}
+            {{- if .Values.env.kafkaBrokerAddr }}
+            - name: KAFKA_BROKER_ADDR
+              value: {{ .Values.env.kafkaBrokerAddr | quote }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kube-forge.fullname" . }}
+  labels:
+    {{- include "kube-forge.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "kube-forge.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

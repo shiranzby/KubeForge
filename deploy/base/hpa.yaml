@@ -1,0 +1,22 @@
+# Standalone HPA manifest for Ch 05-07 beginners (matches Helm chart defaults)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: kubeforge-go
+  namespace: kubeforge
+  labels:
+    app: kubeforge-go
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kubeforge-go
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

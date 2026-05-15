@@ -1,0 +1,163 @@
+{{- if .Values.redis.enabled }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.redis.auth.secretName }}
+  labels:
+    app: kubeforge-redis
+type: Opaque
+stringData:
+  {{ .Values.redis.auth.passwordKey }}: {{ .Values.redis.auth.defaultPassword | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubeforge-redis-conf
+  labels:
+    app: kubeforge-redis
+data:
+  redis.conf: |
+    {{- if .Values.redis.persistence.enabled }}
+    appendonly yes
+    {{- else }}
+    appendonly no
+    {{- end }}
+    maxmemory 64mb
+    maxmemory-policy allkeys-lru
+    protected-mode yes
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubeforge-redis-headless
+  labels:
+    app: kubeforge-redis
+spec:
+  clusterIP: None
+  selector:
+    app: kubeforge-redis
+  ports:
+    - name: redis
+      port: {{ .Values.redis.port }}
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kubeforge-redis
+  labels:
+    app: kubeforge-redis
+spec:
+  serviceName: kubeforge-redis-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kubeforge-redis
+  template:
+    metadata:
+      labels:
+        app: kubeforge-redis
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          command:
+            - sh
+            - -c
+            - exec redis-server /etc/redis/redis.conf --requirepass "$REDIS_PASSWORD"
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.redis.auth.secretName }}
+                  key: {{ .Values.redis.auth.passwordKey }}
+          ports:
+            - name: redis
+              containerPort: {{ .Values.redis.port }}
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --no-auth-warning ping | grep -q PONG
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          volumeMounts:
+            - name: redis-conf
+              mountPath: /etc/redis/redis.conf
+              subPath: redis.conf
+            - name: redis-data
+              mountPath: /data
+      volumes:
+        - name: redis-conf
+          configMap:
+            name: kubeforge-redis-conf
+        {{- if not .Values.redis.persistence.enabled }}
+        - name: redis-data
+          emptyDir: {}
+        {{- end }}
+  {{- if .Values.redis.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.redis.persistence.storageClass }}
+        storageClassName: {{ .Values.redis.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.redis.persistence.size | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubeforge-redis
+  labels:
+    app: kubeforge-redis
+spec:
+  type: ClusterIP
+  selector:
+    app: kubeforge-redis
+  ports:
+    - name: redis
+      port: {{ .Values.redis.port }}
+      targetPort: redis
+{{- if .Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubeforge-redis-only-from-go
+spec:
+  podSelector:
+    matchLabels:
+      app: kubeforge-redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "kube-forge.selectorLabels" . | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              tier: backend-go
+      ports:
+        - protocol: TCP
+          port: {{ .Values.redis.port }}
+{{- end }}
+{{- end }}

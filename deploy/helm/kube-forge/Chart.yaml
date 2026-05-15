@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kube-forge
+description: KubeForge V2 Go Microservice Helm Chart (Argo CD GitOps + HPA + PDB + Prometheus)
+type: application
+version: 0.2.0
+appVersion: "v2.2.0"

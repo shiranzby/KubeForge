@@ -1,0 +1,100 @@
+# Zero-trust ingress NetworkPolicy suite for namespace `kubeforge`
+# Requires a NetworkPolicy-enforcing CNI (e.g. GKE Calico / Dataplane V2).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: kubeforge
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend
+  namespace: kubeforge
+spec:
+  podSelector:
+    matchLabels:
+      app: kubeforge-frontend
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - podSelector:
+            matchLabels:
+              app: kubeforge-shc-operator
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-go-and-canary
+  namespace: kubeforge
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["kubeforge-go", "kubeforge-go-canary"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kubeforge-frontend
+        - podSelector:
+            matchLabels:
+              app: kubeforge-shc-operator
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-only-from-go
+  namespace: kubeforge
+spec:
+  podSelector:
+    matchLabels:
+      app: kubeforge-redis
+  policyTypes:
+    - Ingress
+  ingress:
+    # Two separate items act as logical OR: allow app=kubeforge-go OR tier=backend-go
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kubeforge-go
+        - podSelector:
+            matchLabels:
+              tier: backend-go
+      ports:
+        - protocol: TCP
+          port: 6379
