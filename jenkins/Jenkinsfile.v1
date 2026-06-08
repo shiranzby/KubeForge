@@ -1,0 +1,51 @@
+pipeline {
+  agent any
+  environment {
+    GCP_PROJECT = 'k8s-learn-shy'
+    REGION      = 'us-central1'
+    REGISTRY    = 'us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge'
+    IMAGE_NAME  = 'kubeforge-nginx'
+    GIT_SHA     = sh(script: "git rev-parse --short HEAD 2>/dev/null || echo manual", returnStdout: true).trim()
+    APP_TAG     = "v1.0.${BUILD_NUMBER}-${GIT_SHA}"
+  }
+  stages {
+    stage('Checkout & Lint') {
+      steps {
+        sh 'test -f app-v1-nginx/Dockerfile && test -f app-v1-nginx/index.html'
+      }
+    }
+    stage('Build OCI Image') {
+      steps {
+        sh """
+          docker build \
+            --build-arg APP_VERSION=${APP_TAG} \
+            --build-arg GIT_SHA=${GIT_SHA} \
+            -t ${REGISTRY}/${IMAGE_NAME}:${APP_TAG} \
+            app-v1-nginx/
+        """
+      }
+    }
+    stage('Vulnerability Scan (Trivy)') {
+      steps {
+        sh "trivy image --exit-code 0 --severity HIGH,CRITICAL ${REGISTRY}/${IMAGE_NAME}:${APP_TAG} || true"
+      }
+    }
+    stage('Push to Artifact Registry') {
+      steps {
+        sh """
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          docker push ${REGISTRY}/${IMAGE_NAME}:${APP_TAG}
+        """
+      }
+    }
+    stage('Direct Deploy to GKE (V1)') {
+      steps {
+        sh """
+          kubectl apply -f deploy/base/v1-nginx.yaml
+          kubectl -n kubeforge set image deployment/kubeforge-web web=${REGISTRY}/${IMAGE_NAME}:${APP_TAG}
+          kubectl -n kubeforge rollout status deployment/kubeforge-web --timeout=120s
+        """
+      }
+    }
+  }
+}

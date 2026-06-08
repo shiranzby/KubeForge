@@ -1,0 +1,66 @@
+# Lightweight in-cluster Git daemon for learning Argo CD GitOps without needing GitHub PATs.
+# In production, ALWAYS use an external Git platform (GitHub/GitLab/Gitea) with branch protection & signed commits.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-server
+  namespace: argocd
+  labels:
+    app: git-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: git-server
+  template:
+    metadata:
+      labels:
+        app: git-server
+    spec:
+      containers:
+        - name: git-daemon
+          image: alpine:3.20
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              apk add --no-cache git git-daemon
+              mkdir -p /git
+              if [ ! -d /git/kube-forge-lab.git ]; then
+                git init --bare /git/kube-forge-lab.git
+                git -C /git/kube-forge-lab.git symbolic-ref HEAD refs/heads/main
+              fi
+              exec git daemon --reuseaddr --listen=0.0.0.0 --verbose --base-path=/git --export-all --enable=receive-pack /git
+          ports:
+            - name: git
+              containerPort: 9418
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 96Mi
+          volumeMounts:
+            - name: repo-data
+              mountPath: /git
+      volumes:
+        - name: repo-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-server
+  namespace: argocd
+  labels:
+    app: git-server
+spec:
+  type: ClusterIP
+  selector:
+    app: git-server
+  ports:
+    - name: git
+      port: 9418
+      targetPort: git

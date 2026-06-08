@@ -1,0 +1,34 @@
+# Zero-dependency in-cluster GitOps Application pointing to deploy/argocd-git/incluster-git-server.yaml.
+# Pair with: argocd/application.yaml (external GitHub repo).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubeforge-go
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: git://git-server.argocd.svc.cluster.local:9418/kube-forge-lab.git
+    targetRevision: main
+    path: deploy/helm/kube-forge
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kubeforge
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: kubeforge-go
+      jsonPointers:
+        - /spec/replicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true

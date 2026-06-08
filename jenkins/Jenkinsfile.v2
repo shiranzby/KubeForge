@@ -1,0 +1,130 @@
+pipeline {
+  agent any
+  parameters {
+    string(
+      name: 'GITOPS_REPO_URL',
+      defaultValue: '',
+      description: 'Optional override for GitOps push remote (e.g. git://git-server.argocd.svc.cluster.local:9418/kube-forge-lab.git or https://github.com/<OWNER>/KubeForge.git). Leave empty to push to origin.'
+    )
+    string(
+      name: 'GITOPS_BRANCH',
+      defaultValue: 'main',
+      description: 'Target branch watched by Argo CD.'
+    )
+  }
+  environment {
+    GCP_PROJECT           = 'k8s-learn-shy'
+    REGION                = 'us-central1'
+    REGISTRY              = 'us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge'
+    IMAGE_NAME            = 'kubeforge-go'
+    GIT_SHA               = sh(script: "git rev-parse --short HEAD 2>/dev/null || echo manual", returnStdout: true).trim()
+    APP_TAG               = "v2.0.${BUILD_NUMBER}-${GIT_SHA}"
+    GITOPS_CREDENTIALS_ID = 'gitops-git-token'
+  }
+  stages {
+    stage('Unit Test (Go)') {
+      steps {
+        dir('app-go') {
+          sh 'go test -v ./...'
+        }
+      }
+    }
+    stage('Build OCI Image') {
+      steps {
+        sh """
+          docker build \
+            --build-arg APP_VERSION=${APP_TAG} \
+            --build-arg GIT_SHA=${GIT_SHA} \
+            -t ${REGISTRY}/${IMAGE_NAME}:${APP_TAG} \
+            app-go/
+        """
+      }
+    }
+    stage('Vulnerability Scan') {
+      steps {
+        sh "trivy image --exit-code 0 --severity HIGH,CRITICAL ${REGISTRY}/${IMAGE_NAME}:${APP_TAG} || true"
+      }
+    }
+    stage('Push to Artifact Registry') {
+      steps {
+        sh """
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          docker push ${REGISTRY}/${IMAGE_NAME}:${APP_TAG}
+        """
+      }
+    }
+    stage('Update GitOps Manifest (V2)') {
+      steps {
+        sh '''
+          set -eu
+          # Use yq so only the backend image.tag is updated (plain sed mutates frontend.image.tag too!)
+          yq -i '.image.tag = strenv(APP_TAG)' deploy/helm/kube-forge/values.yaml
+
+          git config user.name "kubeforge-ci-bot"
+          git config user.email "ci-bot@example.com"
+          git add deploy/helm/kube-forge/values.yaml
+          git commit -m "chore(gitops): bump kubeforge-go to ${APP_TAG}" || echo "no changes"
+
+          TARGET_REPO="${GITOPS_REPO_URL:-}"
+          TARGET_BRANCH="${GITOPS_BRANCH:-main}"
+          if [ -z "${TARGET_REPO}" ]; then
+            TARGET_REPO="$(git remote get-url origin 2>/dev/null || true)"
+          fi
+
+          if [ -z "${TARGET_REPO}" ]; then
+            echo "GITOPS_REPO_URL not configured and no origin remote found; skipping git push."
+          elif printf '%s' "${TARGET_REPO}" | grep -q '^git://'; then
+            # In-cluster git-server (no auth required in lab network)
+            git push "${TARGET_REPO}" "HEAD:refs/heads/${TARGET_BRANCH}"
+          else
+            echo "NON_INTERNAL_REMOTE=${TARGET_REPO}"
+            echo "External push is handled in the credential-bound step below (no token in URL or argv)."
+          fi
+        '''
+        script {
+          def targetRepo = (params.GITOPS_REPO_URL ?: '').trim()
+          if (!targetRepo) {
+            targetRepo = sh(script: "git remote get-url origin 2>/dev/null || true", returnStdout: true).trim()
+          }
+          if (targetRepo && targetRepo.startsWith('https://')) {
+            def hasCred = false
+            try {
+              withCredentials([usernamePassword(
+                credentialsId: env.GITOPS_CREDENTIALS_ID,
+                usernameVariable: 'GIT_USER',
+                passwordVariable: 'GIT_PASS'
+              )]) {
+                hasCred = true
+                env.TARGET_REPO_SAFE = targetRepo
+                sh '''
+                  set -eu
+                  ASKPASS_SCRIPT="$(mktemp)"
+                  trap 'rm -f "${ASKPASS_SCRIPT}"' EXIT
+                  chmod 0700 "${ASKPASS_SCRIPT}"
+                  cat > "${ASKPASS_SCRIPT}" <<'EOF'
+#!/bin/sh
+case "$1" in
+  *Username*|*username*) printf '%s\n' "${GIT_USER}" ;;
+  *) printf '%s\n' "${GIT_PASS}" ;;
+esac
+EOF
+                  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="${ASKPASS_SCRIPT}" \
+                    git push "${TARGET_REPO_SAFE}" "HEAD:refs/heads/${GITOPS_BRANCH:-main}"
+                '''
+              }
+            } catch (err) {
+              if (!hasCred) {
+                echo "Jenkins credential '${env.GITOPS_CREDENTIALS_ID}' not configured; skipping HTTPS push (configure username/password credential before enabling)."
+              } else {
+                throw err
+              }
+            }
+          } else if (targetRepo && !targetRepo.startsWith('git://')) {
+            echo "Remote '${targetRepo}' is SSH or unsupported scheme; configure sshagent('${env.GITOPS_CREDENTIALS_ID}') before enabling push."
+          }
+          echo "V2: Jenkins does NOT hold GKE credentials; Argo CD reconciles Git -> GKE."
+        }
+      }
+    }
+  }
+}

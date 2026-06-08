@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubeforge-shc-operator
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shiranzby/KubeForge.git
+    targetRevision: main
+    path: operator
+    directory:
+      include: "{crd-servicehealthcheck.yaml,deploy-operator.yaml,sample-shc.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kubeforge
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
