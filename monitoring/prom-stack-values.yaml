@@ -1,0 +1,66 @@
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 768Mi
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ['alertname', 'namespace']
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 1h
+      receiver: 'null-webhook'
+      routes:
+        - match:
+            severity: critical
+          receiver: 'kubeforge-webhook'
+    receivers:
+      - name: 'null-webhook'
+      - name: 'kubeforge-webhook'
+        webhook_configs:
+          # POSTs alert payload to kubeforge-go's /api/events endpoint (returns HTTP 202 Accepted)
+          - url: 'http://kubeforge-go.kubeforge.svc.cluster.local:80/api/events'
+            send_resolved: true
+    inhibit_rules:
+      - source_match:
+          alertname: KubeForgeServiceNoEndpoints
+        target_match:
+          alertname: KubeForgeHighErrorRate
+        equal: ['namespace']
+
+grafana:
+  adminPassword: "kubeforge-admin"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  additionalDataSources:
+    - name: Loki
+      uid: Loki
+      type: loki
+      url: http://loki.logging.svc.cluster.local:3100
+      access: proxy
+      isDefault: false

@@ -1,0 +1,20 @@
+# Standalone ServiceMonitor (must match kube-prometheus-stack's serviceMonitorSelector label)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kubeforge-go-sm
+  namespace: monitoring
+  labels:
+    release: kube-prom-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - kubeforge
+  selector:
+    matchLabels:
+      app: kubeforge-go
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

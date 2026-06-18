@@ -1,0 +1,61 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kubeforge-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prom-stack
+spec:
+  groups:
+    - name: kubeforge.rules
+      rules:
+        - alert: KubeForgePodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="kubeforge"}[10m]) > 2
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.pod }} is restarting repeatedly in kubeforge namespace"
+            description: "Container {{ $labels.container }} restarted more than 2 times in the last 10 minutes."
+
+        - alert: KubeForgeHighErrorRate
+          expr: |
+            sum by (namespace, route) (rate(kubeforge_http_requests_total{status=~"5.."}[2m]))
+            /
+            clamp_min(sum by (namespace, route) (rate(kubeforge_http_requests_total[2m])), 0.001) > 0.05
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "KubeForge HTTP 5xx error rate > 5% on route {{ $labels.route }}"
+            description: "5xx ratio exceeded 5% over the last 2 minutes for route {{ $labels.route }} (zero-RPS guard prevents NaN)."
+
+        - alert: KubeForgeHighMemoryUsage
+          expr: |
+            sum by (namespace, pod, container) (
+              container_memory_working_set_bytes{namespace="kubeforge",container!="",container!="POD"}
+            )
+            /
+            (
+              sum by (namespace, pod, container) (
+                kube_pod_container_resource_limits{namespace="kubeforge",resource="memory",container!="",container!="POD"}
+              ) > 0
+            ) > 0.85
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} ({{ $labels.container }}) memory usage > 85% of limit"
+            description: "Approaching OOMKilled threshold (excludes pods without memory limits and pause container POD)."
+
+        # Note (Kubernetes 1.33+): Endpoints API is deprecated in favor of EndpointSlice.
+        # On kube-state-metrics v2.15+, you can migrate to kube_endpointslice_address_available / serving count
+        # once your cluster's kube-state-metrics dashboard rules are upgraded.
+        - alert: KubeForgeServiceNoEndpoints
+          expr: kube_endpoint_address_available{namespace="kubeforge"} == 0
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "Service {{ $labels.endpoint }} has zero ready endpoints"
+            description: "Check Service selector, targetPort, or Pod readinessProbe (also inspect EndpointSlice on K8s 1.33+)."

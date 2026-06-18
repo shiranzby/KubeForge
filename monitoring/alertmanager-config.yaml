@@ -1,0 +1,35 @@
+# Declarative AlertmanagerConfig CRD example for namespace-scoped critical alert routing.
+# Requires kube-prometheus-stack Alertmanager selector to include this resource/label.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: kubeforge-critical-webhook
+  namespace: monitoring
+  labels:
+    release: kube-prom-stack
+spec:
+  route:
+    groupBy: ["alertname", "namespace"]
+    groupWait: 10s
+    groupInterval: 1m
+    repeatInterval: 1h
+    receiver: "kubeforge-events-webhook"
+    matchers:
+      - name: severity
+        value: critical
+        matchType: "="
+  receivers:
+    - name: "kubeforge-events-webhook"
+      webhookConfigs:
+        - url: "http://kubeforge-go.kubeforge.svc.cluster.local:80/api/events"
+          sendResolved: true
+  inhibitRules:
+    - sourceMatch:
+        - name: alertname
+          value: KubeForgeServiceNoEndpoints
+          matchType: "="
+      targetMatch:
+        - name: alertname
+          value: KubeForgeHighErrorRate
+          matchType: "="
+      equal: ["namespace"]
