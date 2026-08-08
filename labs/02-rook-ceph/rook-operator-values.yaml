@@ -1,0 +1,24 @@
+# Rook-Ceph Operator Helm values (helm repo add rook-release https://charts.rook.io/release)
+# Enable both RBD (ReadWriteOnce block) and CephFS (ReadWriteMany shared filesystem) CSI drivers.
+crds:
+  enabled: true
+
+csi:
+  enableRbdDriver: true
+  enableCephfsDriver: true
+  enableGrpcMetrics: false
+  # Keep provisioner replicas minimal for lab clusters
+  provisionerReplicas: 1
+
+enableDiscoveryDaemon: true
+
+monitoring:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

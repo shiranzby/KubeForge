@@ -1,0 +1,49 @@
+# Demo ReadWriteOnce block PVC backed by Rook-Ceph RBD (storageclass-rbd.yaml)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: demo-rbd-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: demo-rbd-pod
+  namespace: default
+  labels:
+    app: demo-rbd-pod
+spec:
+  restartPolicy: Always
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - |
+          echo "Mounted Rook-Ceph RBD at /mnt/rbd"
+          while true; do
+            echo "$(date -u) rbd-ok" >> /mnt/rbd/heartbeat.log
+            sleep 15
+          done
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+      volumeMounts:
+        - name: rbd-data
+          mountPath: /mnt/rbd
+  volumes:
+    - name: rbd-data
+      persistentVolumeClaim:
+        claimName: demo-rbd-pvc

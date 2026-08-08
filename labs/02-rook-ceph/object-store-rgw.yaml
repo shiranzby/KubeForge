@@ -1,0 +1,37 @@
+apiVersion: ceph.rook.io/v1
+kind: CephObjectStore
+metadata:
+  name: kubeforge-store
+  namespace: rook-ceph
+spec:
+  metadataPool:
+    failureDomain: osd
+    replicated:
+      size: 2
+  dataPool:
+    failureDomain: osd
+    replicated:
+      size: 2
+  preservePoolsOnDelete: false
+  gateway:
+    port: 80
+    instances: 1
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: rook-ceph-bucket
+provisioner: rook-ceph.ceph.rook.io/bucket
+reclaimPolicy: Delete
+parameters:
+  objectStoreName: kubeforge-store
+  objectStoreNamespace: rook-ceph
+---
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: kubeforge-artifacts-obc
+  namespace: kubeforge
+spec:
+  generateBucketName: kubeforge-artifacts
+  storageClassName: rook-ceph-bucket
