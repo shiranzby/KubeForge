@@ -1,0 +1,24 @@
+# Bitnami RabbitMQ Helm Chart values (alternative to rabbitmq-statefulset.yaml)
+replicaCount: 3
+auth:
+  username: kubeforge
+  password: "change-me-in-prod"
+  erlangCookie: "kubeforge-lab-erlang-cookie"
+clustering:
+  enabled: true
+  forceBoot: false
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: false
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClass: standard-rwo
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
