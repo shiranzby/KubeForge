@@ -1,0 +1,29 @@
+apiVersion: ops.kubeforge.io/v1alpha1
+kind: ServiceHealthCheck
+metadata:
+  name: kubeforge-go-health
+  namespace: kubeforge
+spec:
+  targetUrl: http://kubeforge-go.kubeforge.svc.cluster.local/readyz
+  intervalSeconds: 15
+  expectStatus: 200
+---
+apiVersion: ops.kubeforge.io/v1alpha1
+kind: ServiceHealthCheck
+metadata:
+  name: kubeforge-frontend-health
+  namespace: kubeforge
+spec:
+  targetUrl: http://kubeforge-frontend.kubeforge.svc.cluster.local/
+  intervalSeconds: 15
+  expectStatus: 200
+---
+apiVersion: ops.kubeforge.io/v1alpha1
+kind: ServiceHealthCheck
+metadata:
+  name: fault-broken-svc-check
+  namespace: kubeforge
+spec:
+  targetUrl: http://fault-broken-svc.kubeforge.svc.cluster.local/
+  intervalSeconds: 15
+  expectStatus: 200

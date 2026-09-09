@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: shc-operator-sa
+  namespace: kubeforge
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: shc-operator-role
+  namespace: kubeforge
+rules:
+  - apiGroups: ["ops.kubeforge.io"]
+    resources: ["servicehealthchecks"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["ops.kubeforge.io"]
+    resources: ["servicehealthchecks/status"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: shc-operator-rb
+  namespace: kubeforge
+subjects:
+  - kind: ServiceAccount
+    name: shc-operator-sa
+    namespace: kubeforge
+roleRef:
+  kind: Role
+  name: shc-operator-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeforge-shc-operator
+  namespace: kubeforge
+  labels:
+    app: kubeforge-shc-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kubeforge-shc-operator
+  template:
+    metadata:
+      labels:
+        app: kubeforge-shc-operator
+    spec:
+      serviceAccountName: shc-operator-sa
+      securityContext:
+        runAsNonRoot: true
+        # Matches `adduser -D -u 10002 operator` / `USER 10002` in operator/Dockerfile
+        runAsUser: 10002
+        runAsGroup: 10002
+      containers:
+        - name: operator
+          # Replace <PROJECT_ID> (default lab project: k8s-learn-shy) when pushing to your own Artifact Registry:
+          #   us-central1-docker.pkg.dev/<PROJECT_ID>/kube-forge/kubeforge-operator:v1.0.0
+          image: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-operator:v1.0.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: WATCH_NAMESPACE
+              value: kubeforge
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
