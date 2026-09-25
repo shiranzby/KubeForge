@@ -1,0 +1,70 @@
+# Production-style Harbor Helm values with PVC persistence enabled across stateful components.
+# Override storageClass (e.g. --set persistence.persistentVolumeClaim.registry.storageClass=rook-ceph-block)
+# and harborAdminPassword before deploying!
+expose:
+  type: clusterIP
+  tls:
+    enabled: false
+externalURL: https://harbor.kubeforge.local
+# Lab placeholder ONLY; override via --set harborAdminPassword=... or ExternalSecrets
+harborAdminPassword: "Harbor12345-change-me"
+
+persistence:
+  enabled: true
+  resourcePolicy: keep
+  persistentVolumeClaim:
+    registry:
+      storageClass: standard-rwo
+      accessMode: ReadWriteOnce
+      size: 10Gi
+    jobservice:
+      jobLog:
+        storageClass: standard-rwo
+        accessMode: ReadWriteOnce
+        size: 1Gi
+    database:
+      storageClass: standard-rwo
+      accessMode: ReadWriteOnce
+      size: 2Gi
+    redis:
+      storageClass: standard-rwo
+      accessMode: ReadWriteOnce
+      size: 1Gi
+    trivy:
+      storageClass: standard-rwo
+      accessMode: ReadWriteOnce
+      size: 5Gi
+
+trivy:
+  enabled: true
+notary:
+  enabled: false
+chartmuseum:
+  enabled: false
+
+core:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+registry:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+portal:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 256Mi }
+database:
+  internal:
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+redis:
+  internal:
+    resources:
+      requests: { cpu: 20m, memory: 64Mi }
+      limits: { cpu: 200m, memory: 256Mi }
+jobservice:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }

@@ -1,0 +1,42 @@
+# Harbor Enterprise Registry Helm values (helm repo add harbor https://helm.goharbor.io)
+expose:
+  type: clusterIP
+  tls:
+    enabled: false
+externalURL: http://127.0.0.1:18085
+# Lab default admin password; MUST override via --set harborAdminPassword=... in real envs
+harborAdminPassword: "Harbor12345"
+persistence:
+  enabled: false # Set true + storageClass: rook-ceph-block (or standard-rwo) for persistent registry
+trivy:
+  enabled: true
+notary:
+  enabled: false
+chartmuseum:
+  enabled: false
+core:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+registry:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+portal:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 256Mi }
+database:
+  internal:
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+redis:
+  internal:
+    resources:
+      requests: { cpu: 20m, memory: 64Mi }
+      limits: { cpu: 200m, memory: 256Mi }
+jobservice:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }

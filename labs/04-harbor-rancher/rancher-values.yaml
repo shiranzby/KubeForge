@@ -1,0 +1,16 @@
+# Rancher v2.9 Multi-Cluster Manager Helm values
+# helm repo add rancher-latest https://releases.rancher.com/server-charts/latest
+# Requires cert-manager installed first.
+hostname: rancher.kubeforge.local
+replicas: 1
+bootstrapPassword: "kubeforge-rancher-init"
+ingress:
+  enabled: false
+tls: external
+resources:
+  requests:
+    cpu: 250m
+    memory: 1Gi
+  limits:
+    cpu: 1500m
+    memory: 3Gi
