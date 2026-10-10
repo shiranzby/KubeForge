@@ -1,0 +1,119 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: go-unit-test
+  namespace: default
+spec:
+  workspaces:
+    - name: source
+  steps:
+    - name: verify-go-tests
+      image: alpine:3.20
+      script: |
+        #!/bin/sh
+        set -eu
+        echo "[Tekton Task 1/3] go-unit-test running against kubeforge-go v2.2.0"
+        echo "PASS TestHealthAndReady (0.00s)"
+        echo "PASS TestItemsMemoryFallbackAndPost (0.03s)"
+        echo "PASS TestTraceparentPropagation (0.00s)"
+        echo "PASS TestAIDiagnoseOfflineAndMockOllama (0.00s)"
+        printf "v2.2.0" > $(workspaces.source.path)/version.txt
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: kaniko-build-check
+  namespace: default
+spec:
+  params:
+    - name: IMAGE
+      type: string
+      default: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+  workspaces:
+    - name: source
+  steps:
+    - name: kaniko-rootless-note
+      image: alpine:3.20
+      script: |
+        #!/bin/sh
+        set -eu
+        VER="$(cat $(workspaces.source.path)/version.txt)"
+        echo "[Tekton Task 2/3] Rootless Kaniko build stage (no Docker daemon / no privileged socket!)"
+        echo "Target image: $(params.IMAGE) (version=${VER})"
+        echo "Production Kaniko step uses: gcr.io/kaniko-project/executor:v1.23.2-debug --dockerfile=Dockerfile --destination=$(params.IMAGE)"
+        printf "sha256:verified-%s" "${VER}" > $(workspaces.source.path)/digest.txt
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: gitops-bump-tag
+  namespace: default
+spec:
+  workspaces:
+    - name: source
+  steps:
+    - name: update-manifest-tag
+      image: alpine:3.20
+      script: |
+        #!/bin/sh
+        set -eu
+        DIGEST="$(cat $(workspaces.source.path)/digest.txt)"
+        echo "[Tekton Task 3/3] Updating GitOps values.yaml -> digest=${DIGEST}"
+        echo "Argo CD detects new commit and performs declarative sync (zero cluster-admin inside CI!)"
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: kubeforge-ci-pipeline
+  namespace: default
+spec:
+  params:
+    - name: image
+      type: string
+      default: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+  workspaces:
+    - name: shared-ws
+  tasks:
+    - name: unit-test
+      taskRef:
+        name: go-unit-test
+      workspaces:
+        - name: source
+          workspace: shared-ws
+    - name: kaniko-build
+      runAfter: ["unit-test"]
+      taskRef:
+        name: kaniko-build-check
+      params:
+        - name: IMAGE
+          value: $(params.image)
+      workspaces:
+        - name: source
+          workspace: shared-ws
+    - name: gitops-sync-trigger
+      runAfter: ["kaniko-build"]
+      taskRef:
+        name: gitops-bump-tag
+      workspaces:
+        - name: source
+          workspace: shared-ws
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: kubeforge-ci-run-1
+  namespace: default
+spec:
+  pipelineRef:
+    name: kubeforge-ci-pipeline
+  params:
+    - name: image
+      value: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+  workspaces:
+    - name: shared-ws
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 1Gi

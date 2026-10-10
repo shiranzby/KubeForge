@@ -1,0 +1,68 @@
+# Tekton Triggers (Git webhook -> TriggerBinding -> TriggerTemplate -> PipelineRun)
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: kubeforge-git-binding
+  namespace: default
+spec:
+  params:
+    - name: git-repo-url
+      value: $(body.repository.clone_url)
+    - name: git-revision
+      value: $(body.after)
+    - name: image-tag
+      value: $(body.after)
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: kubeforge-ci-template
+  namespace: default
+spec:
+  params:
+    - name: git-repo-url
+      description: Repository clone URL from webhook payload
+    - name: git-revision
+      description: Commit SHA or branch ref
+    - name: image-tag
+      description: Tag suffix for the built OCI image
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: kubeforge-prod-run-
+        namespace: default
+      spec:
+        pipelineRef:
+          name: kubeforge-prod-pipeline
+        taskRunTemplate:
+          serviceAccountName: kaniko-builder-sa
+        params:
+          - name: repo-url
+            value: $(tt.params.git-repo-url)
+          - name: revision
+            value: $(tt.params.git-revision)
+          - name: image
+            value: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:$(tt.params.image-tag)
+        workspaces:
+          - name: shared-ws
+            volumeClaimTemplate:
+              spec:
+                accessModes: ["ReadWriteOnce"]
+                resources:
+                  requests:
+                    storage: 1Gi
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: kubeforge-github-listener
+  namespace: default
+spec:
+  serviceAccountName: tekton-triggers-sa
+  triggers:
+    - name: github-push
+      bindings:
+        - ref: kubeforge-git-binding
+      template:
+        ref: kubeforge-ci-template

@@ -1,0 +1,123 @@
+# Production-style Tekton v1 CI Pipeline: git-clone -> go test -> Trivy scan -> Kaniko build & push
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: git-clone-minimal
+  namespace: default
+spec:
+  params:
+    - name: url
+      type: string
+    - name: revision
+      type: string
+      default: main
+  workspaces:
+    - name: output
+  steps:
+    - name: clone
+      image: alpine/git:2.47.2
+      script: |
+        #!/bin/sh
+        set -eu
+        rm -rf "$(workspaces.output.path)"/*
+        git clone --depth 1 --branch "$(params.revision)" "$(params.url)" "$(workspaces.output.path)"
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: go-test-real
+  namespace: default
+spec:
+  params:
+    - name: source-subdir
+      type: string
+      default: app-go
+  workspaces:
+    - name: source
+  steps:
+    - name: run-go-test
+      image: golang:1.23-alpine
+      workingDir: $(workspaces.source.path)/$(params.source-subdir)
+      script: |
+        #!/bin/sh
+        set -eu
+        go test -v ./...
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: trivy-fs-scan
+  namespace: default
+spec:
+  params:
+    - name: severity
+      type: string
+      default: HIGH,CRITICAL
+    - name: exit-code
+      type: string
+      default: "0"
+  workspaces:
+    - name: source
+  steps:
+    - name: trivy-scan
+      image: aquasec/trivy:0.58.1
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -eu
+        trivy fs --severity "$(params.severity)" --exit-code "$(params.exit-code)" .
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: kubeforge-prod-pipeline
+  namespace: default
+spec:
+  params:
+    - name: repo-url
+      type: string
+      default: https://github.com/shiranzby/KubeForge.git
+    - name: revision
+      type: string
+      default: main
+    - name: image
+      type: string
+      default: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+  workspaces:
+    - name: shared-ws
+  tasks:
+    - name: git-clone
+      taskRef:
+        name: git-clone-minimal
+      params:
+        - name: url
+          value: $(params.repo-url)
+        - name: revision
+          value: $(params.revision)
+      workspaces:
+        - name: output
+          workspace: shared-ws
+    - name: go-test
+      runAfter: ["git-clone"]
+      taskRef:
+        name: go-test-real
+      workspaces:
+        - name: source
+          workspace: shared-ws
+    - name: trivy-scan
+      runAfter: ["go-test"]
+      taskRef:
+        name: trivy-fs-scan
+      workspaces:
+        - name: source
+          workspace: shared-ws
+    - name: kaniko-build
+      runAfter: ["trivy-scan"]
+      taskRef:
+        name: kaniko-build-push
+      params:
+        - name: IMAGE
+          value: $(params.image)
+      workspaces:
+        - name: source
+          workspace: shared-ws

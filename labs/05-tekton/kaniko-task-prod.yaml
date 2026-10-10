@@ -1,0 +1,61 @@
+# Rootless Kaniko Tekton Task (builds and pushes OCI images without Docker daemon or privileged socket)
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: kaniko-build-push
+  namespace: default
+spec:
+  params:
+    - name: IMAGE
+      type: string
+      description: Destination OCI image tag (e.g. us-central1-docker.pkg.dev/<PROJECT_ID>/kube-forge/kubeforge-go:v2.2.0)
+    - name: DOCKERFILE
+      type: string
+      default: app-go/Dockerfile
+    - name: CONTEXT
+      type: string
+      default: app-go
+    - name: EXTRA_ARGS
+      type: array
+      default:
+        - "--cache=true"
+  workspaces:
+    - name: source
+      description: Cloned Git repository workspace
+    - name: dockerconfig
+      description: Secret workspace containing config.json (dockerconfigjson mapped to config.json)
+      optional: true
+  results:
+    - name: IMAGE_DIGEST
+      description: Digest of the built and pushed image
+  steps:
+    - name: build-and-push
+      image: gcr.io/kaniko-project/executor:v1.23.2-debug
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: DOCKER_CONFIG
+          value: /kaniko/.docker
+      args:
+        - --dockerfile=$(params.DOCKERFILE)
+        - --context=dir://$(workspaces.source.path)/$(params.CONTEXT)
+        - --destination=$(params.IMAGE)
+        - --digest-file=$(results.IMAGE_DIGEST.path)
+        - $(params.EXTRA_ARGS[*])
+      volumeMounts:
+        - name: docker-config
+          mountPath: /kaniko/.docker
+          readOnly: true
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          cpu: 1500m
+          memory: 2Gi
+  volumes:
+    - name: docker-config
+      secret:
+        secretName: registry-credentials
+        items:
+          - key: .dockerconfigjson
+            path: config.json
