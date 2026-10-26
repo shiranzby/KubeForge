@@ -1,0 +1,141 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeforge-mesh
+  labels:
+    istio-injection: enabled
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-api-v1
+  namespace: kubeforge-mesh
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mesh-api, version: v1 }
+  template:
+    metadata:
+      labels: { app: mesh-api, version: v1 }
+    spec:
+      containers:
+        - name: app
+          image: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+          env:
+            - { name: APP_VERSION, value: "v1-stable" }
+            - { name: ENABLE_DEBUG_FAULT, value: "false" }
+          ports: [{ containerPort: 8080 }]
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { cpu: 150m, memory: 64Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-api-v2
+  namespace: kubeforge-mesh
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mesh-api, version: v2 }
+  template:
+    metadata:
+      labels: { app: mesh-api, version: v2 }
+    spec:
+      containers:
+        - name: app
+          image: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+          env:
+            - { name: APP_VERSION, value: "v2-canary" }
+            - { name: ENABLE_DEBUG_FAULT, value: "false" }
+          ports: [{ containerPort: 8080 }]
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { cpu: 150m, memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-api
+  namespace: kubeforge-mesh
+  labels: { app: mesh-api }
+spec:
+  selector: { app: mesh-api }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-caller
+  namespace: kubeforge-mesh
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mesh-caller }
+  template:
+    metadata:
+      labels: { app: mesh-caller }
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.10.1
+          command: ["sh", "-c", "while true; do curl -s http://mesh-api:8080/ >/dev/null || true; sleep 1; done"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default-strict-mtls
+  namespace: kubeforge-mesh
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: mesh-api-dr
+  namespace: kubeforge-mesh
+spec:
+  host: mesh-api
+  trafficPolicy:
+    connectionPool:
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 10s
+      baseEjectionTime: 30s
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+    - name: v2
+      labels: { version: v2 }
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: mesh-api-vs
+  namespace: kubeforge-mesh
+spec:
+  hosts:
+    - mesh-api
+  http:
+    - match:
+        - headers:
+            x-canary:
+              exact: "always"
+      route:
+        - destination:
+            host: mesh-api
+            subset: v2
+    - route:
+        - destination:
+            host: mesh-api
+            subset: v1
+          weight: 80
+        - destination:
+            host: mesh-api
+            subset: v2
+          weight: 20

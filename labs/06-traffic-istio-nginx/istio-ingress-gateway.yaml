@@ -1,0 +1,55 @@
+# North-south Istio Gateway + VirtualService routing external HTTP traffic into mesh-api
+# Test via port-forward to istio-ingressgateway:
+#   kubectl -n istio-system port-forward svc/istio-ingressgateway 18080:80
+#   curl -H "Host: mesh.kubeforge.local" http://127.0.0.1:18080/
+#   curl -H "Host: mesh.kubeforge.local" -H "X-Canary: always" http://127.0.0.1:18080/
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: kubeforge-ingress-gw
+  namespace: kubeforge-mesh
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "mesh.kubeforge.local"
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: mesh-api-north-south
+  namespace: kubeforge-mesh
+spec:
+  hosts:
+    - "mesh.kubeforge.local"
+  gateways:
+    - kubeforge-ingress-gw
+  http:
+    - match:
+        - headers:
+            x-canary:
+              exact: "always"
+      route:
+        - destination:
+            host: mesh-api
+            port:
+              number: 8080
+            subset: v2
+    - route:
+        - destination:
+            host: mesh-api
+            port:
+              number: 8080
+            subset: v1
+          weight: 80
+        - destination:
+            host: mesh-api
+            port:
+              number: 8080
+            subset: v2
+          weight: 20

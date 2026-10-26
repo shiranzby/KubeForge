@@ -1,0 +1,25 @@
+# NOTE (Ecosystem Update): Community kubernetes/ingress-nginx entered retirement in March 2026.
+# Prefer Kubernetes Gateway API (HTTPRoute) or Envoy Gateway for new production clusters.
+# This Helm values file is provided for legacy enterprise lab comparison (ClusterIP avoids extra LB billing).
+controller:
+  replicaCount: 1
+  ingressClassResource:
+    name: nginx
+    enabled: true
+    default: false
+  service:
+    # Switch to LoadBalancer only when exposing publicly (provisions a GCP L4 LB)
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: false
+  admissionWebhooks:
+    enabled: true

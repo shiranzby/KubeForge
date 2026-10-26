@@ -1,0 +1,37 @@
+# NOTE (Ecosystem Update): Community kubernetes/ingress-nginx entered retirement in March 2026.
+# For greenfield production clusters, prefer Kubernetes Gateway API (HTTPRoute) or Istio/Envoy Gateway.
+# This manifest remains valid for legacy enterprise maintenance & interview comparison.
+#
+# Header-routing behavior note:
+#   Because `canary-by-header-value: "always"` is set below, ONLY `X-Canary: always` matches 100% canary.
+#   Any other value (INCLUDING `X-Canary: never`!) is NOT forced to 0% canary — it falls through to Cookie
+#   (`canary=always`) and then `canary-weight: "20"` (verified in evidence/27-nginx-canary-istio.txt).
+#   Remove `canary-by-header-value` if you want built-in binary `always`/`never` semantics.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kubeforge-nginx-canary
+  namespace: kubeforge
+  annotations:
+    # Enable NGINX Ingress canary traffic splitting
+    nginx.ingress.kubernetes.io/canary: "true"
+    # Priority 1: Header routing (X-Canary: always -> 100% canary)
+    nginx.ingress.kubernetes.io/canary-by-header: "X-Canary"
+    nginx.ingress.kubernetes.io/canary-by-header-value: "always"
+    # Priority 2: Cookie routing (optional, canary=always)
+    nginx.ingress.kubernetes.io/canary-by-cookie: "canary"
+    # Priority 3: Weight split for regular traffic (20% to canary)
+    nginx.ingress.kubernetes.io/canary-weight: "20"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: kubeforge.local
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: kubeforge-go-canary
+                port:
+                  number: 80

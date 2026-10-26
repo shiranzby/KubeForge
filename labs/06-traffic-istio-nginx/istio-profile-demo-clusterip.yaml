@@ -1,0 +1,36 @@
+# Istio demo profile tuned for cost-conscious GKE lab:
+# Sets istio-ingressgateway Service type to ClusterIP to avoid provisioning an extra $18/mo GCP LB.
+# Apply with: istioctl install -f labs/06-traffic-istio-nginx/istio-profile-demo-clusterip.yaml -y
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+metadata:
+  name: istio-demo-clusterip
+  namespace: istio-system
+spec:
+  profile: demo
+  components:
+    ingressGateways:
+      - name: istio-ingressgateway
+        enabled: true
+        k8s:
+          service:
+            type: ClusterIP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+    egressGateways:
+      - name: istio-egressgateway
+        enabled: false
+    pilot:
+      k8s:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi

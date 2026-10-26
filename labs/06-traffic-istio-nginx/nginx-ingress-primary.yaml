@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kubeforge-nginx-primary
+  namespace: kubeforge
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: kubeforge.local
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: kubeforge-go
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kubeforge-frontend
+                port:
+                  number: 80
