@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logstash-config
+  namespace: logging-efk
+data:
+  logstash.conf: |
+    input {
+      kafka {
+        bootstrap_servers => "kafka.middleware.svc.cluster.local:9092"
+        topics => ["kubeforge-logs"]
+        group_id => "logstash-elfk"
+        auto_offset_reset => "earliest"
+        codec => json
+      }
+    }
+    filter {
+      # NOTE: Because input uses `codec => json`, Filebeat's JSON envelope is already decoded
+      # into top-level fields (e.g., [kubernetes], [message], [log]). Only inner JSON strings
+      # inside [message] (such as kubeforge-go stdout JSON lines) are parsed below into [app].
+      # If Filebeat sends plain text or double-encoded JSON, switch input codec to `plain`
+      # or parse [message] directly as shown below.
+      if [message] and [message] =~ /^\{.*\}$/ {
+        json {
+          source => "message"
+          target => "app"
+          skip_on_invalid_json => true
+        }
+      }
+      mutate {
+        add_field => { "pipeline" => "filebeat-kafka-logstash-es" }
+      }
+    }
+    output {
+      elasticsearch {
+        hosts => ["http://elasticsearch.logging-efk.svc.cluster.local:9200"]
+        index => "kubeforge-logs-%{+YYYY.MM.dd}"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logstash
+  namespace: logging-efk
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: logstash }
+  template:
+    metadata:
+      labels: { app: logstash }
+    spec:
+      containers:
+        - name: logstash
+          image: docker.elastic.co/logstash/logstash:8.15.3
+          env:
+            - { name: LS_JAVA_OPTS, value: "-Xms512m -Xmx512m" }
+            - { name: XPACK_MONITORING_ENABLED, value: "false" }
+          volumeMounts:
+            - { name: conf, mountPath: /usr/share/logstash/pipeline/logstash.conf, subPath: logstash.conf }
+          resources:
+            requests: { cpu: 150m, memory: 768Mi }
+            limits: { cpu: 1000m, memory: 1536Mi }
+      volumes:
+        - name: conf
+          configMap: { name: logstash-config }
