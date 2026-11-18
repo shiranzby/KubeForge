@@ -1,0 +1,33 @@
+# Smoke-test Job sending a synthetic SkyWalking `sw8` trace header to kubeforge-go
+# and verifying SkyWalking OAP REST health endpoint.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: skywalking-trace-demo
+  namespace: tracing
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: trace-generator
+          image: curlimages/curl:8.10.1
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              echo "1) Checking SkyWalking OAP health..."
+              curl -fsS http://skywalking-oap.tracing.svc.cluster.local:12800/internal/l7check
+              echo ""
+              echo "2) Sending request with sw8 header to kubeforge-go..."
+              # Base64("kubeforge-demo-trace-001") = a3ViZWZvcmdlLWRlbW8tdHJhY2UtMDAx
+              SW8="1-a3ViZWZvcmdlLWRlbW8tdHJhY2UtMDAx-c2VnbWVudC0wMDE=-1-ZGVtby1jbGllbnQ=-djE=-L2FwaS9hcmNoaXRlY3R1cmU=-a3ViZWZvcmdlLWdvOjgw"
+              curl -fsS -H "sw8: ${SW8}" http://kubeforge-go.kubeforge.svc.cluster.local/api/architecture
+              echo ""
+              echo "3) Sending W3C traceparent request to kubeforge-go root..."
+              curl -fsS -H "traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01" http://kubeforge-go.kubeforge.svc.cluster.local/
+              echo ""
+              echo "Trace demo complete."

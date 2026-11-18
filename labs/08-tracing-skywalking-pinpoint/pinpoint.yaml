@@ -1,0 +1,214 @@
+# Lightweight Pinpoint APM stack (HBase + Collector + Web + Quickstart) for lab evaluation
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tracing
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pinpoint-hbase
+  namespace: tracing
+spec:
+  selector: { app: pinpoint-hbase }
+  ports:
+    - { name: zk, port: 2181 }
+    - { name: hbase-ui, port: 16010 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinpoint-hbase
+  namespace: tracing
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pinpoint-hbase }
+  template:
+    metadata:
+      labels: { app: pinpoint-hbase }
+    spec:
+      containers:
+        - name: hbase
+          image: pinpointdocker/pinpoint-hbase:2.5.4
+          ports:
+            - { containerPort: 2181, name: zk }
+            - { containerPort: 16010, name: hbase-ui }
+          startupProbe:
+            tcpSocket:
+              port: 2181
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 24
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - "bash -c 'echo > /dev/tcp/127.0.0.1/2181 && echo > /dev/tcp/127.0.0.1/16010'"
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: 2181
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 200m, memory: 1Gi }
+            limits: { cpu: 1000m, memory: 2Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pinpoint-collector
+  namespace: tracing
+spec:
+  selector: { app: pinpoint-collector }
+  ports:
+    - { name: agent, port: 9991 }
+    - { name: stat, port: 9992 }
+    - { name: span, port: 9993 }
+    - { name: base, port: 9994 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinpoint-collector
+  namespace: tracing
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pinpoint-collector }
+  template:
+    metadata:
+      labels: { app: pinpoint-collector }
+    spec:
+      initContainers:
+        - name: wait-for-hbase
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z pinpoint-hbase 2181 && nc -z pinpoint-hbase 16010; do
+                echo "waiting for pinpoint-hbase:2181 and :16010..."
+                sleep 5
+              done
+      containers:
+        - name: collector
+          image: pinpointdocker/pinpoint-collector:2.5.4
+          env:
+            - { name: CLUSTER_ENABLE, value: "false" }
+            - { name: HBASE_HOST, value: "pinpoint-hbase" }
+            - { name: HBASE_PORT, value: "2181" }
+            - { name: PINPOINT_ZOOKEEPER_ADDRESS, value: "pinpoint-hbase" }
+          ports:
+            - { containerPort: 9991, name: agent }
+            - { containerPort: 9992, name: stat }
+            - { containerPort: 9993, name: span }
+            - { containerPort: 9994, name: base }
+          resources:
+            requests: { cpu: 200m, memory: 768Mi }
+            limits: { cpu: 1000m, memory: 1536Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pinpoint-web
+  namespace: tracing
+spec:
+  selector: { app: pinpoint-web }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinpoint-web
+  namespace: tracing
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pinpoint-web }
+  template:
+    metadata:
+      labels: { app: pinpoint-web }
+    spec:
+      initContainers:
+        - name: wait-for-hbase
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z pinpoint-hbase 2181 && nc -z pinpoint-hbase 16010; do
+                echo "waiting for pinpoint-hbase:2181 and :16010..."
+                sleep 5
+              done
+      containers:
+        - name: web
+          image: pinpointdocker/pinpoint-web:2.5.4
+          env:
+            - { name: CLUSTER_ENABLE, value: "false" }
+            - { name: HBASE_HOST, value: "pinpoint-hbase" }
+            - { name: HBASE_PORT, value: "2181" }
+            - { name: PINPOINT_ZOOKEEPER_ADDRESS, value: "pinpoint-hbase" }
+          ports:
+            - { containerPort: 8080, name: http }
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 200m, memory: 768Mi }
+            limits: { cpu: 1000m, memory: 1536Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pinpoint-quickstart
+  namespace: tracing
+spec:
+  selector: { app: pinpoint-quickstart }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinpoint-quickstart
+  namespace: tracing
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pinpoint-quickstart }
+  template:
+    metadata:
+      labels: { app: pinpoint-quickstart }
+    spec:
+      initContainers:
+        - name: wait-for-collector
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z pinpoint-collector 9994; do
+                echo "waiting for pinpoint-collector:9994..."
+                sleep 5
+              done
+      containers:
+        - name: quickstart
+          image: pinpointdocker/pinpoint-quickstart:2.5.4
+          env:
+            - { name: COLLECTOR_IP, value: "pinpoint-collector" }
+            - { name: COLLECTOR_SPAN_PORT, value: "9993" }
+            - { name: COLLECTOR_STAT_PORT, value: "9992" }
+            - { name: COLLECTOR_TCP_PORT, value: "9994" }
+          ports:
+            - { containerPort: 8080, name: http }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
