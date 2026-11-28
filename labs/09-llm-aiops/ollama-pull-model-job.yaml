@@ -1,0 +1,32 @@
+# Pull the lightweight qwen2.5:0.5b model into the running Ollama server via HTTP API
+# (avoids ReadWriteOnce multi-attach conflicts on the ollama-models PVC).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ollama-pull-qwen25-05b
+  namespace: ai-llm
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: pull-model
+          image: curlimages/curl:8.10.1
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              echo "Waiting for Ollama API..."
+              until curl -fsS http://ollama.ai-llm.svc.cluster.local:11434/api/tags >/dev/null; do
+                sleep 5
+              done
+              echo "Pulling qwen2.5:0.5b..."
+              curl -fsS -X POST http://ollama.ai-llm.svc.cluster.local:11434/api/pull \
+                -H "Content-Type: application/json" \
+                -d '{"name":"qwen2.5:0.5b","stream":false}'
+              echo ""
+              echo "Model list:"
+              curl -fsS http://ollama.ai-llm.svc.cluster.local:11434/api/tags

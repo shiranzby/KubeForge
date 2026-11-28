@@ -1,0 +1,73 @@
+# Production GPU Reference Manifest: vLLM + NVIDIA Device Plugin + CephFS RWX Model Cache + KEDA
+# NOTE: Requires a GPU node pool (e.g., GKE L4/T4 + nvidia-device-plugin) and Rook-CephFS (rook-cephfs).
+# Not applied in CPU-only free-credit lab.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-models-cephfs-rwx
+  namespace: ai-llm
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-qwen25-7b
+  namespace: ai-llm
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: vllm-qwen }
+  template:
+    metadata:
+      labels: { app: vllm-qwen }
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-accelerator: nvidia-l4
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.6.6
+          args:
+            - "--model=/models/Qwen2.5-7B-Instruct"
+            - "--served-model-name=qwen2.5-7b"
+            - "--max-model-len=8192"
+            - "--gpu-memory-utilization=0.90"
+          ports:
+            - { containerPort: 8000, name: http }
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "2"
+              memory: "12Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "24Gi"
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - { name: model-cache, mountPath: /models, readOnly: true }
+            - { name: dshm, mountPath: /dev/shm }
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: shared-models-cephfs-rwx
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 4Gi
+# See labs/09-llm-aiops/keda-vllm-scaledobject.yaml for the KEDA ScaledObject definition.

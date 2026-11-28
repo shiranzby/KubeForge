@@ -1,0 +1,23 @@
+# KEDA ScaledObject scaling vLLM based on waiting request queue depth from Prometheus.
+# IMPORTANT: Do NOT set minReplicaCount: 0 with a Prometheus `vllm:num_requests_waiting` trigger!
+# When scaled to 0 pods, vLLM exposes NO /metrics endpoint, so the query returns empty and KEDA
+# deadlocks at 0 replicas forever. Keep minReplicaCount: 1 (or trigger from an external gateway metric).
+# Note: adjust serverAddress if your Prometheus Helm release name differs from `kube-prom-stack`.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm-queue-scaler
+  namespace: ai-llm
+spec:
+  scaleTargetRef:
+    name: vllm-qwen25-7b
+  pollingInterval: 15
+  cooldownPeriod: 300
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://kube-prom-stack-kube-prome-prometheus.monitoring.svc.cluster.local:9090
+        query: sum(vllm:num_requests_waiting)
+        threshold: "5"
