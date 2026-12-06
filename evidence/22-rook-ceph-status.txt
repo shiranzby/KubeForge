@@ -1,0 +1,117 @@
+--- cephcluster status ---
+NAME                                 DATADIRHOSTPATH   MONCOUNT   AGE    PHASE   MESSAGE                        HEALTH        EXTERNAL   FSID
+cephcluster.ceph.rook.io/rook-ceph   /var/lib/rook     1          5m2s   Ready   Cluster created successfully   HEALTH_WARN              166351a0-31f4-4925-9222-eed3f0bacc6e
+
+NAME                                                                  READY   STATUS      RESTARTS   AGE     IP           NODE                                           NOMINATED NODE   READINESS GATES
+pod/rook-ceph-exporter-gke-k8s-learn-gke-default-pool-d7d054507wsng   1/1     Running     0          2m55s   10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+pod/rook-ceph-exporter-gke-k8s-learn-gke-default-pool-d7d05450dtzdf   1/1     Running     0          2m35s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-mds-kubeforge-fs-a-75f7fbb67f-j7tpz                     1/1     Running     0          2m38s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-mds-kubeforge-fs-b-5bd8645b5d-ht48h                     1/1     Running     0          2m37s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-mgr-a-786f97c6-898vl                                    1/1     Running     0          3m57s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-mon-a-59fb975647-hzqj7                                  1/1     Running     0          4m33s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-operator-5dd84c5bfd-sb5bv                               1/1     Running     0          5m26s   10.20.1.10   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-osd-0-78d8979dfb-c92lp                                  1/1     Running     0          3m37s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-osd-1-78bc9bc49c-96wqs                                  1/1     Running     0          2m55s   10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+pod/rook-ceph-osd-2-549c5dfbc4-p85vm                                  1/1     Running     0          2m56s   10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+pod/rook-ceph-osd-prepare-8501010c7768300503dd765a129ffaac-sjv4r      0/1     Completed   0          3m44s   10.20.0.20   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+pod/rook-ceph-osd-prepare-f808e0356f738e2d1ab4e6b1b4ef630a-d9x9k      0/1     Completed   0          3m44s   10.20.1.13   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-rgw-kubeforge-store-a-56d8b6b87f-glldw                  1/1     Running     0          109s    10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/rook-ceph-tools-7c5d4c8c65-6q4xw                                  1/1     Running     0          5m1s    10.20.1.12   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+
+NAME                                    TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE     SELECTOR
+service/rook-ceph-exporter              ClusterIP   10.30.6.125    <none>        9926/TCP   3m57s   app=rook-ceph-exporter,rook_cluster=rook-ceph
+service/rook-ceph-mgr                   ClusterIP   10.30.10.12    <none>        9283/TCP   3m45s   app=rook-ceph-mgr,mgr_role=active,rook_cluster=rook-ceph
+service/rook-ceph-mgr-dashboard         ClusterIP   10.30.11.59    <none>        7000/TCP   3m45s   app=rook-ceph-mgr,mgr_role=active,rook_cluster=rook-ceph
+service/rook-ceph-rgw-kubeforge-store   ClusterIP   10.30.13.249   <none>        80/TCP     2m39s   app=rook-ceph-rgw,ceph_daemon_id=kubeforge-store,rgw=kubeforge-store,rook_cluster=rook-ceph,rook_object_store=kubeforge-store
+--- ceph -s & osd tree ---
+  cluster:
+    id:     166351a0-31f4-4925-9222-eed3f0bacc6e
+    health: HEALTH_WARN
+            Degraded data redundancy: 2/512 objects degraded (0.391%), 1 pg degraded, 1 pg undersized
+ 
+  services:
+    mon: 1 daemons, quorum a (age 4m)
+    mgr: a(active, since 3m)
+    mds: 1/1 daemons up, 1 standby
+    osd: 3 osds: 3 up (since 2m), 3 in (since 2m)
+    rgw: 1 daemon active (1 hosts, 1 zones)
+ 
+  data:
+    volumes: 1/1 healthy
+    pools:   12 pools, 179 pgs
+    objects: 255 objects, 595 KiB
+    usage:   186 MiB used, 60 GiB / 60 GiB avail
+    pgs:     2/512 objects degraded (0.391%)
+             178 active+clean
+             1   active+undersized+degraded
+ 
+  progress:
+    Global Recovery Event (55s)
+      [===========================.] 
+ 
+ID  CLASS  WEIGHT   TYPE NAME                                                      STATUS  REWEIGHT  PRI-AFF
+-1         0.05846  root default                                                                            
+-5         0.05846      region us-central1                                                                  
+-4         0.05846          zone us-central1-a                                                              
+-9         0.03897              host gke-k8s-learn-gke-default-pool-d7d05450-hppv                           
+ 1    hdd  0.01949                  osd.1                                              up   1.00000  1.00000
+ 2    hdd  0.01949                  osd.2                                              up   1.00000  1.00000
+-3         0.01949              host gke-k8s-learn-gke-default-pool-d7d05450-s4hn                           
+ 0    hdd  0.01949                  osd.0                                              up   1.00000  1.00000
+--- RAW STORAGE ---
+CLASS    SIZE   AVAIL     USED  RAW USED  %RAW USED
+hdd    60 GiB  60 GiB  186 MiB   186 MiB       0.30
+TOTAL  60 GiB  60 GiB  186 MiB   186 MiB       0.30
+ 
+--- POOLS ---
+POOL                                ID  PGS   STORED  OBJECTS     USED  %USED  MAX AVAIL
+.rgw.root                            1   17  5.0 KiB       17  128 KiB      0     28 GiB
+replicapool                          2   32     19 B        1    8 KiB      0     28 GiB
+kubeforge-store.rgw.control          3    8      0 B        8      0 B      0     28 GiB
+kubeforge-fs-metadata                4   16   10 KiB       22   80 KiB      0     28 GiB
+kubeforge-store.rgw.meta             5    8  2.7 KiB       13   80 KiB      0     28 GiB
+kubeforge-fs-replicated              6   32      0 B        0      0 B      0     28 GiB
+kubeforge-store.rgw.log              7    8  3.7 KiB      181  280 KiB      0     28 GiB
+kubeforge-store.rgw.buckets.index    8    8      0 B       11      0 B      0     28 GiB
+.mgr                                 9    1  577 KiB        2  1.1 MiB      0     28 GiB
+kubeforge-store.rgw.buckets.non-ec  10    8      0 B        0      0 B      0     28 GiB
+kubeforge-store.rgw.otp             11    8      0 B        0      0 B      0     28 GiB
+kubeforge-store.rgw.buckets.data    12   32      0 B        0      0 B      0     28 GiB
+--- StorageClasses & RWX PVC ---
+NAME                        PROVISIONER                     RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+rook-ceph-block             rook-ceph.rbd.csi.ceph.com      Delete          Immediate              true                   2m46s
+rook-ceph-bucket            rook-ceph.ceph.rook.io/bucket   Delete          Immediate              false                  2m45s
+rook-cephfs                 rook-ceph.cephfs.csi.ceph.com   Delete          Immediate              true                   2m45s
+standard                    kubernetes.io/gce-pd            Delete          Immediate              true                   24m
+standard-rwo (default)      pd.csi.storage.gke.io           Delete          WaitForFirstConsumer   true                   24m
+standard-rwx                filestore.csi.storage.gke.io    Delete          WaitForFirstConsumer   true                   26m
+NAMESPACE   NAME                STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+default     shared-cephfs-rwx   Pending                                      rook-cephfs    <unset>                 2m29s
+--- Cross-node CephFS RWX read/write proof ---
+Waiting for deployment "cephfs-rwx-demo" rollout to finish: 0 of 2 updated replicas are available...
+error: timed out waiting for the condition
+  cluster:
+    id:     166351a0-31f4-4925-9222-eed3f0bacc6e
+    health: HEALTH_WARN
+            Degraded data redundancy: 2/512 objects degraded (0.391%), 1 pg degraded, 1 pg undersized
+ 
+  services:
+    mon: 1 daemons, quorum a (age 8m)
+    mgr: a(active, since 7m)
+    mds: 1/1 daemons up, 1 standby
+    osd: 3 osds: 3 up (since 6m), 3 in (since 7m)
+    rgw: 1 daemon active (1 hosts, 1 zones)
+ 
+  data:
+    volumes: 1/1 healthy
+    pools:   12 pools, 169 pgs
+    objects: 255 objects, 598 KiB
+    usage:   188 MiB used, 60 GiB / 60 GiB avail
+    pgs:     2/512 objects degraded (0.391%)
+             168 active+clean
+             1   active+undersized+degraded
+ 
+  progress:
+    Global Recovery Event (5m)
+      [===========================.] (remaining: 1s)
+ 

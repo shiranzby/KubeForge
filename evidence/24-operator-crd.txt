@@ -1,0 +1,69 @@
+customresourcedefinition.apiextensions.k8s.io/servicehealthchecks.ops.kubeforge.io created
+serviceaccount/shc-operator-sa created
+role.rbac.authorization.k8s.io/shc-operator-role created
+rolebinding.rbac.authorization.k8s.io/shc-operator-rb created
+deployment.apps/kubeforge-shc-operator created
+Waiting for deployment spec update to be observed...
+Waiting for deployment "kubeforge-shc-operator" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "kubeforge-shc-operator" rollout to finish: 0 of 1 updated replicas are available...
+deployment "kubeforge-shc-operator" successfully rolled out
+servicehealthcheck.ops.kubeforge.io/kubeforge-go-health created
+servicehealthcheck.ops.kubeforge.io/kubeforge-frontend-health created
+servicehealthcheck.ops.kubeforge.io/fault-broken-svc-check created
+Waiting 22s for first reconcile cycle...
+--- CRD ---
+NAME                                   CREATED AT
+servicehealthchecks.ops.kubeforge.io   2026-12-22T20:10:59Z
+--- Initial SHC Status (Healthy expected for go/frontend, Degraded for broken svc) ---
+NAME                        TARGET                                                   PHASE      HTTP   FAILURES   LASTCHECKED
+fault-broken-svc-check      http://fault-broken-svc.kubeforge.svc.cluster.local/     Degraded   0      1          2026-12-22T20:11:17Z
+kubeforge-frontend-health   http://kubeforge-frontend.kubeforge.svc.cluster.local/   Healthy    200    0          2026-12-22T20:11:17Z
+kubeforge-go-health         http://kubeforge-go.kubeforge.svc.cluster.local/readyz   Healthy    200    0          2026-12-22T20:11:18Z
+--- Inject /debug/fault ready=false on kubeforge-go ---
+{"alloc_chunks":0,"delay_ms":0,"error_pct":0,"ready":false}
+
+--- SHC After Fault Injection ---
+NAME                        TARGET                                                   PHASE      HTTP   FAILURES   LASTCHECKED
+fault-broken-svc-check      http://fault-broken-svc.kubeforge.svc.cluster.local/     Degraded   0      3          2026-12-22T20:11:47Z
+kubeforge-frontend-health   http://kubeforge-frontend.kubeforge.svc.cluster.local/   Healthy    200    0          2026-12-22T20:11:48Z
+kubeforge-go-health         http://kubeforge-go.kubeforge.svc.cluster.local/readyz   Healthy    200    0          2026-12-22T20:11:48Z
+API Version:  ops.kubeforge.io/v1alpha1
+Kind:         ServiceHealthCheck
+Metadata:
+  Creation Timestamp:  2026-12-22T20:11:02Z
+  Generation:          1
+  Resource Version:    1797970308671455017
+  UID:                 5a7a5b81-1cd8-4393-97a6-ac854846190c
+Spec:
+  Expect Status:     200
+  Interval Seconds:  15
+  Target URL:        http://kubeforge-go.kubeforge.svc.cluster.local/readyz
+Status:
+  Consecutive Failures:  0
+  Http Status:           200
+  Last Checked:          2026-12-22T20:11:48Z
+  Message:               matched expected HTTP 200
+  Phase:                 Healthy
+Events:                  <none>
+--- Recover ready=true ---
+{"alloc_chunks":0,"delay_ms":0,"error_pct":0,"ready":true}
+
+--- SHC After Recovery ---
+NAME                        TARGET                                                   PHASE      HTTP   FAILURES   LASTCHECKED
+fault-broken-svc-check      http://fault-broken-svc.kubeforge.svc.cluster.local/     Degraded   0      4          2026-12-22T20:12:02Z
+kubeforge-frontend-health   http://kubeforge-frontend.kubeforge.svc.cluster.local/   Healthy    200    0          2026-12-22T20:12:03Z
+kubeforge-go-health         http://kubeforge-go.kubeforge.svc.cluster.local/readyz   Healthy    200    0          2026-12-22T20:12:03Z
+--- Operator Logs ---
+2026/12/22 20:11:02 kubeforge ServiceHealthCheck operator started (namespace=kubeforge)
+2026/12/22 20:11:17 reconciled shc=kubeforge/fault-broken-svc-check target=http://fault-broken-svc.kubeforge.svc.cluster.local/ phase=Degraded http=0 failures=1
+2026/12/22 20:11:18 reconciled shc=kubeforge/kubeforge-frontend-health target=http://kubeforge-frontend.kubeforge.svc.cluster.local/ phase=Healthy http=200 failures=0
+2026/12/22 20:11:18 reconciled shc=kubeforge/kubeforge-go-health target=http://kubeforge-go.kubeforge.svc.cluster.local/readyz phase=Healthy http=200 failures=0
+2026/12/22 20:11:33 reconciled shc=kubeforge/fault-broken-svc-check target=http://fault-broken-svc.kubeforge.svc.cluster.local/ phase=Degraded http=0 failures=2
+2026/12/22 20:11:33 reconciled shc=kubeforge/kubeforge-frontend-health target=http://kubeforge-frontend.kubeforge.svc.cluster.local/ phase=Healthy http=200 failures=0
+2026/12/22 20:11:33 reconciled shc=kubeforge/kubeforge-go-health target=http://kubeforge-go.kubeforge.svc.cluster.local/readyz phase=Healthy http=200 failures=0
+2026/12/22 20:11:48 reconciled shc=kubeforge/fault-broken-svc-check target=http://fault-broken-svc.kubeforge.svc.cluster.local/ phase=Degraded http=0 failures=3
+2026/12/22 20:11:48 reconciled shc=kubeforge/kubeforge-frontend-health target=http://kubeforge-frontend.kubeforge.svc.cluster.local/ phase=Healthy http=200 failures=0
+2026/12/22 20:11:48 reconciled shc=kubeforge/kubeforge-go-health target=http://kubeforge-go.kubeforge.svc.cluster.local/readyz phase=Healthy http=200 failures=0
+2026/12/22 20:12:03 reconciled shc=kubeforge/fault-broken-svc-check target=http://fault-broken-svc.kubeforge.svc.cluster.local/ phase=Degraded http=0 failures=4
+2026/12/22 20:12:03 reconciled shc=kubeforge/kubeforge-frontend-health target=http://kubeforge-frontend.kubeforge.svc.cluster.local/ phase=Healthy http=200 failures=0
+2026/12/22 20:12:03 reconciled shc=kubeforge/kubeforge-go-health target=http://kubeforge-go.kubeforge.svc.cluster.local/readyz phase=Healthy http=200 failures=0

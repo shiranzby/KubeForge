@@ -1,0 +1,9 @@
+{"alloc_chunks":0,"delay_ms":0,"error_pct":80,"ready":true}
+
+code=200
+code=200
+code=500
+code=500
+code=500
+{"alloc_chunks":0,"delay_ms":0,"error_pct":0,"ready":true}
+

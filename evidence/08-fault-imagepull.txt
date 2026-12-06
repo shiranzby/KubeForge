@@ -1,0 +1,25 @@
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-b66pp:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age   From               Message
+  ----     ------     ----  ----               -------
+  Normal   Scheduled  11s   default-scheduler  Successfully assigned kubeforge/fault-bad-image-84887767fc-p9cft to gke-k8s-learn-gke-spot-pool-fe91e0ef-wf9q
+  Normal   Pulling    11s   kubelet            spec.containers{web}: Pulling image "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:nonexistent-tag-999"
+  Warning  Failed     10s   kubelet            spec.containers{web}: Failed to pull image "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:nonexistent-tag-999": rpc error: code = NotFound desc = failed to pull and unpack image "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:nonexistent-tag-999": failed to resolve reference "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:nonexistent-tag-999": us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:nonexistent-tag-999: not found
+  Warning  Failed     10s   kubelet            spec.containers{web}: Error: ErrImagePull
+  Normal   BackOff    10s   kubelet            spec.containers{web}: Back-off pulling image "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:nonexistent-tag-999"
+  Warning  Failed     10s   kubelet            spec.containers{web}: Error: ImagePullBackOff

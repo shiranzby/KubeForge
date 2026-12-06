@@ -1,0 +1,33 @@
+NAME                                 READY   STATUS    RESTARTS   AGE
+pod/kubeforge-go-65b6b99f74-fkj7j    1/1     Running   0          28s
+pod/kubeforge-go-65b6b99f74-hzchj    1/1     Running   0          28s
+pod/kubeforge-web-6788777884-6vzk7   1/1     Running   0          12m
+pod/kubeforge-web-6788777884-89ztf   1/1     Running   0          11m
+
+NAME                    TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/kubeforge-go    ClusterIP   10.30.7.54     <none>        80/TCP    28s
+service/kubeforge-web   ClusterIP   10.30.13.169   <none>        80/TCP    20m
+
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/kubeforge-go    2/2     2            2           28s
+deployment.apps/kubeforge-web   2/2     2            2           20m
+
+NAME                                       DESIRED   CURRENT   READY   AGE
+replicaset.apps/kubeforge-go-65b6b99f74    2         2         2       28s
+replicaset.apps/kubeforge-web-6788777884   2         2         2       20m
+replicaset.apps/kubeforge-web-dbc654dbc    0         0         0       16m
+
+NAME                                               REFERENCE                 TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/kubeforge-go   Deployment/kubeforge-go   cpu: 0%/70%   2         5         2          28s
+
+NAME                                      MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/kubeforge-go   1               N/A               1                     28s
+
+NAME                                                      POD-SELECTOR       AGE
+networkpolicy.networking.k8s.io/kubeforge-go-allow-http   app=kubeforge-go   28s
+
+NAME                                                  CLASS                              ADDRESS   PROGRAMMED   AGE
+gateway.gateway.networking.k8s.io/kubeforge-gateway   gke-l7-regional-external-managed             Unknown      15s
+
+NAME                                                  HOSTNAMES   AGE
+httproute.gateway.networking.k8s.io/kubeforge-route               16s

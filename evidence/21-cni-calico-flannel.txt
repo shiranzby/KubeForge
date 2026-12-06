@@ -1,0 +1,71 @@
+--- GKE Nodes & PodCIDRs ---
+NAME                                           PODCIDR        INTERNAL-IP   OS                   KERNEL
+gke-k8s-learn-gke-default-pool-d7d05450-hppv   10.20.0.0/24   10.10.0.10    Ubuntu 24.04.5 LTS   6.8.0-1066-gke
+gke-k8s-learn-gke-default-pool-d7d05450-s4hn   10.20.1.0/24   10.10.0.11    Ubuntu 24.04.5 LTS   6.8.0-1066-gke
+--- GKE kube-system network pods ---
+NAME                                                      READY   STATUS    RESTARTS   AGE     IP           NODE                                           NOMINATED NODE   READINESS GATES
+calico-node-ctgh9                                         1/1     Running   0          8m54s   10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+calico-node-llxkb                                         1/1     Running   0          8m53s   10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+calico-node-vertical-autoscaler-5db7cbc4fd-ztd7t          1/1     Running   0          11m     10.20.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+calico-typha-6cd57958cd-v477r                             1/1     Running   0          9m2s    10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+calico-typha-6cd57958cd-vj2j9                             1/1     Running   0          8m50s   10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+calico-typha-horizontal-autoscaler-5b95698dbd-n2wsj       1/1     Running   0          11m     10.20.0.7    gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+calico-typha-vertical-autoscaler-5b6d948965-tqzvl         1/1     Running   0          11m     10.20.0.2    gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+ip-masq-agent-89hjz                                       1/1     Running   0          10m     10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+ip-masq-agent-lxp47                                       1/1     Running   0          10m     10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+konnectivity-agent-66f47b94bd-6hkwp                       2/2     Running   0          11m     10.20.0.8    gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+konnectivity-agent-66f47b94bd-8bfps                       2/2     Running   0          8m46s   10.20.1.2    gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+konnectivity-agent-autoscaler-84bff6fdbc-28v9b            1/1     Running   0          11m     10.20.0.11   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+kube-proxy-gke-k8s-learn-gke-default-pool-d7d05450-hppv   1/1     Running   0          10m     10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+kube-proxy-gke-k8s-learn-gke-default-pool-d7d05450-s4hn   1/1     Running   0          10m     10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+netd-slhvt                                                3/3     Running   0          10m     10.10.0.11   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+netd-sqv24                                                3/3     Running   0          10m     10.10.0.10   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+--- Check kind / install if missing ---
+kind v0.25.0 go1.22.9 linux/amd64
+Creating cluster "cni-lab" ...
+ • Ensuring node image (kindest/node:v1.31.2) 🖼  ...
+ ✓ Ensuring node image (kindest/node:v1.31.2) 🖼
+ • Preparing nodes 📦 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+ • Waiting ≤ 2m0s for control-plane = Ready ⏳  ...
+ ✗ Waiting ≤ 2m0s for control-plane = Ready ⏳
+ • WARNING: Timed out waiting for Ready ⚠️
+Set kubectl context to "kind-cni-lab"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-cni-lab
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
+--- Install Flannel (VXLAN 10.244.0.0/16) ---
+namespace/kube-flannel created
+serviceaccount/flannel created
+clusterrole.rbac.authorization.k8s.io/flannel created
+clusterrolebinding.rbac.authorization.k8s.io/flannel created
+configmap/kube-flannel-cfg created
+daemonset.apps/kube-flannel-ds created
+Waiting for daemon set "kube-flannel-ds" rollout to finish: 0 of 3 updated pods are available...
+Waiting for daemon set "kube-flannel-ds" rollout to finish: 1 of 3 updated pods are available...
+Waiting for daemon set "kube-flannel-ds" rollout to finish: 2 of 3 updated pods are available...
+daemon set "kube-flannel-ds" successfully rolled out
+NAME                    READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+kube-flannel-ds-hcg49   1/1     Running   0          39s   172.18.0.4   cni-lab-control-plane   <none>           <none>
+kube-flannel-ds-p4vh4   1/1     Running   0          39s   172.18.0.2   cni-lab-worker          <none>           <none>
+kube-flannel-ds-rjk2g   1/1     Running   0          39s   172.18.0.3   cni-lab-worker2         <none>           <none>
+--- Flannel worker VXLAN interface (flannel.1) ---
+3: flannel.1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UNKNOWN mode DEFAULT group default 
+    link/ether ee:cf:57:95:63:0b brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535 
+    vxlan id 1 local 172.18.0.2 dev eth0 srcport 0 0 dstport 8472 nolearning ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 
+--- Flannel worker routes ---
+default via 172.18.0.1 dev eth0 
+10.244.0.0/24 via 10.244.0.0 dev flannel.1 proto 77 onlink 
+10.244.2.0/24 via 10.244.2.0 dev flannel.1 proto 77 onlink 
+172.18.0.0/16 dev eth0 proto kernel scope link src 172.18.0.2 
+--- Compare: clean up kind flannel-lab ---

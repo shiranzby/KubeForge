@@ -1,0 +1,46 @@
+NAME                                                         READY   STATUS    RESTARTS   AGE
+pod/alertmanager-kube-prom-stack-kube-prome-alertmanager-0   2/2     Running   0          90s
+pod/kube-prom-stack-grafana-9b4c889fb-qgqsh                  3/3     Running   0          94s
+pod/kube-prom-stack-kube-prome-operator-dc484b95d-5vk9x      1/1     Running   0          94s
+pod/kube-prom-stack-kube-state-metrics-6b564d85d-vw78m       1/1     Running   0          94s
+pod/kube-prom-stack-prometheus-node-exporter-4c6dx           1/1     Running   0          94s
+pod/kube-prom-stack-prometheus-node-exporter-mbfd2           1/1     Running   0          94s
+pod/prometheus-kube-prom-stack-kube-prome-prometheus-0       2/2     Running   0          88s
+
+NAME                                                                                                   AGE
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-alertmanager.rules                     94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-config-reloaders                       94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-etcd                                   93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-general.rules                          93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.container-cpu-usage-second   94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.container-memory-cache       93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.container-memory-rss         93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.container-memory-swap        93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.container-memory-working-s   93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.container-resource           93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-k8s.rules.pod-owner                    93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-apiserver-availability.rules      93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-apiserver-burnrate.rules          93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-apiserver-histogram.rules         93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-apiserver-slos                    93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-prometheus-general.rules          93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-prometheus-node-recording.rules   94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-scheduler.rules                   94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kube-state-metrics                     94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubelet.rules                          94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-apps                        93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-resources                   93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-storage                     93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-system                      93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-system-apiserver            93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-system-controller-manager   93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-system-kube-proxy           93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-system-kubelet              93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-kubernetes-system-scheduler            93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-node-exporter                          93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-node-exporter.rules                    93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-node-network                           93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-node.rules                             93s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-prometheus                             94s
+prometheusrule.monitoring.coreos.com/kube-prom-stack-kube-prome-prometheus-operator                    93s
+prometheusrule.monitoring.coreos.com/kubeforge-alerts                                                  1s

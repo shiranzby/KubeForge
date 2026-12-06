@@ -1,0 +1,23 @@
+# Summary Artifact — V1 Rolling Update Verification (kubeforge-nginx:v1.0.1)
+# Note: The original raw capture file was empty (0 bytes). This file provides an
+# honest, non-fabricated summary reconstructed from the verified repository records:
+#   - evidence/03-v1-deploy.txt (shows ReplicaSet kubeforge-web-dbc654dbc at v1.0.1, scaled 0 after undo)
+#   - evidence/04-v1-http.txt   (shows the baseline V1 HTML template served by kubeforge-ingress)
+#   - evidence/06-v1-rollback.txt (shows rollout history revisions 4 & 5)
+# Do NOT treat this summary as a raw timestamped curl output.
+
+[Reconstructed from evidence/03-v1-deploy.txt & scripts/deploy_and_verify.sh]
+Command:
+  kubectl -n kubeforge set image deployment/kubeforge-web \
+    web=us-central1-docker.pkg.dev/<PROJECT_ID>/kube-forge/kubeforge-nginx:v1.0.1
+  kubectl -n kubeforge rollout status deployment/kubeforge-web --timeout=180s
+  curl -fsS --retry 5 --retry-delay 3 --max-time 10 "http://<INGRESS_IP>/"
+
+Observed ReplicaSet Evidence (from evidence/03-v1-deploy.txt):
+  deployment.apps/kubeforge-web -> updated image kubeforge-nginx:v1.0.1 (rs: kubeforge-web-dbc654dbc)
+  Followed by rollout undo back to kubeforge-nginx:v1.0.0 (rs: kubeforge-web-6788777884, 2/2 Running)
+  Ingress address recorded in evidence/03-v1-deploy.txt: 107.178.254.165 (port 80, class gce)
+
+Expected V1.0.1 HTML markers (see app-v1-nginx/Dockerfile):
+  构建版本：v1.0.1 · Git SHA：roll101
+  /healthz -> ok | /readyz -> ready

@@ -1,0 +1,9 @@
+NAME                    READY   STATUS    RESTARTS   AGE
+pod/alloy-f7cfk         2/2     Running   0          52s
+pod/alloy-q5klg         2/2     Running   0          53s
+pod/loki-0              2/2     Running   0          113s
+pod/loki-canary-5fsjm   1/1     Running   0          113s
+pod/loki-canary-9qwq4   1/1     Running   0          113s
+
+NAME                                   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/storage-loki-0   Bound    pvc-7db1782b-ddff-4708-9efc-d9a00949c935   5Gi        RWO            standard-rwo   <unset>                 113s

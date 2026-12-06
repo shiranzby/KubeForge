@@ -1,0 +1,8 @@
+NAME                                                READY   STATUS    RESTARTS      AGE
+argocd-application-controller-0                     1/1     Running   0             56s
+argocd-applicationset-controller-7bf64f955d-pcjzt   1/1     Running   0             58s
+argocd-dex-server-67b6f7c565-qvlpw                  1/1     Running   1 (32s ago)   58s
+argocd-notifications-controller-64fd94f776-9dkmv    1/1     Running   0             58s
+argocd-redis-5d7468676c-s2lq4                       1/1     Running   0             58s
+argocd-repo-server-79866699d6-6z7z4                 1/1     Running   0             57s
+argocd-server-6767bc4c84-29frk                      1/1     Running   0             57s

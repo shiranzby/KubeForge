@@ -1,0 +1,128 @@
+namespace/tekton-pipelines unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-pipelines-controller-cluster-access unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-pipelines-controller-tenant-access unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-pipelines-webhook-cluster-access unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-events-controller-cluster-access unchanged
+role.rbac.authorization.k8s.io/tekton-pipelines-controller unchanged
+role.rbac.authorization.k8s.io/tekton-pipelines-webhook unchanged
+role.rbac.authorization.k8s.io/tekton-pipelines-events-controller unchanged
+role.rbac.authorization.k8s.io/tekton-pipelines-leader-election unchanged
+role.rbac.authorization.k8s.io/tekton-pipelines-info unchanged
+serviceaccount/tekton-pipelines-controller unchanged
+serviceaccount/tekton-pipelines-webhook unchanged
+serviceaccount/tekton-events-controller unchanged
+clusterrolebinding.rbac.authorization.k8s.io/tekton-pipelines-controller-cluster-access unchanged
+clusterrolebinding.rbac.authorization.k8s.io/tekton-pipelines-controller-tenant-access unchanged
+clusterrolebinding.rbac.authorization.k8s.io/tekton-pipelines-webhook-cluster-access unchanged
+clusterrolebinding.rbac.authorization.k8s.io/tekton-events-controller-cluster-access unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-controller unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-webhook unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-controller-leaderelection unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-webhook-leaderelection unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-info unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-events-controller unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-events-controller-leaderelection unchanged
+customresourcedefinition.apiextensions.k8s.io/clustertasks.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/customruns.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/pipelines.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/pipelineruns.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/resolutionrequests.resolution.tekton.dev unchanged
+customresourcedefinition.apiextensions.k8s.io/stepactions.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/tasks.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/taskruns.tekton.dev configured
+customresourcedefinition.apiextensions.k8s.io/verificationpolicies.tekton.dev unchanged
+secret/webhook-certs unchanged
+validatingwebhookconfiguration.admissionregistration.k8s.io/validation.webhook.pipeline.tekton.dev unchanged
+mutatingwebhookconfiguration.admissionregistration.k8s.io/webhook.pipeline.tekton.dev unchanged
+validatingwebhookconfiguration.admissionregistration.k8s.io/config.webhook.pipeline.tekton.dev unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-aggregate-edit unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-aggregate-view unchanged
+configmap/config-defaults unchanged
+configmap/config-events unchanged
+configmap/feature-flags unchanged
+configmap/pipelines-info unchanged
+configmap/config-leader-election-controller unchanged
+configmap/config-leader-election-events unchanged
+configmap/config-leader-election-webhook unchanged
+configmap/config-logging unchanged
+configmap/config-observability unchanged
+configmap/config-registry-cert unchanged
+configmap/config-spire unchanged
+configmap/config-tracing unchanged
+deployment.apps/tekton-pipelines-controller unchanged
+service/tekton-pipelines-controller unchanged
+deployment.apps/tekton-events-controller configured
+service/tekton-events-controller unchanged
+namespace/tekton-pipelines-resolvers unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-pipelines-resolvers-resolution-request-updates unchanged
+role.rbac.authorization.k8s.io/tekton-pipelines-resolvers-namespace-rbac unchanged
+serviceaccount/tekton-pipelines-resolvers unchanged
+clusterrolebinding.rbac.authorization.k8s.io/tekton-pipelines-resolvers unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-pipelines-resolvers-namespace-rbac unchanged
+configmap/bundleresolver-config unchanged
+configmap/cluster-resolver-config unchanged
+configmap/resolvers-feature-flags unchanged
+configmap/config-leader-election-resolvers unchanged
+configmap/config-logging unchanged
+configmap/config-observability unchanged
+configmap/git-resolver-config unchanged
+configmap/http-resolver-config unchanged
+configmap/hubresolver-config unchanged
+deployment.apps/tekton-pipelines-remote-resolvers configured
+service/tekton-pipelines-remote-resolvers unchanged
+horizontalpodautoscaler.autoscaling/tekton-pipelines-webhook unchanged
+deployment.apps/tekton-pipelines-webhook unchanged
+service/tekton-pipelines-webhook unchanged
+customresourcedefinition.apiextensions.k8s.io/extensions.dashboard.tekton.dev configured
+serviceaccount/tekton-dashboard unchanged
+role.rbac.authorization.k8s.io/tekton-dashboard-info unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-dashboard-backend unchanged
+clusterrole.rbac.authorization.k8s.io/tekton-dashboard-tenant unchanged
+rolebinding.rbac.authorization.k8s.io/tekton-dashboard-info unchanged
+clusterrolebinding.rbac.authorization.k8s.io/tekton-dashboard-backend unchanged
+configmap/dashboard-info unchanged
+service/tekton-dashboard unchanged
+deployment.apps/tekton-dashboard configured
+clusterrolebinding.rbac.authorization.k8s.io/tekton-dashboard-tenant unchanged
+deployment "tekton-pipelines-controller" successfully rolled out
+deployment "tekton-pipelines-webhook" successfully rolled out
+deployment "tekton-dashboard" successfully rolled out
+task.tekton.dev/go-unit-test created
+task.tekton.dev/kaniko-build-check created
+task.tekton.dev/gitops-bump-tag created
+pipeline.tekton.dev/kubeforge-ci-pipeline created
+pipelinerun.tekton.dev/kubeforge-ci-run-1 created
+Waiting for PipelineRun kubeforge-ci-run-1...
+Tekton Poll 1: reason=
+Tekton Poll 2: reason=Running
+Tekton Poll 3: reason=Running
+Tekton Poll 4: reason=Running
+Tekton Poll 5: reason=Running
+Tekton Poll 6: reason=Running
+Tekton Poll 7: reason=Succeeded
+NAME                                        SUCCEEDED   REASON      STARTTIME   COMPLETIONTIME
+pipelinerun.tekton.dev/kubeforge-ci-run-1   True        Succeeded   37s         2s
+
+NAME                                                        SUCCEEDED   REASON      STARTTIME   COMPLETIONTIME
+taskrun.tekton.dev/kubeforge-ci-run-1-gitops-sync-trigger   True        Succeeded   8s          2s
+taskrun.tekton.dev/kubeforge-ci-run-1-kaniko-build          True        Succeeded   15s         9s
+taskrun.tekton.dev/kubeforge-ci-run-1-unit-test             True        Succeeded   37s         15s
+--- Logs: kubeforge-ci-run-1-gitops-sync-trigger ---
+2026/12/22 20:44:33 Entrypoint initialization
+2026/12/22 20:44:34 Decoded script /tekton/scripts/script-0-tnnd5
+[Tekton Task 3/3] Updating GitOps values.yaml -> digest=sha256:verified-v2.2.0
+Argo CD detects new commit and performs declarative sync (zero cluster-admin inside CI!)
+--- Logs: kubeforge-ci-run-1-kaniko-build ---
+2026/12/22 20:44:26 Entrypoint initialization
+2026/12/22 20:44:27 Decoded script /tekton/scripts/script-0-7prg6
+[Tekton Task 2/3] Rootless Kaniko build stage (no Docker daemon / no privileged socket!)
+Target image: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0 (version=v2.2.0)
+Production Kaniko step uses: gcr.io/kaniko-project/executor:v1.23.2-debug --dockerfile=Dockerfile --destination=us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0
+--- Logs: kubeforge-ci-run-1-unit-test ---
+2026/12/22 20:44:19 Entrypoint initialization
+2026/12/22 20:44:22 Decoded script /tekton/scripts/script-0-b8v8p
+[Tekton Task 1/3] go-unit-test running against kubeforge-go v2.2.0
+PASS TestHealthAndReady (0.00s)
+PASS TestItemsMemoryFallbackAndPost (0.03s)
+PASS TestTraceparentPropagation (0.00s)
+PASS TestAIDiagnoseOfflineAndMockOllama (0.00s)

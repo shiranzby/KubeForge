@@ -1,0 +1,25 @@
+{
+  "name": "kubeforge.rules",
+  "rules": [
+    {
+      "name": "KubeForgePodCrashLooping",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "KubeForgeHighErrorRate",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "KubeForgeHighMemoryUsage",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "KubeForgeServiceNoEndpoints",
+      "state": "inactive",
+      "health": "ok"
+    }
+  ]
+}

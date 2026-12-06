@@ -1,0 +1,60 @@
+{
+  "allocatedResources": {
+    "cpu": "25m",
+    "memory": "32Mi"
+  },
+  "containerID": "containerd://69e89c79c8a26f79ef57e4b22bd6d9b90cfb9aee11e5a753877dd2e78aba00ba",
+  "image": "docker.io/library/python:3.12-alpine",
+  "imageID": "docker.io/library/python@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc",
+  "lastState": {},
+  "name": "oom-worker",
+  "ready": false,
+  "resources": {
+    "limits": {
+      "cpu": "100m",
+      "memory": "48Mi"
+    },
+    "requests": {
+      "cpu": "25m",
+      "memory": "32Mi"
+    }
+  },
+  "restartCount": 0,
+  "started": false,
+  "state": {
+    "terminated": {
+      "containerID": "containerd://69e89c79c8a26f79ef57e4b22bd6d9b90cfb9aee11e5a753877dd2e78aba00ba",
+      "exitCode": 137,
+      "finishedAt": "2026-12-22T14:58:39Z",
+      "reason": "OOMKilled",
+      "startedAt": "2026-12-22T14:58:34Z"
+    }
+  },
+  "user": {
+    "linux": {
+      "gid": 0,
+      "supplementalGroups": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        10,
+        11,
+        20,
+        26,
+        27
+      ],
+      "uid": 0
+    }
+  },
+  "volumeMounts": [
+    {
+      "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+      "name": "kube-api-access-8qkqh",
+      "readOnly": true,
+      "recursiveReadOnly": "Disabled"
+    }
+  ]
+}

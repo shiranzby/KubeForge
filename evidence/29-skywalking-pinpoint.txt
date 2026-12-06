@@ -1,0 +1,66 @@
+namespace/tracing created
+service/skywalking-oap created
+deployment.apps/skywalking-oap created
+service/skywalking-ui created
+deployment.apps/skywalking-ui created
+Waiting for deployment "skywalking-oap" rollout to finish: 0 of 1 updated replicas are available...
+deployment "skywalking-oap" successfully rolled out
+deployment "skywalking-ui" successfully rolled out
+Injected SkyWalking v3 segments (frontend -> go -> redis)
+NAME                                  READY   STATUS    RESTARTS   AGE
+pod/skywalking-oap-6857b6f767-7vj7f   1/1     Running   0          95s
+pod/skywalking-ui-979dd49bb-kkp99     1/1     Running   0          95s
+
+NAME                     TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)               AGE
+service/skywalking-oap   ClusterIP   10.30.6.141    <none>        11800/TCP,12800/TCP   96s
+service/skywalking-ui    ClusterIP   10.30.12.154   <none>        8080/TCP              95s
+NAME                                  READY   STATUS    RESTARTS   AGE
+pinpoint-collector-56c8c6647f-nch6x   1/1     Running   0          26s
+pinpoint-hbase-7dd6674dfc-xf8ww       1/1     Running   0          27s
+pinpoint-web-5c568fbbdc-tp4g4         1/1     Running   0          26s
+skywalking-oap-6857b6f767-7vj7f       1/1     Running   0          2m21s
+skywalking-ui-979dd49bb-kkp99         1/1     Running   0          2m21s
+--- Pinpoint pods & HBase UI check ---
+NAME                                      READY   STATUS    RESTARTS      AGE     IP           NODE                                           NOMINATED NODE   READINESS GATES
+pod/pinpoint-collector-56c8c6647f-nch6x   1/1     Running   0             3m45s   10.20.0.52   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+pod/pinpoint-hbase-7dd6674dfc-xf8ww       1/1     Running   0             3m46s   10.20.0.51   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+pod/pinpoint-web-5c568fbbdc-tp4g4         1/1     Running   3 (25s ago)   3m45s   10.20.1.51   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/skywalking-oap-6857b6f767-7vj7f       1/1     Running   0             5m40s   10.20.1.50   gke-k8s-learn-gke-default-pool-d7d05450-s4hn   <none>           <none>
+pod/skywalking-ui-979dd49bb-kkp99         1/1     Running   0             5m40s   10.20.0.50   gke-k8s-learn-gke-default-pool-d7d05450-hppv   <none>           <none>
+
+NAME                         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)                               AGE     SELECTOR
+service/pinpoint-collector   ClusterIP   10.30.14.173   <none>        9991/TCP,9992/TCP,9993/TCP,9994/TCP   3m46s   app=pinpoint-collector
+service/pinpoint-hbase       ClusterIP   10.30.2.66     <none>        2181/TCP,16010/TCP                    3m46s   app=pinpoint-hbase
+service/pinpoint-web         ClusterIP   10.30.11.40    <none>        8080/TCP                              3m45s   app=pinpoint-web
+service/skywalking-oap       ClusterIP   10.30.6.141    <none>        11800/TCP,12800/TCP                   5m41s   app=skywalking-oap
+service/skywalking-ui        ClusterIP   10.30.12.154   <none>        8080/TCP                              5m40s   app=skywalking-ui
+	at org.jruby.runtime.load.LoadService.load(LoadService.java:270)
+	at org.jruby.RubyKernel.loadCommon(RubyKernel.java:1105)
+	at org.jruby.RubyKernel.load(RubyKernel.java:1087)
+	at org.jruby.RubyKernel$s$0$1$load.call(RubyKernel$s$0$1$load.gen:65535)
+	at org.jruby.internal.runtime.methods.DynamicMethod.call(DynamicMethod.java:211)
+	at org.jruby.internal.runtime.methods.DynamicMethod.call(DynamicMethod.java:207)
+	at org.jruby.runtime.callsite.CachingCallSite.cacheAndCall(CachingCallSite.java:312)
+	at org.jruby.runtime.callsite.CachingCallSite.call(CachingCallSite.java:169)
+	at opt.hbase.hbase_minus_1_dot_2_dot_6.bin.hirb.__file__(/opt/hbase/hbase-1.2.6/bin/hirb.rb:177)
+	at opt.hbase.hbase_minus_1_dot_2_dot_6.bin.hirb.load(/opt/hbase/hbase-1.2.6/bin/hirb.rb)
+	at org.jruby.Ruby.runScript(Ruby.java:697)
+	at org.jruby.Ruby.runScript(Ruby.java:690)
+	at org.jruby.Ruby.runNormally(Ruby.java:597)
+	at org.jruby.Ruby.runFromMain(Ruby.java:446)
+	at org.jruby.Main.doRunFromMain(Main.java:369)
+	at org.jruby.Main.internalRun(Main.java:258)
+	at org.jruby.Main.run(Main.java:224)
+	at org.jruby.Main.run(Main.java:208)
+	at org.jruby.Main.main(Main.java:188)
+2026-12-22 20:58:58,370 ERROR [main] client.ConnectionManager$HConnectionImplementation: Can't get connection to ZooKeeper: KeeperErrorCode = OperationTimeout
+	at sun.nio.ch.SocketChannelImpl.finishConnect(Unknown Source) ~[?:?]
+	at org.apache.hadoop.hbase.shaded.org.apache.zookeeper.ClientCnxnSocketNIO.doTransport(ClientCnxnSocketNIO.java:361) ~[hbase-shaded-client-1.7.2.jar!/:1.7.2]
+	at org.apache.hadoop.hbase.shaded.org.apache.zookeeper.ClientCnxn$SendThread.run(ClientCnxn.java:1141) ~[hbase-shaded-client-1.7.2.jar!/:1.7.2]
+12-22 20:58:59.059 [ter.local:2181)] INFO  o.a.h.h.s.o.a.z.ClientCnxn               : Opening socket connection to server pinpoint-hbase.tracing.svc.cluster.local/10.30.2.66:2181. Will not attempt to authenticate using SASL (unknown error)
+12-22 20:58:59.059 [ter.local:2181)] WARN  o.a.h.h.s.o.a.z.ClientCnxn               : Session 0x0 for server null, unexpected error, closing socket connection and attempting reconnect
+java.net.ConnectException: Connection refused
+	at sun.nio.ch.SocketChannelImpl.checkConnect(Native Method) ~[?:?]
+	at sun.nio.ch.SocketChannelImpl.finishConnect(Unknown Source) ~[?:?]
+	at org.apache.hadoop.hbase.shaded.org.apache.zookeeper.ClientCnxnSocketNIO.doTransport(ClientCnxnSocketNIO.java:361) ~[hbase-shaded-client-1.7.2.jar!/:1.7.2]
+	at org.apache.hadoop.hbase.shaded.org.apache.zookeeper.ClientCnxn$SendThread.run(ClientCnxn.java:1141) ~[hbase-shaded-client-1.7.2.jar!/:1.7.2]

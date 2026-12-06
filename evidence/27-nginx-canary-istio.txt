@@ -1,0 +1,136 @@
+NGINX_INGRESS_LB_IP=146.148.61.190
+External LB ready on attempt 1: http://146.148.61.190
+--- Test 1: X-Canary: always (expect 100% v2.2.0-canary) ---
+v2.2.0-canary
+v2.2.0-canary
+v2.2.0-canary
+v2.2.0-canary
+v2.2.0-canary
+--- Test 2: X-Canary: never (expect 100% v2.2.0 stable) ---
+v2.2.0
+v2.2.0
+v2.2.0-canary
+v2.2.0
+v2.2.0-canary
+--- Test 3: Regular 25 requests (expect ~80/20 split) ---
+     19 v2.2.0
+      6 v2.2.0-canary
+--- Check ingress-nginx pods & ingresses ---
+NAME                                           READY   STATUS    RESTARTS   AGE
+pod/ingress-nginx-controller-84ff9977b-m9n4b   1/1     Running   0          3m6s
+
+NAME                                         TYPE           CLUSTER-IP    EXTERNAL-IP      PORT(S)                      AGE
+service/ingress-nginx-controller             LoadBalancer   10.30.1.165   146.148.61.190   80:30630/TCP,443:30769/TCP   3m6s
+service/ingress-nginx-controller-admission   ClusterIP      10.30.8.205   <none>           443/TCP                      3m6s
+NAME                      CLASS   HOSTS             ADDRESS          PORTS   AGE
+kubeforge-nginx-canary    nginx   kubeforge.local   146.148.61.190   80      2m13s
+kubeforge-nginx-primary   nginx   kubeforge.local   146.148.61.190   80      2m13s
+--- Install Istio 1.24.2 demo profile (ClusterIP gateway — saves 5th regional IP!) ---
+
+Downloading istio-1.24.2 from https://github.com/istio/istio/releases/download/1.24.2/istio-1.24.2-linux-amd64.tar.gz ...
+
+Istio 1.24.2 download complete!
+
+The Istio release archive has been downloaded to the istio-1.24.2 directory.
+
+To configure the istioctl client tool for your workstation,
+add the $HOME/k8s-learn-gcp/istio-1.24.2/bin directory to your environment path variable with:
+	 export PATH="$PATH:$HOME/k8s-learn-gcp/istio-1.24.2/bin"
+
+Begin the Istio pre-installation check by running:
+	 istioctl x precheck 
+
+Try Istio in ambient mode
+	https://istio.io/latest/docs/ambient/getting-started/
+Try Istio in sidecar mode
+	https://istio.io/latest/docs/setup/getting-started/
+Install guides for ambient mode
+	https://istio.io/latest/docs/ambient/install/
+Install guides for sidecar mode
+	https://istio.io/latest/docs/setup/install/
+
+Need more information? Visit https://istio.io/latest/docs/ 
+        |\          
+        | \         
+        |  \        
+        |   \       
+      /||    \      
+     / ||     \     
+    /  ||      \    
+   /   ||       \   
+  /    ||        \  
+ /     ||         \ 
+/______||__________\
+____________________
+  \__       _____/  
+     \_____/        
+
+WARNING: Istio 1.24.0 may be out of support (EOL) already: see https://istio.io/latest/docs/releases/supported-releases/ for supported releases
+
+- Processing resources for Istio core.
+✔ Istio core installed ⛵️
+- Processing resources for Istiod.
+- Processing resources for Istiod. Waiting for Deployment/istio-system/istiod
+✔ Istiod installed 🧠
+- Processing resources for CNI, Egress gateways, Ingress gateways.
+- Processing resources for CNI, Egress gateways, Ingress gateways. Waiting for Deployment/istio-s...
+- Processing resources for CNI, Egress gateways, Ingress gateways. Waiting for DaemonSet/kube-sys...
+✔ Egress gateways installed 🛫
+✔ CNI installed 🪢
+✔ Ingress gateways installed 🛬
+- Pruning removed resources
+✔ Installation completeserviceaccount/prometheus created
+configmap/prometheus created
+clusterrole.rbac.authorization.k8s.io/prometheus created
+clusterrolebinding.rbac.authorization.k8s.io/prometheus created
+service/prometheus created
+deployment.apps/prometheus created
+serviceaccount/kiali created
+configmap/kiali created
+clusterrole.rbac.authorization.k8s.io/kiali created
+clusterrolebinding.rbac.authorization.k8s.io/kiali created
+service/kiali created
+deployment.apps/kiali created
+namespace/kubeforge-mesh created
+deployment.apps/mesh-api-v1 created
+deployment.apps/mesh-api-v2 created
+service/mesh-api created
+deployment.apps/mesh-caller created
+peerauthentication.security.istio.io/default-strict-mtls created
+destinationrule.networking.istio.io/mesh-api-dr created
+virtualservice.networking.istio.io/mesh-api-vs created
+Waiting for deployment "mesh-api-v1" rollout to finish: 0 of 1 updated replicas are available...
+deployment "mesh-api-v1" successfully rolled out
+Waiting for deployment "mesh-api-v2" rollout to finish: 0 of 1 updated replicas are available...
+deployment "mesh-api-v2" successfully rolled out
+Waiting for deployment "mesh-caller" rollout to finish: 0 of 1 updated replicas are available...
+deployment "mesh-caller" successfully rolled out
+Waiting for deployment "kiali" rollout to finish: 0 of 1 updated replicas are available...
+deployment "kiali" successfully rolled out
+Generating mesh traffic for 35s...
+NAME                               READY   STATUS    RESTARTS   AGE
+pod/mesh-api-v1-685dbbb8c9-j2bj7   2/2     Running   0          71s
+pod/mesh-api-v2-5675d765fd-5pgqq   2/2     Running   0          71s
+pod/mesh-caller-5f56ccfb88-sql9v   2/2     Running   0          69s
+
+NAME                                             GATEWAYS   HOSTS          AGE
+virtualservice.networking.istio.io/mesh-api-vs              ["mesh-api"]   68s
+
+NAME                                              HOST       AGE
+destinationrule.networking.istio.io/mesh-api-dr   mesh-api   68s
+
+NAME                                                       MODE     AGE
+peerauthentication.security.istio.io/default-strict-mtls   STRICT   69s
+NAME                                        READY   STATUS    RESTARTS   AGE
+pod/istio-egressgateway-dcfc487d8-5mjrm     1/1     Running   0          88s
+pod/istio-ingressgateway-65fb558c56-q4rnx   1/1     Running   0          88s
+pod/istiod-bbd5c7c9-lsh64                   1/1     Running   0          101s
+pod/kiali-56dd7fcc6d-lqsz7                  1/1     Running   0          72s
+pod/prometheus-bf574f5cb-tlmrw              2/2     Running   0          77s
+
+NAME                           TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)                                        AGE
+service/istio-egressgateway    ClusterIP   10.30.12.185   <none>        80/TCP,443/TCP                                 90s
+service/istio-ingressgateway   ClusterIP   10.30.4.106    <none>        15021/TCP,80/TCP,443/TCP,31400/TCP,15443/TCP   89s
+service/istiod                 ClusterIP   10.30.2.253    <none>        15010/TCP,15012/TCP,443/TCP,15014/TCP          101s
+service/kiali                  ClusterIP   10.30.5.147    <none>        20001/TCP,9090/TCP                             72s
+service/prometheus             ClusterIP   10.30.15.142   <none>        9090/TCP                                       77s

@@ -1,0 +1,17 @@
+NAME                                 READY   STATUS      RESTARTS   AGE     IP           NODE                                        NOMINATED NODE   READINESS GATES
+pod/kubeforge-web-6788777884-pkxh4   1/1     Running     0          16s     10.20.1.14   gke-k8s-learn-gke-spot-pool-fe91e0ef-wf9q   <none>           <none>
+pod/kubeforge-web-6788777884-vb8bq   1/1     Running     0          8s      10.20.0.15   gke-k8s-learn-gke-spot-pool-fe91e0ef-1q4t   <none>           <none>
+pod/kubeforge-web-dbc654dbc-dh8zt    0/1     Completed   0          3m26s   10.20.0.14   gke-k8s-learn-gke-spot-pool-fe91e0ef-1q4t   <none>           <none>
+
+NAME                    TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE    SELECTOR
+service/kubeforge-web   ClusterIP   10.30.13.169   <none>        80/TCP    8m3s   app=kubeforge-web
+
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS   IMAGES                                                                       SELECTOR
+deployment.apps/kubeforge-web   2/2     2            2           8m3s   web          us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:v1.0.0   app=kubeforge-web
+
+NAME                                       DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                                                                       SELECTOR
+replicaset.apps/kubeforge-web-6788777884   2         2         2       8m3s    web          us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:v1.0.0   app=kubeforge-web,pod-template-hash=6788777884
+replicaset.apps/kubeforge-web-dbc654dbc    0         0         0       3m36s   web          us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-nginx:v1.0.1   app=kubeforge-web,pod-template-hash=dbc654dbc
+
+NAME                                          CLASS   HOSTS   ADDRESS           PORTS   AGE
+ingress.networking.k8s.io/kubeforge-ingress   gce     *       107.178.254.165   80      8m3s

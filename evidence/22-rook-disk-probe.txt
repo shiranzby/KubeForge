@@ -1,0 +1,39 @@
+--- Block devices (by-id google-*) on GKE Ubuntu nodes ---
+>>> NODE=gke-k8s-learn-gke-default-pool-d7d05450-s4hn
+lrwxrwxrwx    1 root     root             9 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0 -> ../../sda
+lrwxrwxrwx    1 root     root            10 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part1 -> ../../sda1
+lrwxrwxrwx    1 root     root            11 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part14 -> ../../sda14
+lrwxrwxrwx    1 root     root            11 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part15 -> ../../sda15
+lrwxrwxrwx    1 root     root            11 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part16 -> ../../sda16
+lrwxrwxrwx    1 root     root             9 Dec 22 20:12 /host/dev/disk/by-id/google-rook-osd-2 -> ../../sdb
+---
+loop0
+loop1
+loop2
+loop3
+loop4
+loop5
+loop6
+loop7
+sda
+sdb
+>>> NODE=gke-k8s-learn-gke-default-pool-d7d05450-hppv
+lrwxrwxrwx    1 root     root             9 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0 -> ../../sda
+lrwxrwxrwx    1 root     root            10 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part1 -> ../../sda1
+lrwxrwxrwx    1 root     root            11 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part14 -> ../../sda14
+lrwxrwxrwx    1 root     root            11 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part15 -> ../../sda15
+lrwxrwxrwx    1 root     root            11 Dec 22 19:49 /host/dev/disk/by-id/google-persistent-disk-0-part16 -> ../../sda16
+lrwxrwxrwx    1 root     root             9 Dec 22 20:12 /host/dev/disk/by-id/google-rook-osd-1 -> ../../sdb
+lrwxrwxrwx    1 root     root             9 Dec 22 20:13 /host/dev/disk/by-id/google-rook-osd-3 -> ../../sdc
+---
+loop0
+loop1
+loop2
+loop3
+loop4
+loop5
+loop6
+loop7
+sda
+sdb
+sdc

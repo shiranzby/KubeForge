@@ -1,0 +1,9 @@
+{"git_sha":"gitops200","latency_ms":0,"level":"info","method":"GET","path":"/","request_id":"3f5ba2ab9b38f9ba","status":200,"timestamp":"2026-12-22T15:10:14.31151486Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"info","method":"GET","path":"/api/items","request_id":"d09a9715422549b7","status":200,"timestamp":"2026-12-22T15:10:14.339538766Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"info","method":"POST","path":"/debug/fault","request_id":"3e2a2a3f6107cb8e","status":200,"timestamp":"2026-12-22T15:10:14.41308958Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"info","method":"GET","path":"/api/items","request_id":"f2c3668e2fb28cca","status":200,"timestamp":"2026-12-22T15:10:14.447143297Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"info","method":"GET","path":"/api/items","request_id":"4c1ac2cc4ee085cd","status":200,"timestamp":"2026-12-22T15:10:14.480678553Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"error","method":"GET","path":"/api/items","request_id":"714b6249704fcc46","status":500,"timestamp":"2026-12-22T15:10:14.509536999Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"error","method":"GET","path":"/api/items","request_id":"3241877dceb2022b","status":500,"timestamp":"2026-12-22T15:10:14.539409325Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"error","method":"GET","path":"/api/items","request_id":"0efeeb8daefd6f0f","status":500,"timestamp":"2026-12-22T15:10:14.569520361Z","version":"v2.0.0"}
+{"git_sha":"gitops200","latency_ms":0,"level":"info","method":"POST","path":"/debug/fault","request_id":"d9ac28673f5cfe78","status":200,"timestamp":"2026-12-22T15:10:14.597847627Z","version":"v2.0.0"}

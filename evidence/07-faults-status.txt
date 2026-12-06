@@ -1,0 +1,9 @@
+NAME                                   READY   STATUS         RESTARTS   AGE
+pod/fault-bad-image-84887767fc-p9cft   0/1     ErrImagePull   0          11s
+pod/fault-oom-pod                      0/1     OOMKilled      0          11s
+pod/kubeforge-web-6788777884-6vzk7     1/1     Running        0          37s
+pod/kubeforge-web-6788777884-89ztf     1/1     Running        0          29s
+
+NAME                       TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/fault-broken-svc   ClusterIP   10.30.14.124   <none>        80/TCP    11s
+service/kubeforge-web      ClusterIP   10.30.13.169   <none>        80/TCP    9m

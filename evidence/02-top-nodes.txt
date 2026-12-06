@@ -1,0 +1,3 @@
+NAME                                        CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+gke-k8s-learn-gke-spot-pool-fe91e0ef-1q4t   123m         6%       1121Mi          18%         
+gke-k8s-learn-gke-spot-pool-fe91e0ef-wf9q   108m         5%       975Mi           16%         

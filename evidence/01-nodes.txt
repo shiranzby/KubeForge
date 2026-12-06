@@ -1,0 +1,3 @@
+NAME                                        STATUS   ROLES    AGE     VERSION               INTERNAL-IP   EXTERNAL-IP     OS-IMAGE                             KERNEL-VERSION      CONTAINER-RUNTIME
+gke-k8s-learn-gke-spot-pool-fe91e0ef-1q4t   Ready    <none>   8m58s   v1.36.6-gke.1146000   10.10.0.4     35.222.54.239   Container-Optimized OS from Google   6.12.114+ (amd64)   containerd://2.2.7
+gke-k8s-learn-gke-spot-pool-fe91e0ef-wf9q   Ready    <none>   8m58s   v1.36.6-gke.1146000   10.10.0.5     34.55.242.185   Container-Optimized OS from Google   6.12.114+ (amd64)   containerd://2.2.7

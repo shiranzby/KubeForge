@@ -1,0 +1,87 @@
+namespace/logging-efk created
+service/elasticsearch created
+statefulset.apps/elasticsearch created
+service/kibana created
+deployment.apps/kibana created
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+Waiting for deployment "kibana" rollout to finish: 0 of 1 updated replicas are available...
+deployment "kibana" successfully rolled out
+configmap/logstash-config created
+deployment.apps/logstash created
+configmap/filebeat-config created
+daemonset.apps/filebeat created
+Waiting for deployment "logstash" rollout to finish: 0 of 1 updated replicas are available...
+deployment "logstash" successfully rolled out
+daemon set "filebeat" successfully rolled out
+Waiting 40s for Filebeat -> Kafka -> Logstash -> ES pipeline...
+--- ES Cluster Health ---
+{
+  "cluster_name" : "docker-cluster",
+  "status" : "yellow",
+  "timed_out" : false,
+  "number_of_nodes" : 1,
+  "number_of_data_nodes" : 1,
+  "active_primary_shards" : 30,
+  "active_shards" : 30,
+  "relocating_shards" : 0,
+  "initializing_shards" : 0,
+  "unassigned_shards" : 1,
+  "delayed_unassigned_shards" : 0,
+  "number_of_pending_tasks" : 0,
+  "number_of_in_flight_fetch" : 0,
+  "task_max_waiting_in_queue_millis" : 0,
+  "active_shards_percent_as_number" : 96.7741935483871
+}
+--- ES Indices ---
+health status index                                                              uuid                   pri rep docs.count docs.deleted store.size pri.store.size dataset.size
+green  open   .internal.alerts-transform.health.alerts-default-000001            VfaRdmUCQiq-zI3zDXDZsw   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-observability.logs.alerts-default-000001          fDUD3w8KQpaGoOHfAiz-3Q   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-observability.uptime.alerts-default-000001        -LwbDqiaQuyZME8AjyXygQ   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-ml.anomaly-detection.alerts-default-000001        tKd_uq-DSvCqJEVmztDfbQ   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-observability.slo.alerts-default-000001           s6KgMgUqQCO__DAMcuz3Rw   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-default.alerts-default-000001                     TlJ89U3vR5mrpLxbVRJPIg   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-observability.apm.alerts-default-000001           sWm3HApxS7qURg7QsHyZzg   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-observability.metrics.alerts-default-000001       xoZz8pSRTwGPcLQ1yPNZLw   1   0          0            0       227b           227b         227b
+green  open   .kibana-observability-ai-assistant-conversations-000001            BFouC7ApTcO1ztffCeFKjg   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-ml.anomaly-detection-health.alerts-default-000001 a0ovLIKbSV6C_FuNykEqfg   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-observability.threshold.alerts-default-000001     WF0jOjqoQXi4rrprisX_kA   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-security.alerts-default-000001                    wK9OcAClT_ifviNIGwV1BQ   1   0          0            0       227b           227b         227b
+green  open   .kibana-observability-ai-assistant-kb-000001                       Gg80E83-S2SytvvNa-0qfA   1   0          0            0       227b           227b         227b
+green  open   .internal.alerts-stack.alerts-default-000001                       dvwH2b6oQyGeL_HZ_ux-6g   1   0          0            0       227b           227b         227b
+yellow open   kubeforge-logs-2026.12.22                                          8Upgbrd5TzyT-kYJXWW3Kg   1   1          1            0      7.5kb          7.5kb        7.5kb
+--- Sample doc ---
+{
+  "took" : 2,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 1,
+      "relation" : "eq"
+    },
+    "max_score" : 1.0,
+    "hits" : [
+      {
+        "_index" : "kubeforge-logs-2026.12.22",
+        "_id" : "bF-Hn6IBHlIQlctUJKrG",
+        "_score" : 1.0,
+        "_source" : {
+          "msg" : "hello-kafka-zk",
+          "event" : {
+            "original" : "{\"msg\":\"hello-kafka-zk\",\"ts\":\"2026-12-23\"}"
+          },
+          "@version" : "1",
+          "ts" : "2026-12-23",
+          "pipeline" : "filebeat-kafka-logstash-es",
+          "@timestamp" : "2026-12-22T20:52:41.912542513Z"
+        }
+      }
+    ]
+  }
+}
