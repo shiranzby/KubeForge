@@ -1,0 +1,373 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "18b_tekton_crd_execution_hierarchy.png",
+    "title": "Tekton 核心 CRD 编排层级与 TaskRun Pod 内部执行机制",
+    "subtitle": "从声明式 YAML 蓝图到按需弹出的临时 Pod：为什么同一 Task 里的多个 Step 能严格串行执行？",
+    "tag": "第 18 册 · 原理图解",
+    "rows": [
+      {
+        "label": "声明式蓝图\n(可复用进 Git)",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "p",
+            "title": "Pipeline (kubeforge-ci-pipeline)",
+            "badge": "DAG 蓝图",
+            "body": "用 runAfter / results / finally\n编排多个 Task 的串并行依赖\n声明抽象 Workspace: shared-ws",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "t1",
+            "title": "Task: go-unit-test",
+            "badge": "工位模板",
+            "body": "定义单测容器镜像与 script\n写入 version.txt 到 shared-ws",
+            "accent": "blue"
+          },
+          {
+            "id": "t2",
+            "title": "Task: kaniko-build-check",
+            "badge": "工位模板",
+            "body": "读 version.txt / 无特权构建概念\n写出不可变 digest.txt",
+            "accent": "violet"
+          },
+          {
+            "id": "t3",
+            "title": "Task: gitops-bump-tag",
+            "badge": "工位模板",
+            "body": "读 digest.txt 并更新 GitOps\nvalues.yaml (零 cluster-admin)",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "label": "一次性运行态\n(按需拉起即毁)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "pr",
+            "title": "PipelineRun: kubeforge-ci-run-1",
+            "badge": "发车单",
+            "body": "通过 volumeClaimTemplate 动态申请\n1Gi RWO PVC (shared-ws)\n总实测耗时 35s (37s->2s)",
+            "accent": "amber",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "tr1",
+            "title": "TaskRun Pod 1: unit-test",
+            "badge": "耗时 22s",
+            "body": "含 InitContainer prepare/place-scripts\n跑 4 项 Go 单测全绿 (PASS)\n结束释放算力",
+            "accent": "blue"
+          },
+          {
+            "id": "tr2",
+            "title": "TaskRun Pod 2: kaniko-build",
+            "badge": "耗时 6s",
+            "body": "亲和性助手绑定同一节点挂 RWO 盘\nentrypoint 协调多 Step 严格串行\n结束释放算力",
+            "accent": "violet"
+          },
+          {
+            "id": "tr3",
+            "title": "TaskRun Pod 3: gitops-sync",
+            "badge": "耗时 6s",
+            "body": "仅提交 Git 标签变更\n触发 Argo CD Pull 声明式同步\n结束释放算力",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "label": "Pod 内部秘密\n(共享卷与协调)",
+        "accent": "slate",
+        "height": 138,
+        "nodes": [
+          {
+            "id": "init",
+            "title": "Init: prepare + place-scripts",
+            "badge": "自动注入",
+            "body": "拷贝 Tekton entrypoint 二进制到 /tekton\n把 YAML script 解码为 /tekton/scripts/*",
+            "accent": "slate",
+            "num": 3
+          },
+          {
+            "id": "steps",
+            "title": "Step 1 -> Step 2 -> Step 3",
+            "badge": "marker 信号",
+            "body": "原生 K8s 多容器默认并行\nentrypoint 依赖空卷信号文件强制串行\n前一步非 0 退出则后续自动跳过",
+            "accent": "cyan"
+          },
+          {
+            "id": "vols",
+            "title": "双通道数据传递",
+            "badge": "按体量选",
+            "body": "Workspace (PVC): 大文件/源码树/缓存\nResults (<=4KiB): sha256 digest/版本号\n(隐式建依赖且免除 RWO 多节点冲突)",
+            "accent": "amber"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "p", "to": "pr", "label": "实例化" },
+      { "from": "t1", "to": "tr1", "label": "生成 Pod" },
+      { "from": "t2", "to": "tr2", "label": "生成 Pod" },
+      { "from": "t3", "to": "tr3", "label": "生成 Pod" },
+      { "from": "tr1", "to": "tr2", "label": "runAfter" },
+      { "from": "tr2", "to": "tr3", "label": "runAfter" },
+      { "from": "init", "to": "steps", "label": "注入二进制" },
+      { "from": "steps", "to": "vols", "label": "读写产物" }
+    ],
+    "note": "不构建时零常驻 Slave Pod 占用内存；多并发 Task 共享 RWO PVC 需依赖 Affinity Assistant，或改用 CephFS RWX / Results。",
+    "footer": "对照仓库清单：labs/05-tekton/tekton-pipeline.yaml 与 evidence/26-tekton-pipelinerun.txt"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "18c_dind_vs_kaniko_userspace_security.png",
+    "title": "K8s 容器内构建镜像三大方案安全对比：为什么彻底抛弃 DinD？",
+    "subtitle": "GKE UBUNTU_CONTAINERD 节点已无 docker.sock；安全 CI 必须在用户态完成 OCI 镜像层打包与推送",
+    "tag": "第 18 册 · 安全专题",
+    "columns": [
+      {
+        "title": "DinD / 挂 docker.sock",
+        "sub": "高危传统做法（严禁上生产）",
+        "accent": "rose",
+        "badge": "高危红线",
+        "items": [
+          { "k": "运行依赖", "v": "依赖宿主机 /var/run/docker.sock\n或开启 privileged: true 特权容器" },
+          { "k": "安全爆炸半径", "v": "一行 docker run -v /:/host 即可逃逸\n接管整台工作节点与所有业务 Secret" },
+          { "k": "现代 K8s 兼容性", "v": "GKE/ACK/EKS 已切 containerd\n节点压根不存在 docker.sock" },
+          { "k": "缓存与多架构", "v": "本地缓存易丢失；多人并发争抢 Daemon" },
+          { "k": "结论建议", "v": "仅限极老旧内网临时验证，云原生禁止" }
+        ]
+      },
+      {
+        "title": "Kaniko 用户态构建",
+        "sub": "本册生产参考模板推荐",
+        "accent": "emerald",
+        "badge": "无特权推荐",
+        "recommended": true,
+        "items": [
+          { "k": "运行依赖", "v": "无需 Docker Daemon，普通容器直跑\ngcr.io/kaniko-project/executor" },
+          { "k": "安全爆炸半径", "v": "用户态解压基础层、逐行执行计算 Diff\n打包 OCI tar.gz 直推 Harbor/AR" },
+          { "k": "现代 K8s 兼容性", "v": "100% 兼容 containerd / CRI-O / GKE" },
+          { "k": "缓存与产物", "v": "--cache=true 远端层缓存提速 3-5x\n--digest-file 输出不可变 sha256" },
+          { "k": "注意坑点", "v": "DOCKER_CONFIG 下文件名须为 config.json\n大项目建议设 --snapshot-mode=redo" }
+        ]
+      },
+      {
+        "title": "BuildKit Rootless / Buildah",
+        "sub": "高吞吐复杂多阶段进阶备选",
+        "accent": "blue",
+        "badge": "进阶替代",
+        "items": [
+          { "k": "运行依赖", "v": "支持无守护进程/非 root 用户命名空间\n(OCI/seccomp/apparmor 按需放行)" },
+          { "k": "安全爆炸半径", "v": "相比 DinD 极大收紧权限，适合受控集群\n需核验云厂商 Sandbox/PSA 策略兼容" },
+          { "k": "现代 K8s 兼容性", "v": "原生兼容 containerd 与 K8s 1.28+" },
+          { "k": "缓存与性能", "v": "并发 DAG 构建与多架构 buildx 极强\n支持 Registry / S3 分布式缓存后端" },
+          { "k": "适用场景", "v": "大型多语言 Monorepo 与高频并发团队" }
+        ]
+      }
+    ],
+    "note": "本仓库实验为了免除 Harbor 推送密钥依赖，Task 2 用 alpine 验证数据接力并打印了真实 Kaniko 命令；上线生产直接替换即可。"
+  },
+  {
+    "type": "arch_flow",
+    "output": "18d_tekton_webhook_ready_pitfall.png",
+    "title": "Tekton 必踩真坑剖析：no endpoints available for tekton-pipelines-webhook",
+    "subtitle": "为什么刚执行完 release.yaml 立刻 apply PipelineRun 会被 kube-apiserver 拦截拒收？",
+    "tag": "第 18 册 · 排障真坑",
+    "rows": [
+      {
+        "label": "翻车路径\n(0-30s 抢跑)",
+        "accent": "rose",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "a1",
+            "title": "1. kubectl apply PipelineRun",
+            "badge": "抢跑提交",
+            "body": "刚装完 Tekton release.yaml\n未等待控制器与 Webhook 就绪",
+            "accent": "rose",
+            "num": 1
+          },
+          {
+            "id": "a2",
+            "title": "2. API Server 触发准入拦截",
+            "badge": "Validating",
+            "body": "查询 ValidatingWebhookConfiguration\nvalidation.webhook.pipeline.tekton.dev\n尝试 POST :443/resource-validation",
+            "accent": "rose"
+          },
+          {
+            "id": "a3",
+            "title": "3. Service Endpoints 为空!",
+            "badge": "InternalError",
+            "body": "Webhook Pod 尚在拉镜像/未过探针\n无真实 Pod IP 挂载到 Endpoints\n直接拒绝写入 etcd 并报红字!",
+            "accent": "rose",
+            "num": 2
+          }
+        ]
+      },
+      {
+        "label": "标准解法\n(先等门禁就绪)",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "b1",
+            "title": "1. 等待三大 Deployment 就绪",
+            "badge": "rollout status",
+            "body": "controller / webhook / dashboard\n全部执行 rollout status --timeout=180s",
+            "accent": "emerald",
+            "num": 3
+          },
+          {
+            "id": "b2",
+            "title": "2. 核验 Endpoints 与证书",
+            "badge": "webhook-certs",
+            "body": "get endpoints tekton-pipelines-webhook\n确认已绑定 1+ Ready Pod IP 且 TLS 就绪",
+            "accent": "emerald"
+          },
+          {
+            "id": "b3",
+            "title": "3. 校验通过 -> 写入 etcd",
+            "badge": "Succeeded",
+            "body": "Mutating 填充默认值 + Validating 校验\nController 自动创建 3 个 TaskRun Pod",
+            "accent": "emerald",
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "a1", "to": "a2", "label": "HTTPS", "color": "#e11d48" },
+      { "from": "a2", "to": "a3", "label": "超时/无后端", "color": "#e11d48" },
+      { "from": "b1", "to": "b2", "label": "1/1 Ready" },
+      { "from": "b2", "to": "b3", "label": "放行入库" }
+    ],
+    "note": "任何依赖 Admission Webhook 的组件（Tekton/cert-manager/Istio/Kyverno）安装后都必须先等 Webhook 就绪再 apply CR。"
+  },
+  {
+    "type": "terminal_board",
+    "output": "18e_pipelinerun_3tasks_logs_annotated.png",
+    "title": "实测 evidence/26：Tekton 3 步 TaskRun 状态表与完整日志逐行标注",
+    "subtitle": "真实 GCP GKE 轮询 7 次 Succeeded（总耗时 35s），清晰印证 entrypoint 注入与跨 Pod PVC 接力",
+    "tag": "第 18 册 · 证据标注",
+    "term_title": "<user>@k8s-mgr: evidence/26-tekton-pipelinerun.txt (sanitized)",
+    "lines": [
+      "Tekton Poll 3: reason=Running",
+      "Tekton Poll 4: reason=Running",
+      "Tekton Poll 5: reason=Running",
+      "Tekton Poll 6: reason=Running",
+      "Tekton Poll 7: reason=Succeeded",
+      "NAME                                        SUCCEEDED  REASON     START  DONE",
+      "pipelinerun.tekton.dev/kubeforge-ci-run-1   True       Succeeded  37s    2s",
+      "",
+      "taskrun.tekton.dev/kubeforge-ci-run-1-gitops-sync-trigger  True Succeeded  8s   2s",
+      "taskrun.tekton.dev/kubeforge-ci-run-1-kaniko-build         True Succeeded  15s  9s",
+      "taskrun.tekton.dev/kubeforge-ci-run-1-unit-test            True Succeeded  37s  15s",
+      "--- Logs: kubeforge-ci-run-1-gitops-sync-trigger ---",
+      "2026/12/22 20:44:33 Entrypoint initialization",
+      "2026/12/22 20:44:34 Decoded script /tekton/scripts/script-0-tnnd5",
+      "[Tekton Task 3/3] Updating GitOps values.yaml -> digest=sha256:verified-v2.2.0",
+      "Argo CD detects new commit and performs declarative sync (zero cluster-admin inside CI!)",
+      "--- Logs: kubeforge-ci-run-1-kaniko-build ---",
+      "2026/12/22 20:44:26 Entrypoint initialization",
+      "2026/12/22 20:44:27 Decoded script /tekton/scripts/script-0-7prg6",
+      "[Tekton Task 2/3] Rootless Kaniko build stage (no Docker daemon / no privileged socket!)",
+      "Target image: us-central1-docker.pkg.dev/<project-id>/kube-forge/kubeforge-go:v2.2.0",
+      "Production: gcr.io/kaniko-project/executor:v1.23.2-debug --dockerfile=Dockerfile ...",
+      "--- Logs: kubeforge-ci-run-1-unit-test ---",
+      "2026/12/22 20:44:19 Entrypoint initialization",
+      "2026/12/22 20:44:22 Decoded script /tekton/scripts/script-0-b8v8p",
+      "[Tekton Task 1/3] go-unit-test running against kubeforge-go v2.2.0",
+      "PASS TestHealthAndReady (0.00s)",
+      "PASS TestItemsMemoryFallbackAndPost (0.03s)",
+      "PASS TestTraceparentPropagation (0.00s)",
+      "PASS TestAIDiagnoseOfflineAndMockOllama (0.00s)"
+    ],
+    "callouts": [
+      {
+        "line_start": 5,
+        "line_end": 11,
+        "title": "严格串行时间轴 (总计 35s)",
+        "text": "Poll 7 转 Succeeded。倒序看 TaskRun：unit-test 37s->15s (22s，含 PVC 动态绑定)，kaniko 15s->9s (6s)，gitops 8s->2s (6s)。"
+      },
+      {
+        "line_start": 13,
+        "line_end": 16,
+        "title": "零 cluster-admin 协同",
+        "text": "Entrypoint 证明 Tekton 注入协调二进制。Task 3 读到共享卷 digest 并仅更新 GitOps values.yaml，交 Argo CD 拉取同步。"
+      },
+      {
+        "line_start": 26,
+        "line_end": 30,
+        "title": "4 项核心单测全绿",
+        "text": "覆盖探针、内存回退、W3C traceparent 透传与 AI 离线/Mock 诊断；注：完整项目 ID 已脱敏为 <project-id>。"
+      }
+    ],
+    "note": "三步各自运行在独立短命 Pod 中，跑完状态转 Completed 不再持续吃 CPU/内存。",
+    "footer": "真实来源：evidence/26-tekton-pipelinerun.txt 第 98-128 行（仅将项目 ID 脱敏并折行以完整显示）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "18f_jenkins_vs_tekton_argocd_matrix.png",
+    "title": "Jenkins LTS vs Tekton Pipelines vs Argo CD：企业级 CI/CD 分工黄金三角",
+    "subtitle": "别把 CI 和 CD 混为一谈！Tekton 负责无特权构建推仓，Argo CD 负责集群内声明式拉取交付",
+    "tag": "第 18 册 · 选型矩阵",
+    "columns": [
+      {
+        "title": "Jenkins LTS (第 08 册)",
+        "sub": "传统全能常驻流水线",
+        "accent": "amber",
+        "badge": "存量友好",
+        "items": [
+          { "k": "运行形态", "v": "常驻 Master + Agent（吃数 GB JVM）\n亦可通过插件动态拉 K8s Pod" },
+          { "k": "定义语法", "v": "Groovy Jenkinsfile + 1800+ UI 插件" },
+          { "k": "隔离与漂移", "v": "插件升级易冲突，多语言环境易相互污染" },
+          { "k": "最佳定位", "v": "传统 VM/物理机改造与存量重型企业流程" }
+        ]
+      },
+      {
+        "title": "Tekton Pipelines (本册)",
+        "sub": "K8s 原生 Serverless 纯 CI",
+        "accent": "blue",
+        "badge": "云原生 CI",
+        "recommended": true,
+        "items": [
+          { "k": "运行形态", "v": "纯 CRD 控制器，按需起 Pod 跑完即销毁\n空闲期业务构建资源占用为 0" },
+          { "k": "定义语法", "v": "纯声明式 YAML CRD + Remote Resolvers" },
+          { "k": "安全边界", "v": "Kaniko 无特权 + 项目级 Robot 推 Harbor\n绝不持有目标集群 cluster-admin!" },
+          { "k": "最佳定位", "v": "内网私有云/PaaS 自建安全 CI 底座" }
+        ]
+      },
+      {
+        "title": "Argo CD (第 08 册)",
+        "sub": "GitOps 声明式拉取 CD",
+        "accent": "emerald",
+        "badge": "云原生 CD",
+        "recommended": true,
+        "items": [
+          { "k": "运行形态", "v": "常驻目标集群内部，只读拉取 Git 仓\n无需 CI 反向持有集群 kubeconfig" },
+          { "k": "核心能力", "v": "自动 Sync、漂移自愈 (selfHeal)、剪枝\n一行 git revert 实现带审计瞬时回滚" },
+          { "k": "触发方式", "v": "检测 Tekton 提交的 sha256 digest 变更\n自动滚动更新并等待健康探针" },
+          { "k": "最佳定位", "v": "多集群/多环境生产级声明式持续交付" }
+        ]
+      },
+      {
+        "title": "GitHub Actions",
+        "sub": "公有云托管 SaaS CI",
+        "accent": "slate",
+        "badge": "开源/轻团队",
+        "items": [
+          { "k": "运行形态", "v": "GitHub 托管 Runner 或自建 ARC\n每次新建干净 VM/容器" },
+          { "k": "定义语法", "v": "YAML Workflow + Marketplace 生态" },
+          { "k": "安全与网络", "v": "推荐 OIDC 联邦免长期密钥\n纯内网私有云需打通 Self-hosted Runner" },
+          { "k": "最佳定位", "v": "开源仓库及代码托管在公有云的小微团队" }
+        ]
+      }
+    ],
+    "note": "黄金闭环：Git Push -> Tekton Triggers -> 单测/SAST -> Kaniko 推 Harbor (第17册) -> 改 Git digest -> Argo CD 同步 (第08册)。"
+  }
+]

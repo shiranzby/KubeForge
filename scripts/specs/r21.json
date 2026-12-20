@@ -1,0 +1,428 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "19b_nginx_canary_priority_flowchart.png",
+    "title": "NGINX Ingress Canary 三级优先级判定与 X-Canary: never 穿透陷阱",
+    "subtitle": "为什么同时写了 canary-by-header-value: \"always\" 后，传入 never 反而有 ~20% 概率漏进灰度？",
+    "tag": "第 19 册 · 流量判定",
+    "rows": [
+      {
+        "label": "请求入站\n& 优先级 1",
+        "accent": "violet",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "r",
+            "title": "HTTP 请求到达 Primary+Canary",
+            "badge": "同 Host+Path",
+            "body": "Host: kubeforge.local | Path: /api\nController 自动将 Canary 规则\n合并进 Primary location upstream",
+            "accent": "violet"
+          },
+          {
+            "id": "h",
+            "title": "① canary-by-header: X-Canary",
+            "badge": "最高优先级",
+            "body": "若仅写 header 不写 value：\n  always -> Canary | never -> Primary\n若显式加 header-value: \"always\"：\n  never != always -> 继续穿透!!",
+            "accent": "rose",
+            "num": 1,
+            "highlight": true
+          },
+          {
+            "id": "c_hit",
+            "title": "100% 路由 -> Canary",
+            "badge": "v2.2.0-canary",
+            "body": "kubeforge-go-canary\n实测 X-Canary: always 5/5 命中",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "label": "优先级 2\nCookie 粘性",
+        "accent": "blue",
+        "height": 138,
+        "nodes": [
+          {
+            "id": "ck",
+            "title": "② canary-by-cookie: canary",
+            "badge": "次高优先级",
+            "body": "仅识别固定字面值 always 或 never\n其他值直接忽略并继续穿透至权重",
+            "accent": "blue",
+            "num": 2
+          },
+          {
+            "id": "p_hit",
+            "title": "100% 路由 -> Primary",
+            "badge": "v2.2.0 稳定版",
+            "body": "kubeforge-go\nCookie: canary=never 绝对拦截回稳版",
+            "accent": "sky"
+          }
+        ]
+      },
+      {
+        "label": "优先级 3\n随机权重",
+        "accent": "amber",
+        "height": 138,
+        "nodes": [
+          {
+            "id": "w",
+            "title": "③ canary-weight: \"20\" (默认总分 100)",
+            "badge": "兜底分流",
+            "body": "无 Header/Cookie 命中时执行概率抽奖\n实测 25 次：19 次 v2.2.0 (76%) / 6 次 canary (24%)",
+            "accent": "amber",
+            "num": 3
+          },
+          {
+            "id": "fix",
+            "title": "三选一彻底根治 never 穿透坑",
+            "badge": "修复方案",
+            "body": "A) 删掉 canary-by-header-value\nB) 关键逃生开关改用 Cookie canary=never\nC) 迁至 Istio VirtualService 显式排规则序",
+            "accent": "emerald"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "r", "to": "h", "label": "优先检查" },
+      { "from": "h", "to": "c_hit", "label": "always" },
+      { "from": "h", "to": "ck", "label": "未命中/never穿透!", "color": "#e11d48" },
+      { "from": "ck", "to": "p_hit", "label": "never" },
+      { "from": "ck", "to": "w", "label": "缺失/其他" }
+    ],
+    "note": "绝对不要在生产同时设置 canary-by-header-value 与期望靠 never 做紧急逃生！Istio VirtualService 规则序最可控。"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "19c_gcp_regional_ip_quota_4of4_pitfall.png",
+    "title": "GCP us-central1 区域公网 IP 配额 4/4 硬坑拆解与 ClusterIP 破局",
+    "subtitle": "为什么 Istio 官方 demo 命令会让 istio-ingressgateway 永久卡在 EXTERNAL-IP: <pending>？",
+    "tag": "第 19 册 · 配额硬坑",
+    "columns": [
+      {
+        "title": "当前已占用配额 (4/4 满!)",
+        "sub": "IN_USE_ADDRESSES Limit = 4.0",
+        "accent": "amber",
+        "badge": "配额触顶",
+        "items": [
+          { "k": "IP #1 · k8s-mgr", "v": "e2-medium 管理机临时公网 IP\n用于 SSH 入口与加密隧道" },
+          { "k": "IP #2 & #3 · GKE Nodes", "v": "2 台公有 Worker 节点各占 1 个临时 IP\n(如 standard 2x e2-standard-2 同理!)" },
+          { "k": "IP #4 · ingress-nginx LB", "v": "Regional LoadBalancer 146.148.61.190\n用于本册上半场 Header/权重灰度验证" },
+          { "k": "当前余量", "v": "0 个可用区域公网 IPv4!\n且每个 LB 转发规则约 $18/月" }
+        ]
+      },
+      {
+        "title": "默认 Istio demo 安装 (失败)",
+        "sub": "istio-ingressgateway = LoadBalancer",
+        "accent": "rose",
+        "badge": "5/4 拦截",
+        "items": [
+          { "k": "申请需求", "v": "再向 GCP 申请第 5 个公网 IP\n(4 + 1 = 5 > 4.0 配额上限)" },
+          { "k": "真实报错现象", "v": "Service 永久停在 EXTERNAL-IP: <pending>\nEvent 报 QUOTA_EXCEEDED: IN_USE_ADDRESSES" },
+          { "k": "附带账单副作用", "v": "即便提额成功，也白白多付一套\nRegional LB (~$0.025/h, ~$18/月)" },
+          { "k": "结论", "v": "纯东西向网格教学完全不需要第 2 个 LB" }
+        ]
+      },
+      {
+        "title": "本册破局方案 (成功!)",
+        "sub": "强制设为 ClusterIP 省第 5 个 IP",
+        "accent": "emerald",
+        "badge": "零阻塞省钱",
+        "recommended": true,
+        "items": [
+          { "k": "关键安装参数", "v": "--set values.gateways.\nistio-ingressgateway.type=ClusterIP" },
+          { "k": "配额与状态", "v": "总占用维持 4/4，EXTERNAL-IP 为 <none>\n全部 Pod 90s 内 1/1 Running!" },
+          { "k": "生产外露三条正路", "v": "1) 提额 IN_USE_ADDRESSES 至 8-16\n2) GKE Private Nodes + Cloud NAT 释放节点 IP\n3) 前置单一网关反代至 ClusterIP 网关" },
+          { "k": "下课清理红线", "v": "lab_profile.sh down traffic 释放 IP #4\n复核 forwarding-rules list 为空" }
+        ]
+      }
+    ],
+    "note": "在 4 IP 免费试用配额下，同时保留 GKE 节点公网 IP + 单一 LoadBalancer 是最优解；Istio 东西向网格零需额外公网 IP。"
+  },
+  {
+    "type": "terminal_board",
+    "output": "19d_live_canary_curl_19_6_evidence_annotated.png",
+    "title": "实测 evidence/27：NGINX Canary 三组压测与共享 LB 146.148.61.190",
+    "subtitle": "真实保留 X-Canary: never 漏入 2/5 次灰度的翻车输出，用数学与代码证据讲透穿透原理",
+    "tag": "第 19 册 · 证据标注",
+    "term_title": "<user>@k8s-mgr: evidence/27-nginx-canary-istio.txt (lines 1-27)",
+    "lines": [
+      "NGINX_INGRESS_LB_IP=146.148.61.190",
+      "External LB ready on attempt 1: http://146.148.61.190",
+      "--- Test 1: X-Canary: always (expect 100% v2.2.0-canary) ---",
+      "v2.2.0-canary",
+      "v2.2.0-canary",
+      "v2.2.0-canary",
+      "v2.2.0-canary",
+      "v2.2.0-canary",
+      "--- Test 2: X-Canary: never (expect 100% v2.2.0 stable) ---",
+      "v2.2.0",
+      "v2.2.0",
+      "v2.2.0-canary",
+      "v2.2.0",
+      "v2.2.0-canary",
+      "--- Test 3: Regular 25 requests (expect ~80/20 split) ---",
+      "     19 v2.2.0",
+      "      6 v2.2.0-canary",
+      "--- Check ingress-nginx pods & ingresses ---",
+      "NAME                                           READY  STATUS   RESTARTS  AGE",
+      "pod/ingress-nginx-controller-84ff9977b-m9n4b   1/1    Running  0         3m6s",
+      "",
+      "NAME                                        TYPE          CLUSTER-IP   EXTERNAL-IP",
+      "service/ingress-nginx-controller            LoadBalancer  10.30.1.165  146.148.61.190",
+      "service/ingress-nginx-controller-admission  ClusterIP     10.30.8.205  <none>",
+      "NAME                      CLASS  HOSTS            ADDRESS         PORTS  AGE",
+      "kubeforge-nginx-canary    nginx  kubeforge.local  146.148.61.190  80     2m13s",
+      "kubeforge-nginx-primary   nginx  kubeforge.local  146.148.61.190  80     2m13s"
+    ],
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 8,
+        "title": "Test 1: always 5/5 必中",
+        "text": "X-Canary: always 精确命中 canary-by-header-value=\"always\"，5 次全部返回 v2.2.0-canary。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 14,
+        "title": "Test 2: never 竟然漏 2 次!",
+        "text": "因显式设了 value=\"always\"，never 被判未命中并穿透至 canary-weight: 20，小样本 5 次里漏出 2 次 canary！"
+      },
+      {
+        "line_start": 15,
+        "line_end": 17,
+        "title": "Test 3: 19/6 符合二项分布",
+        "text": "25 次普通流量实测 76% / 24%。n=25, p=0.2 时均值 5、标准差 2，实测 6 次距均值仅 +0.5 sigma。"
+      },
+      {
+        "line_start": 25,
+        "line_end": 27,
+        "title": "两条 Ingress 共用同一 LB",
+        "text": "primary 与 canary 的 ADDRESS 同为 146.148.61.190，只占用 1 个 GCP Regional LoadBalancer IP。"
+      }
+    ],
+    "note": "不粉饰“不完美输出”，反而能帮你在生产避开把 X-Canary: never 当逃生开关导致 VIP 误入灰度的真实事故。",
+    "footer": "真实来源：evidence/27-nginx-canary-istio.txt 第 1-27 行（公网 IP 为当轮临时 LB，已按 SOP 清理）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "19e_istio_envoy_iptables_mtls_datapath.png",
+    "title": "Istio Envoy Sidecar iptables 透明劫持与 STRICT mTLS 零信任数据面",
+    "subtitle": "业务代码一行不改：15001 出站、15006 入站、UID 1337 防死循环与 SPIFFE 双向证书握手全流程",
+    "tag": "第 19 册 · 内核深潜",
+    "rows": [
+      {
+        "label": "控制面\n(istio-system)",
+        "accent": "cyan",
+        "height": 118,
+        "nodes": [
+          {
+            "id": "istiod",
+            "title": "istiod 控制面 (xDS + 内置 CA)",
+            "badge": "Mutating Webhook",
+            "body": "向 kubeforge-mesh Pod 自动注入 istio-proxy (Envoy)\n下发路由/熔断 xDS 配置并自动签发轮转 SPIFFE X.509 证书",
+            "accent": "cyan"
+          },
+          {
+            "id": "cni",
+            "title": "istio-cni (节点级 DaemonSet)",
+            "badge": "更安全",
+            "body": "替代特权 istio-init InitContainer 写入 iptables\n业务 Pod 无需申请 NET_ADMIN / NET_RAW 权限",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "label": "mesh-caller\nPod netns",
+        "accent": "blue",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "c_app",
+            "title": "1. curl 容器 (app UID != 1337)",
+            "badge": "明文代码",
+            "body": "业务照常请求\nhttp://mesh-api:8080/\n完全无感知加密与灰度",
+            "accent": "blue",
+            "num": 1
+          },
+          {
+            "id": "c_ipt",
+            "title": "2. iptables ISTIO_OUTPUT",
+            "badge": "REDIRECT",
+            "body": "命中 UID != 1337 出站规则\n透明劫持至 Envoy :15001\n(UID 1337 走 RETURN 防死循环!)",
+            "accent": "amber",
+            "num": 2
+          },
+          {
+            "id": "c_env",
+            "title": "3. Envoy Sidecar (UID 1337)",
+            "badge": "出站 15001",
+            "body": "查 xDS 路由 80% v1 / 20% v2\n发起 STRICT mTLS 双向握手\n上报指标至 Prometheus",
+            "accent": "violet",
+            "num": 3,
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "mesh-api-v1\nPod netns",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "s_ipt",
+            "title": "4. iptables ISTIO_INBOUND",
+            "badge": "REDIRECT",
+            "body": "入站 TCP 包透明导入\nEnvoy 入站监听端口 :15006",
+            "accent": "amber",
+            "num": 4
+          },
+          {
+            "id": "s_env",
+            "title": "5. Envoy Sidecar (UID 1337)",
+            "badge": "入站 15006",
+            "body": "校验对端 SPIFFE 证书身份\n(拒绝一切无证/明文连接!)\n解密后经 loopback 转 :8080",
+            "accent": "emerald",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "s_app",
+            "title": "6. kubeforge-go app (:8080)",
+            "badge": "零侵入",
+            "body": "正常接收 HTTP 请求\nKiali 自动展示 1.02 rps\n84.8% v1 / 15.2% v2 / 100% OK",
+            "accent": "sky",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "c_app", "to": "c_ipt", "label": "出站" },
+      { "from": "c_ipt", "to": "c_env", "label": ":15001" },
+      { "from": "c_env", "to": "s_ipt", "label": "mTLS 加密", "color": "#059669" },
+      { "from": "s_ipt", "to": "s_env", "label": ":15006" },
+      { "from": "s_env", "to": "s_app", "label": "lo :8080" }
+    ],
+    "note": "面试四数字：出站 15001、入站 15006、探针 15021、Envoy 进程 UID 1337 (防回环)。老集群迁 mTLS 先开 PERMISSIVE 再切 STRICT。"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "19f_virtualservice_destinationrule_anatomy.png",
+    "title": "Istio 三件套 YAML 解剖：PeerAuthentication + DestinationRule + VirtualService",
+    "subtitle": "零信任 mTLS、连接池排队限流 (UO)、异常点熔断驱逐 (UH) 与 L7 灰度权重协同写法",
+    "tag": "第 19 册 · 清单解剖",
+    "file_label": "labs/06-traffic-istio-nginx/istio-kubeforge-mesh.yaml",
+    "lines": [
+      "kind: PeerAuthentication",
+      "metadata: { name: default-strict-mtls, namespace: kubeforge-mesh }",
+      "spec:",
+      "  mtls: { mode: STRICT }",
+      "---",
+      "kind: DestinationRule",
+      "metadata: { name: mesh-api-dr, namespace: kubeforge-mesh }",
+      "spec:",
+      "  host: mesh-api",
+      "  trafficPolicy:",
+      "    connectionPool:",
+      "      http: { http1MaxPendingRequests: 50, maxRequestsPerConnection: 10 }",
+      "    outlierDetection:",
+      "      consecutive5xxErrors: 3",
+      "      interval: 10s",
+      "      baseEjectionTime: 30s",
+      "  subsets:",
+      "    - { name: v1, labels: { version: v1 } }",
+      "    - { name: v2, labels: { version: v2 } }",
+      "---",
+      "kind: VirtualService",
+      "metadata: { name: mesh-api-vs, namespace: kubeforge-mesh }",
+      "spec:",
+      "  hosts: [mesh-api]",
+      "  http:",
+      "    - match: [{ headers: { x-canary: { exact: \"always\" } } }]",
+      "      route: [{ destination: { host: mesh-api, subset: v2 } }]",
+      "    - route:",
+      "        - { destination: { host: mesh-api, subset: v1 }, weight: 80 }",
+      "        - { destination: { host: mesh-api, subset: v2 }, weight: 20 }"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 4,
+        "accent": "emerald",
+        "title": "PeerAuthentication: 强制 mTLS",
+        "text": "STRICT 模式拒绝命名空间内一切明文 TCP 访问（未注入 Sidecar 的 plain-curl 将被立即 Reset）；老业务迁移请先用 PERMISSIVE。"
+      },
+      {
+        "line_start": 10,
+        "line_end": 16,
+        "accent": "amber",
+        "title": "连接池限流 vs 异常点熔断",
+        "text": "等待队列超过 50 触发快速失败 (Envoy 日志标志 UO)；连续 3 次 5xx 每 10s 扫描并摘除坏实例 30s（无健康后端报 UH）。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 19,
+        "accent": "blue",
+        "title": "Subset 标签映射",
+        "text": "把逻辑子集 v1/v2 映射到具体 Deployment Pod label。注意 Service 端口名必须以 http 开头，否则退化为 L4 TCP 失效！"
+      },
+      {
+        "line_start": 25,
+        "line_end": 30,
+        "accent": "violet",
+        "title": "VirtualService 规则顺序",
+        "text": "先精确匹配小写 x-canary: always 走 v2，未命中再按 80/20 分流（权重和必为 100）。把 never->v1 放第一条即可根治穿透！"
+      }
+    ],
+    "note": "口诀：VirtualService 决定“去哪个逻辑版本”，DestinationRule 决定“版本对应哪些 Pod 及怎么连/怎么熔断”。"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "19g_ingress_vs_gatewayapi_vs_istio_guide.png",
+    "title": "南北向与东西向三大流量治理方案全景选型指南",
+    "subtitle": "GKE Gateway API（第 07 册）、NGINX Ingress Canary（第 19 册上）与 Istio Mesh（第 19 册下）如何分工？",
+    "tag": "第 19 册 · 选型指南",
+    "columns": [
+      {
+        "title": "GKE Gateway API",
+        "sub": "第 07 册 · 公有云新入口首选",
+        "accent": "sky",
+        "badge": "南北向标准",
+        "items": [
+          { "k": "核心对象", "v": "GatewayClass / Gateway / HTTPRoute\nK8s 官方下一代标准 API" },
+          { "k": "灰度写法", "v": "原生 YAML weight/header/rules\n跨云迁移无私有注解锁定" },
+          { "k": "mTLS 与熔断", "v": "主要管入口至后端网关\n不负责内部 Pod<->Pod 加密" },
+          { "k": "额外开销", "v": "托管数据面，集群零常驻代理内存" },
+          { "k": "推荐场景", "v": "公有云新建微服务的公网南北向入口" }
+        ]
+      },
+      {
+        "title": "NGINX Ingress Canary",
+        "sub": "第 19 册上 · 跨云存量事实标准",
+        "accent": "violet",
+        "badge": "存量常用",
+        "items": [
+          { "k": "核心对象", "v": "Primary + Canary 双 Ingress\n靠 nginx.ingress.kubernetes.io/* 注解" },
+          { "k": "灰度写法", "v": "header > cookie > weight 合并规则\n注意 header-value 引发 never 穿透" },
+          { "k": "mTLS 与熔断", "v": "终止公网 HTTPS，默认明文转后端\nL7 细粒度熔断重试能力较弱" },
+          { "k": "额外开销", "v": "1-2 个控制器 Pod (~100-256 MiB)\n+1 个公网 LB IP" },
+          { "k": "推荐场景", "v": "IDC 物理机、私有云及存量 K8s 入口灰度" }
+        ]
+      },
+      {
+        "title": "Istio Service Mesh",
+        "sub": "第 19 册下 · 东西向零信任王者",
+        "accent": "emerald",
+        "badge": "东西向治理",
+        "recommended": true,
+        "items": [
+          { "k": "核心对象", "v": "VirtualService / DestinationRule\nPeerAuthentication / Kiali" },
+          { "k": "灰度写法", "v": "显式匹配序 + 权重 + 故障注入\n零业务代码侵入，支持多协议" },
+          { "k": "mTLS 与熔断", "v": "全链路 Pod<->Pod STRICT mTLS\n精细连接池限流与 outlierDetection 熔断" },
+          { "k": "额外开销", "v": "每 Pod 多一个 Envoy (~50-120 MiB)\n+ istiod (~300-500 MiB)" },
+          { "k": "推荐场景", "v": "多语言微服务、金融强合规零信任、复杂灰度" }
+        ]
+      }
+    ],
+    "note": "企业常将两者串联：Gateway API / NGINX Ingress 负责机场正门安检，Istio 负责航站楼内所有微服务之间的加密廊桥。"
+  }
+]

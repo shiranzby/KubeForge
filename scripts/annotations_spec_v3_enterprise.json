@@ -1,0 +1,947 @@
+[
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\00a_kubeforge_arch_status.png",
+    "output": "docs/images/00a_kubeforge_arch_status_annotated.png",
+    "blur_boxes": [
+      [
+        645,
+        290,
+        745,
+        345,
+        "已脱敏"
+      ]
+    ],
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          22,
+          108,
+          1575,
+          192
+        ],
+        "arrow_from": [
+          610,
+          210
+        ],
+        "arrow_to": [
+          610,
+          192
+        ],
+        "label_pos": [
+          440,
+          200
+        ],
+        "label": "核心指标：1 托管 Master + 1 k8s-mgr + 2 Worker (32GiB) · 24 册"
+      },
+      {
+        "num": "2",
+        "box": [
+          26,
+          250,
+          780,
+          390
+        ],
+        "arrow_from": [
+          260,
+          440
+        ],
+        "arrow_to": [
+          260,
+          390
+        ],
+        "label_pos": [
+          45,
+          450
+        ],
+        "label": "2 台 n2-standard-4 Spot Ubuntu 24.04（含 Ceph 内核）"
+      },
+      {
+        "num": "3",
+        "box": [
+          26,
+          695,
+          815,
+          975
+        ],
+        "arrow_from": [
+          1080,
+          770
+        ],
+        "arrow_to": [
+          815,
+          770
+        ],
+        "label_pos": [
+          1085,
+          748
+        ],
+        "label": "多命名空间运行态（ai-llm / istio / calico / gmp）"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\13a_cni_calico_flannel_routes.png",
+    "output": "docs/images/13a_cni_calico_flannel_routes_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          32,
+          185,
+          765,
+          245
+        ],
+        "arrow_from": [
+          300,
+          145
+        ],
+        "arrow_to": [
+          300,
+          185
+        ],
+        "label_pos": [
+          40,
+          102
+        ],
+        "label": "GKE VPC-Native：节点原生 Alias PodCIDR（10.20.x.0/24）"
+      },
+      {
+        "num": "2",
+        "box": [
+          32,
+          275,
+          760,
+          445
+        ],
+        "arrow_from": [
+          350,
+          745
+        ],
+        "arrow_to": [
+          350,
+          445
+        ],
+        "label_pos": [
+          70,
+          750
+        ],
+        "label": "GKE 内置 calico-node + typha 支持 L3/L4 NetPol 隔离"
+      },
+      {
+        "num": "3",
+        "box": [
+          815,
+          455,
+          1555,
+          635
+        ],
+        "arrow_from": [
+          1160,
+          745
+        ],
+        "arrow_to": [
+          1160,
+          635
+        ],
+        "label_pos": [
+          855,
+          750
+        ],
+        "label": "Kind Flannel 实测：flannel.1 VXLAN (UDP 8472, MTU 1450)"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\14a_rook_ceph_dashboard.png",
+    "output": "docs/images/14a_rook_ceph_dashboard_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          225,
+          488,
+          540,
+          995
+        ],
+        "arrow_from": [
+          660,
+          740
+        ],
+        "arrow_to": [
+          540,
+          740
+        ],
+        "label_pos": [
+          670,
+          718
+        ],
+        "label": "真实集群清单：2 Hosts · 3 OSD · 12 Pools · RGW · 2 MDS"
+      },
+      {
+        "num": "2",
+        "box": [
+          1252,
+          125,
+          1570,
+          340
+        ],
+        "arrow_from": [
+          1180,
+          235
+        ],
+        "arrow_to": [
+          1252,
+          235
+        ],
+        "label_pos": [
+          845,
+          212
+        ],
+        "label": "3×20GB 裸盘汇成 60 GiB 裸容量（副本池可用 ~28 GiB）"
+      },
+      {
+        "num": "3",
+        "box": [
+          15,
+          150,
+          195,
+          405
+        ],
+        "arrow_from": [
+          240,
+          108
+        ],
+        "arrow_to": [
+          120,
+          150
+        ],
+        "label_pos": [
+          250,
+          82
+        ],
+        "label": "左侧导航：管理 RBD 块、CephFS 文件、RGW 对象存储"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\15a_rabbitmq_cluster_ui.png",
+    "output": "docs/images/15a_rabbitmq_cluster_ui_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          36,
+          442,
+          425,
+          550
+        ],
+        "arrow_from": [
+          220,
+          625
+        ],
+        "arrow_to": [
+          220,
+          550
+        ],
+        "label_pos": [
+          45,
+          632
+        ],
+        "label": "3 节点 StatefulSet 通过 Headless DNS + K8s 自动组网"
+      },
+      {
+        "num": "2",
+        "box": [
+          425,
+          442,
+          1110,
+          550
+        ],
+        "arrow_from": [
+          780,
+          625
+        ],
+        "arrow_to": [
+          780,
+          550
+        ],
+        "label_pos": [
+          590,
+          632
+        ],
+        "label": "全绿运行：文件句柄 / Socket / Erlang 进程 / 内存水位健康"
+      },
+      {
+        "num": "3",
+        "box": [
+          28,
+          95,
+          650,
+          132
+        ],
+        "arrow_from": [
+          760,
+          112
+        ],
+        "arrow_to": [
+          650,
+          112
+        ],
+        "label_pos": [
+          770,
+          90
+        ],
+        "label": "常用页签：查看连接、交换机、队列、流与用户权限"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\16a_operator_crd_status.png",
+    "output": "docs/images/16a_operator_crd_status_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          28,
+          195,
+          1570,
+          382
+        ],
+        "arrow_from": [
+          700,
+          130
+        ],
+        "arrow_to": [
+          700,
+          195
+        ],
+        "label_pos": [
+          420,
+          82
+        ],
+        "label": "自定义 CRD 实例表：fault 异常置红 Degraded，正常置绿 Healthy"
+      },
+      {
+        "num": "2",
+        "box": [
+          518,
+          195,
+          625,
+          380
+        ],
+        "arrow_from": [
+          720,
+          395
+        ],
+        "arrow_to": [
+          625,
+          340
+        ],
+        "label_pos": [
+          730,
+          382
+        ],
+        "label": "控制器每 15s 调谐回写 .status.phase / httpStatus"
+      },
+      {
+        "num": "3",
+        "box": [
+          28,
+          825,
+          1140,
+          945
+        ],
+        "arrow_from": [
+          1230,
+          880
+        ],
+        "arrow_to": [
+          1140,
+          880
+        ],
+        "label_pos": [
+          1235,
+          855
+        ],
+        "label": "kubectl get shc 实时状态回显"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\17a_harbor_project_registry.png",
+    "output": "docs/images/17a_harbor_project_registry_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          265,
+          155,
+          580,
+          222
+        ],
+        "arrow_from": [
+          430,
+          115
+        ],
+        "arrow_to": [
+          430,
+          155
+        ],
+        "label_pos": [
+          265,
+          68
+        ],
+        "label": "Harbor 业务隔离空间：kubeforge 公开镜像项目"
+      },
+      {
+        "num": "2",
+        "box": [
+          265,
+          250,
+          945,
+          294
+        ],
+        "arrow_from": [
+          600,
+          620
+        ],
+        "arrow_to": [
+          600,
+          294
+        ],
+        "label_pos": [
+          350,
+          630
+        ],
+        "label": "企业能力矩阵：镜像 / 漏洞扫描器 / 机器人账号 / Webhooks"
+      },
+      {
+        "num": "3",
+        "box": [
+          1155,
+          132,
+          1555,
+          260
+        ],
+        "arrow_from": [
+          1340,
+          320
+        ],
+        "arrow_to": [
+          1340,
+          260
+        ],
+        "label_pos": [
+          1165,
+          325
+        ],
+        "label": "访问级别与存储配额控制"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\17b_rancher_cluster_mgmt.png",
+    "output": "docs/images/17b_rancher_cluster_mgmt_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          210,
+          460,
+          585,
+          550
+        ],
+        "arrow_from": [
+          195,
+          505
+        ],
+        "arrow_to": [
+          210,
+          505
+        ],
+        "label_pos": [
+          18,
+          225
+        ],
+        "label": "首次初始化命令：读取 bootstrap-secret 初始口令"
+      },
+      {
+        "num": "2",
+        "box": [
+          210,
+          565,
+          585,
+          705
+        ],
+        "arrow_from": [
+          395,
+          775
+        ],
+        "arrow_to": [
+          395,
+          705
+        ],
+        "label_pos": [
+          60,
+          782
+        ],
+        "label": "Rancher v2.9 初始化引导（Helm bootstrapPassword）"
+      },
+      {
+        "num": "3",
+        "box": [
+          800,
+          100,
+          1580,
+          900
+        ],
+        "arrow_from": [
+          1100,
+          200
+        ],
+        "arrow_to": [
+          1100,
+          240
+        ],
+        "label_pos": [
+          860,
+          120
+        ],
+        "label": "多集群统一治理入口（可纳管 GKE / EKS / 本地 k3s）"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\18a_tekton_pipelinerun_ui.png",
+    "output": "docs/images/18a_tekton_pipelinerun_ui_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          290,
+          75,
+          810,
+          175
+        ],
+        "arrow_from": [
+          980,
+          125
+        ],
+        "arrow_to": [
+          810,
+          125
+        ],
+        "label_pos": [
+          990,
+          102
+        ],
+        "label": "PipelineRun 全绿通过：3 个 TaskRun 均 Succeeded"
+      },
+      {
+        "num": "2",
+        "box": [
+          288,
+          195,
+          550,
+          382
+        ],
+        "arrow_from": [
+          410,
+          490
+        ],
+        "arrow_to": [
+          410,
+          382
+        ],
+        "label_pos": [
+          265,
+          500
+        ],
+        "label": "无常驻 Slave：单测 → Kaniko 无特权构建 → GitOps 触发"
+      },
+      {
+        "num": "3",
+        "box": [
+          572,
+          320,
+          1555,
+          505
+        ],
+        "arrow_from": [
+          950,
+          610
+        ],
+        "arrow_to": [
+          950,
+          505
+        ],
+        "label_pos": [
+          760,
+          618
+        ],
+        "label": "Task 步骤容器实时标准输出日志（4 项 Go 单测 PASS）"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\19a_istio_kiali_topology.png",
+    "output": "docs/images/19a_istio_kiali_topology_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          255,
+          495,
+          520,
+          660
+        ],
+        "arrow_from": [
+          390,
+          760
+        ],
+        "arrow_to": [
+          390,
+          660
+        ],
+        "label_pos": [
+          240,
+          770
+        ],
+        "label": "调用源 mesh-caller（注入 Envoy Sidecar 透明代理）"
+      },
+      {
+        "num": "2",
+        "box": [
+          632,
+          322,
+          1185,
+          745
+        ],
+        "arrow_from": [
+          910,
+          245
+        ],
+        "arrow_to": [
+          910,
+          322
+        ],
+        "label_pos": [
+          610,
+          195
+        ],
+        "label": "VirtualService 实测 80/20 分流：v1=84.8% / v2=15.2%"
+      },
+      {
+        "num": "3",
+        "box": [
+          1238,
+          330,
+          1568,
+          665
+        ],
+        "arrow_from": [
+          1380,
+          745
+        ],
+        "arrow_to": [
+          1380,
+          665
+        ],
+        "label_pos": [
+          1175,
+          755
+        ],
+        "label": "全链路 1.02 rps · 100.00% 成功率 · 0 错误"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\20a_efk_kibana_discover.png",
+    "output": "docs/images/20a_efk_kibana_discover_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          10,
+          222,
+          175,
+          272
+        ],
+        "arrow_from": [
+          240,
+          165
+        ],
+        "arrow_to": [
+          100,
+          222
+        ],
+        "label_pos": [
+          245,
+          138
+        ],
+        "label": "Kibana Data View：kubeforge-logs-* 索引视图"
+      },
+      {
+        "num": "2",
+        "box": [
+          315,
+          315,
+          1580,
+          445
+        ],
+        "arrow_from": [
+          900,
+          275
+        ],
+        "arrow_to": [
+          900,
+          315
+        ],
+        "label_pos": [
+          680,
+          225
+        ],
+        "label": "日志时序直方图（Kafka 削峰后按时间桶聚合入库）"
+      },
+      {
+        "num": "3",
+        "box": [
+          315,
+          622,
+          1575,
+          725
+        ],
+        "arrow_from": [
+          720,
+          810
+        ],
+        "arrow_to": [
+          720,
+          725
+        ],
+        "label_pos": [
+          380,
+          818
+        ],
+        "label": "真实入库文档：标记 pipeline=filebeat-kafka-logstash-es"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\21a_skywalking_topology_trace.png",
+    "output": "docs/images/21a_skywalking_topology_trace_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          24,
+          132,
+          835,
+          425
+        ],
+        "arrow_from": [
+          430,
+          475
+        ],
+        "arrow_to": [
+          430,
+          425
+        ],
+        "label_pos": [
+          180,
+          480
+        ],
+        "label": "跨服务拓扑：frontend → go v2.2.0 → redis（sw8/traceparent）"
+      },
+      {
+        "num": "2",
+        "box": [
+          845,
+          132,
+          1572,
+          425
+        ],
+        "arrow_from": [
+          1210,
+          475
+        ],
+        "arrow_to": [
+          1210,
+          425
+        ],
+        "label_pos": [
+          975,
+          480
+        ],
+        "label": "Span 瀑布图：总耗时 120ms（Redis 占 50ms）"
+      },
+      {
+        "num": "3",
+        "box": [
+          24,
+          540,
+          1572,
+          880
+        ],
+        "arrow_from": [
+          800,
+          920
+        ],
+        "arrow_to": [
+          800,
+          880
+        ],
+        "label_pos": [
+          590,
+          926
+        ],
+        "label": "OAP 真实运行与 v3 Segment 注入日志（evidence/29）"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\21b_pinpoint_web_apm.png",
+    "output": "docs/images/21b_pinpoint_web_apm_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          26,
+          155,
+          1140,
+          380
+        ],
+        "arrow_from": [
+          1230,
+          260
+        ],
+        "arrow_to": [
+          1140,
+          260
+        ],
+        "label_pos": [
+          1235,
+          236
+        ],
+        "label": "同场部署 SkyWalking 与 Pinpoint 全套组件"
+      },
+      {
+        "num": "2",
+        "box": [
+          26,
+          445,
+          1570,
+          710
+        ],
+        "arrow_from": [
+          900,
+          405
+        ],
+        "arrow_to": [
+          900,
+          445
+        ],
+        "label_pos": [
+          610,
+          360
+        ],
+        "label": "pinpoint-web 启动诊断：重依赖 HBase Master 初始化"
+      },
+      {
+        "num": "3",
+        "box": [
+          26,
+          735,
+          1570,
+          972
+        ],
+        "arrow_from": [
+          1180,
+          718
+        ],
+        "arrow_to": [
+          1180,
+          735
+        ],
+        "label_pos": [
+          1080,
+          672
+        ],
+        "label": "生产选型结论：轻量化首选 SkyWalking + OTel"
+      }
+    ]
+  },
+  {
+    "input": "D:\\T3Code\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\b0e3f619-fea0-4676-9cc1-e69fbf375249\\scratch\\raw_v3\\22a_llm_ollama_aiops.png",
+    "output": "docs/images/22a_llm_ollama_aiops_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          32,
+          12,
+          200,
+          48
+        ],
+        "arrow_from": [
+          260,
+          30
+        ],
+        "arrow_to": [
+          200,
+          30
+        ],
+        "label_pos": [
+          265,
+          10
+        ],
+        "label": "GKE 内 CPU 实跑模型：qwen2.5:0.5b"
+      },
+      {
+        "num": "2",
+        "box": [
+          320,
+          82,
+          1235,
+          222
+        ],
+        "arrow_from": [
+          1330,
+          145
+        ],
+        "arrow_to": [
+          1235,
+          145
+        ],
+        "label_pos": [
+          1245,
+          118
+        ],
+        "label": "真实中文输出：OOMKilled (137) 排障诊断"
+      },
+      {
+        "num": "3",
+        "box": [
+          220,
+          895,
+          1380,
+          980
+        ],
+        "arrow_from": [
+          780,
+          845
+        ],
+        "arrow_to": [
+          780,
+          895
+        ],
+        "label_pos": [
+          500,
+          815
+        ],
+        "label": "Open WebUI 对话入口（后端直连集群内 Ollama :11434）"
+      }
+    ]
+  }
+]

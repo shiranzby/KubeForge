@@ -1,0 +1,765 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "01g_gcp_console_home_webui.png",
+    "title": "GCP 控制台首页与项目选择器 k8s-learn-shy 导览",
+    "subtitle": "养成每次点击创建或启用前的肌肉记忆：先瞄一眼顶部项目胶囊是否为 k8s-learn",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/home/dashboard?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "Google Cloud 控制台",
+    "header_badge": "项目: k8s-learn",
+    "theme": "light",
+    "accent": "blue",
+    "sidebar": [
+      "*云端概览 / 信息中心",
+      "结算",
+      "API 和服务",
+      "IAM 和管理",
+      "VPC 网络",
+      "Compute Engine",
+      "Kubernetes Engine",
+      "Artifact Registry"
+    ],
+    "breadcrumbs": "首页  /  项目信息中心  /  k8s-learn-shy",
+    "kpis": [
+      {
+        "label": "显示名称 (Name)",
+        "value": "k8s-learn",
+        "sub": "顶栏可见 · 可重名",
+        "accent": "sky"
+      },
+      {
+        "label": "项目 ID (Project ID)",
+        "value": "k8s-learn-shy",
+        "sub": "全球唯一 · 不可修改",
+        "accent": "blue"
+      },
+      {
+        "label": "项目编号 (Number)",
+        "value": "123456789012",
+        "sub": "预算过滤与默认 SA 用",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "项目信息与安全隔离核对（当前组织：<YOUR_ORG_ID>）",
+        "headers": ["核对项", "当前值", "用途说明", "状态"],
+        "rows": [
+          ["显示名称", "k8s-learn", "控制台肉眼识别", "ACTIVE"],
+          ["项目 ID", "k8s-learn-shy", "CLI / AR 镜像域名", "ACTIVE"],
+          ["项目编号", "123456789012", "预算 filter-projects", "ACTIVE"],
+          ["隔离旧项目", "其他实验项目", "严禁与本课程混用", "已隔离"]
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "常用核心资源快捷入口",
+        "cards": [
+          {"title": "结算与奖励", "sub": "查赠金余额与预算", "status": "G0 必查", "accent": "emerald"},
+          {"title": "API 和服务库", "sub": "开启 8 大核心 API", "status": "8/8 已启用", "accent": "blue"},
+          {"title": "IAM 与配额", "sub": "核验 us-central1 限制", "status": "IP 4/4", "accent": "violet"}
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "header",
+        "title": "顶部项目选择器胶囊",
+        "text": "点任何创建/启用/删除按钮前，先确认顶栏胶囊显示 k8s-learn，防止误操作到其他旧项目。",
+        "action": "点击胶囊并选择 k8s-learn-shy"
+      },
+      {
+        "zone": "kpi",
+        "title": "分清「项目三兄弟」",
+        "text": "显示名仅用于阅读；gcloud 与镜像路径一律填项目 ID (k8s-learn-shy)；预算护栏则必须传纯数字编号 123456789012。",
+        "action": "核对三项与 CLI describe 一致"
+      },
+      {
+        "zone": "sidebar",
+        "title": "左侧核心导航菜单",
+        "text": "本册只需高频使用「结算」「API 和服务」「IAM 和管理」三项；VPC 与 GKE 将在第 02、05 册使用。",
+        "action": "展开左上角三横杠导航菜单"
+      },
+      {
+        "zone": "url",
+        "title": "URL 参数直达技巧",
+        "text": "网址末尾带 ?project=k8s-learn-shy&hl=zh-cn 可同时锁定项目并切换简体中文界面。",
+        "action": "收藏常用控制台链接防走错"
+      }
+    ],
+    "note": "看到项目 ID 为 k8s-learn-shy 且状态 ACTIVE，即可进入结算页核验绑卡与赠金。",
+    "footer": "示意图 · GCP 控制台项目选择器与「项目三兄弟」核对导览（无真实邮箱与账号隐私）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "01h_billing_account_link_webui.png",
+    "title": "结算账号与项目绑定核验界面导览（防误露敏感 ID）",
+    "subtitle": "确认 k8s-learn-shy 已正确挂接有赠金的结算账号，且不误绑到生产或付费卡",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/billing/linkedaccount?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GCP 结算 · 账号管理",
+    "header_badge": "付费账号 · HKD",
+    "theme": "light",
+    "accent": "sky",
+    "sidebar": [
+      "概览",
+      "报告",
+      "费用表",
+      "奖励",
+      "预算和上限",
+      "*账号管理"
+    ],
+    "breadcrumbs": "结算  /  0197E4-XXXXXX-XXXXXX  /  账号管理",
+    "kpis": [
+      {
+        "label": "结算账号 ID (已脱敏)",
+        "value": "0197E4-XX...",
+        "sub": "勿截图公开真实 ID",
+        "accent": "amber"
+      },
+      {
+        "label": "账号状态",
+        "value": "OPEN / 付费",
+        "sub": "赠金优先自动抵扣",
+        "accent": "emerald"
+      },
+      {
+        "label": "结算币种",
+        "value": "HKD (港币)",
+        "sub": "创建后不可修改",
+        "accent": "sky"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "关联到此结算账号的项目（切勿误删其他项目绑定）",
+        "headers": ["项目名称", "项目 ID", "结算状态", "操作"],
+        "rows": [
+          ["k8s-learn", "k8s-learn-shy", "ACTIVE (已绑定)", "查看/保留"],
+          ["其他旧项目", "old-project-id", "ACTIVE (隔离中)", "勿动"]
+        ],
+        "highlight_row": 0
+      },
+      {
+        "kind": "form",
+        "title": "结算账号敏感信息脱敏提醒（截图发帖/入库必做）",
+        "fields": [
+          {"k": "账号管理员邮箱", "v": "<YOUR_EMAIL>（公开教程与脚本请脱敏）"},
+          {"k": "结算账号编号", "v": "0197E4-XXXXXX-XXXXXX（仅保留前6位识别）"},
+          {"k": "命令行核验", "v": "gcloud billing projects describe k8s-learn-shy"}
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "进入「账号管理」查看关联",
+        "text": "此页展示同一张财务报销卡下挂接了哪些项目，避免其他实验项目悄悄共用同一笔赠金。",
+        "action": "结算左侧点击「账号管理」"
+      },
+      {
+        "zone": "kpi:0",
+        "title": "严防泄露个人结算 ID",
+        "text": "真实结算账号 ID、绑定邮箱与账单截图属于敏感信息，写博客、提 PR 或提问前务必打码为 0197E4-XXXXXX-XXXXXX。",
+        "action": "公开分享前先替换真实 ID"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "核对目标项目已绑定",
+        "text": "确认 k8s-learn-shy 出现在列表中且状态已启用，否则后续创建 VPC 或启用 API 会报 Billing 未开启。",
+        "action": "不要点「停用结算」按钮"
+      },
+      {
+        "zone": "field:1:2",
+        "title": "CLI 等价命令验真",
+        "text": "终端执行 describe 后确认 billingEnabled: true，即可放心进入下一步核验赠金与开启 API。",
+        "action": "PowerShell 核对 billingEnabled"
+      }
+    ],
+    "note": "未核对完之前切勿点击「关闭结算账号」或「停用结算」，否则运行中服务会立刻中断。",
+    "footer": "示意图 · 结算账号绑定核验与隐私脱敏导览（示例 ID 均已脱敏）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "01i_credits_promo_panel_webui.png",
+    "title": "赠金余额与有效期检查页导览（识别扣抵优先级）",
+    "subtitle": "唯一能看清剩余赠金金额与过期日的地方——Billing REST API 不暴露这些数据",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/billing/0197E4-XXXXXX-XXXXXX/credits/all?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GCP 结算 · 奖励 (Credits)",
+    "header_badge": "可用赠金: 2 笔",
+    "theme": "light",
+    "accent": "emerald",
+    "sidebar": [
+      "概览",
+      "报告",
+      "费用表",
+      "*奖励",
+      "预算和上限",
+      "账号管理"
+    ],
+    "breadcrumbs": "结算  /  费用管理  /  奖励（赠金明细）",
+    "kpis": [
+      {
+        "label": "迎新赠金剩余",
+        "value": "HK$2,351.09",
+        "sub": "原值 $2,351.17 · 约90天",
+        "accent": "emerald"
+      },
+      {
+        "label": "开发者月度赠金",
+        "value": "HK$783.73",
+        "sub": "每月权益 · 约 $100/月",
+        "accent": "sky"
+      },
+      {
+        "label": "API 可见性",
+        "value": "仅限网页",
+        "sub": "CLI 无法查赠金余额",
+        "accent": "amber"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "当前可用赠金列表（系统按有效期与适用范围自动抵扣）",
+        "btn": "下载 CSV",
+        "headers": ["赠金名称", "状态", "剩余金额", "抵扣优先级"],
+        "rows": [
+          ["迎新赠金 (Free Trial)", "可用 OK", "HK$2,351.09", "第 1 顺位 · 90天"],
+          ["Developer Program 月度", "可用 OK", "HK$783.73", "符合 SKU 优先抵"]
+        ],
+        "highlight_row": 0
+      },
+      {
+        "kind": "code",
+        "title": "新手常问：为什么 gcloud 查不到这两笔赠金？",
+        "lines": [
+          "# cloudbilling.googleapis.com/v1 不暴露促销/迎新赠金余额与到期日",
+          "$ gcloud billing projects describe k8s-learn-shy",
+          "billingEnabled: true   # CLI 仅能确认绑定状态，查余额必须进本网页!"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "左侧菜单「奖励」入口",
+        "text": "只有点击「费用管理 → 奖励」才能看到迎新赠金与开发者月度赠金的真实余额和百分比。",
+        "action": "每周开始实验前看一眼余额"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "核对迎新赠金状态与原值",
+        "text": "状态必须为「可用」，币种 HKD 与结算账号一致；90 天过期后未使用部分自动清零，不会自动扣卡。",
+        "action": "留意有效期并避免空跑浪费"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "识别月度赠金抵扣规则",
+        "text": "Developer Program 赠金对符合条件的 SKU 自动并排抵扣，通常先消耗最早到期或限定范围的额度。",
+        "action": "点行详情核对适用范围与到期日"
+      },
+      {
+        "zone": "panel:0:btn",
+        "title": "月底下载 CSV 留档对账",
+        "text": "点击表格右上角「下载 CSV 文件」可留存本月赠金消耗明细，方便月底复盘实验成本。",
+        "action": "月底导出 CSV 归档对比"
+      }
+    ],
+    "note": "查赠金余额进网页「奖励」页；查绑定状态与创建预算护栏才用 gcloud CLI。",
+    "footer": "示意图 · 结算「奖励」页赠金余额、优先级与有效期核验导览"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "01j_budget_alert_create_webui.png",
+    "title": "创建 HKD 200 月度预算护栏与三档邮件告警表单导览",
+    "subtitle": "把监控范围精确锁定到 k8s-learn（项目编号 123456789012），并牢记它不会自动停机",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/billing/0197E4-XXXXXX-XXXXXX/budgets/create?hl=zh-cn",
+    "app_name": "GCP 结算 · 创建预算",
+    "header_badge": "200 HKD / 月",
+    "theme": "light",
+    "accent": "amber",
+    "sidebar": [
+      "概览",
+      "报告",
+      "奖励",
+      "*预算和上限",
+      "账号管理"
+    ],
+    "breadcrumbs": "结算  /  费用控制  /  预算和上限  /  + 新建预算",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "第 1–2 步：名称、范围与月度目标金额",
+        "fields": [
+          {"k": "预算名称", "v": "k8s-learn-budget-guard"},
+          {"k": "时间范围", "v": "每月 (Monthly)"},
+          {"k": "关联项目", "v": "k8s-learn (projects/123456789012)"},
+          {"k": "赠金口径", "v": "取消勾选赠金抵扣（按原始消耗预警）"},
+          {"k": "目标金额", "v": "200.00 HKD（币种须与结算账号一致）"}
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "第 3 步：邮件告警触发阈值（仅发邮件，不会自动关机！）",
+        "btn": "保存预算",
+        "headers": ["触发百分比", "对应金额", "统计口径", "通知方式"],
+        "rows": [
+          ["50%", "HK$100.00", "实际花费 current", "邮件结算管理员"],
+          ["80%", "HK$160.00", "实际花费 current", "邮件结算管理员"],
+          ["100%", "HK$200.00", "实际花费 current", "紧急核查并停机"]
+        ],
+        "highlight_row": 2
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "field:0:2",
+        "title": "仅勾选 k8s-learn 项目",
+        "text": "CLI 用 --filter-projects 必须传纯数字编号 projects/123456789012，传项目 ID 会报 INVALID_ARGUMENT。",
+        "action": "范围中取消「所有项目」只留本项"
+      },
+      {
+        "zone": "field:0:3",
+        "title": "按原始消耗口径更安全",
+        "text": "取消赠金抵扣后显示「没有使用赠金」，即使赠金充足，只要原始消耗逼近 200 HKD 也会亮灯提醒。",
+        "action": "确认显示「没有使用赠金」口径"
+      },
+      {
+        "zone": "panel:1",
+        "title": "设 50% / 80% / 100% 三档",
+        "text": "达到 100 HKD 发轻度提醒，160 HKD 检查是否忘删 LB，200 HKD 立即执行关停与资源审计。",
+        "action": "勾选向结算管理员发送邮件"
+      },
+      {
+        "zone": "panel:1:btn",
+        "title": "重要：提醒不等于硬停机",
+        "text": "普通 Budget Alert 像汽车油表灯，只会发邮件提醒而不会断电停机；真正止损靠下课运行 pause_lab.sh。",
+        "action": "点击保存后回到列表确认生效"
+      }
+    ],
+    "note": "等价 CLI 必须写 --budget-amount=200HKD 且使用纯数字 projectNumber。",
+    "footer": "示意图 · 创建 200 HKD 月度预算护栏表单导览（不混淆强制上限与邮件提醒）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "01k_api_library_enable_webui.png",
+    "title": "API 与服务库启用 8 大核心 API 控制台导览",
+    "subtitle": "新建 GCP 项目像刚交房的毛坯房，Compute / GKE / AR / IAM 等 8 个总闸必须手动打开",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/apis/library?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GCP API 和服务 · 库",
+    "header_badge": "核心 API: 8/8",
+    "theme": "light",
+    "accent": "blue",
+    "sidebar": [
+      "已启用的 API",
+      "*库 (API Library)",
+      "凭证 (本课勿动)",
+      "OAuth 权限请求页"
+    ],
+    "breadcrumbs": "API 和服务  /  库  /  搜索并启用核心服务",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "搜索 API 并确认左上角项目为 k8s-learn",
+        "fields": [
+          {"k": "搜索关键词", "v": "Kubernetes Engine API", "btn": "搜索"},
+          {"k": "CLI 一键等价", "v": "gcloud services enable <api> --project=k8s-learn-shy"}
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "本课程必启 8 大核心 API 清单（缺一会报 403 SERVICE_DISABLED）",
+        "cards": [
+          {"title": "Compute Engine", "sub": "compute.googleapis.com", "status": "已启用 OK", "accent": "blue"},
+          {"title": "Kubernetes Engine", "sub": "container.googleapis.com", "status": "已启用 OK", "accent": "sky"},
+          {"title": "Artifact Registry", "sub": "artifactregistry.google...", "status": "已启用 OK", "accent": "violet"},
+          {"title": "Cloud Billing", "sub": "cloudbilling.googleapis...", "status": "已启用 OK", "accent": "emerald"},
+          {"title": "Billing Budget", "sub": "billingbudgets.google...", "status": "已启用 OK", "accent": "amber"},
+          {"title": "IAM / 监控 / 日志", "sub": "iam / monitoring / logging", "status": "3/3 已启用 OK", "accent": "cyan"}
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "从「已启用」点进「库」",
+        "text": "点顶部「+ 启用 API 和服务」就会跳到此处；左侧「凭证」与「OAuth」本课程全程无需改动。",
+        "action": "确保处于「库」页面搜索启用"
+      },
+      {
+        "zone": "field:0:0",
+        "title": "逐个搜索并点「启用」",
+        "text": "在搜索栏输入 API 名称后进入详情页点击蓝底「启用」；网页点击与 CLI enable 效果 100% 等价。",
+        "action": "搜 Kubernetes / Artifact 等"
+      },
+      {
+        "zone": "panel:1",
+        "title": "核齐全部 8 个核心 API",
+        "text": "前 3 个管虚拟机/GKE/镜像，中间 2 个管账单与预算，最后 3 个管最小权限服务账号与监控日志。",
+        "action": "启用后等待 20-40 秒生效"
+      },
+      {
+        "zone": "field:0:1",
+        "title": "推荐 CLI 批量一次开启",
+        "text": "控制台手点 8 次容易漏项；用 gcloud services enable 显式传 --project=k8s-learn-shy 最省心。",
+        "action": "services list --enabled 验收"
+      }
+    ],
+    "note": "启用后列表若多出 oslogin 等自动依赖项属正常现象，切勿手动禁用它们。",
+    "footer": "示意图 · API 与服务库启用 8 大核心服务导览（等价 gcloud services enable）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "01l_quota_page_us_central1_webui.png",
+    "title": "配额页面筛选 us-central1 外部 IP 4/4 与 CPU 上限导览",
+    "subtitle": "开机前先查区域配额，彻底搞懂为什么标准档 4C/16G 与全栈档 8C/32G 不易触发 429 报错",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/iam-admin/quotas?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "IAM 和管理 · 配额与系统限制",
+    "header_badge": "region: us-central1",
+    "theme": "light",
+    "accent": "violet",
+    "sidebar": [
+      "IAM",
+      "服务账号",
+      "角色",
+      "*配额与系统限制",
+      "标签"
+    ],
+    "breadcrumbs": "IAM 和管理  /  配额与系统限制  /  筛选 us-central1",
+    "kpis": [
+      {
+        "label": "全局 CPU 上限",
+        "value": "12 vCPU",
+        "sub": "CPUS_ALL_REGIONS",
+        "accent": "sky"
+      },
+      {
+        "label": "区域 E2 CPU 上限",
+        "value": "8 vCPU",
+        "sub": "us-central1 · E2_CPUS",
+        "accent": "blue"
+      },
+      {
+        "label": "外部 IPv4 配额",
+        "value": "4 / 4 满额",
+        "sub": "1 管理+2 节点+1 LB",
+        "accent": "rose"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "筛选器设置（快速定位地区与指标）",
+        "fields": [
+          {"k": "维度筛选", "v": "region:us-central1  AND  service:compute.googleapis.com"}
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "us-central1 关键配额实测明细（全量实验态）",
+        "headers": ["指标名称", "当前已用", "配额上限", "架构影响"],
+        "rows": [
+          ["IN_USE_ADDRESSES", "4 (满额)", "4 个", "禁再加第 5 个公网 IP"],
+          ["CPUS_ALL_REGIONS", "9–10", "12 vCPU", "8C 全栈+管理机可控"],
+          ["E2_CPUS (区域)", "4 或 8", "8 vCPU", "2x2=4C / 2x4=8C"]
+        ],
+        "highlight_row": 0
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "进入「配额与系统限制」",
+        "text": "遇到 Quota exceeded 或 429 报错时第一时间来此核对，无需盲目删重建集群。",
+        "action": "左侧点击「配额与系统限制」"
+      },
+      {
+        "zone": "field:0:0",
+        "title": "按地区过滤 us-central1",
+        "text": "GCP 同一指标在每个大区各有一行，不筛 region 会看到几百行难以定位爱荷华真实上限。",
+        "action": "输入 region:us-central1 过滤"
+      },
+      {
+        "zone": "row:1:0",
+        "title": "重点盯住外部 IP 4/4",
+        "text": "k8s-mgr 占 1 + 2 台 GKE 节点占 2 + ingress-nginx LB 占 1 = 4/4！这也是 Istio 改 ClusterIP 的原因。",
+        "action": "严禁同时开第 2 个公网 LB"
+      },
+      {
+        "zone": "row:1:1",
+        "title": "算清 12 vCPU 选型边界",
+        "text": "全局 12 vCPU 稳妥覆盖管理机与 standard (4C/16G) 或 fullstack (8C/32G) 双节点。",
+        "action": "CLI 用 regions describe 复核"
+      }
+    ],
+    "note": "外部 IP 上限 4 个是新手最隐形瓶颈，请用 SSH -L 隧道访问后台而不滥建 LoadBalancer。",
+    "footer": "示意图 · us-central1 外部 IP 4/4 与 CPUS_ALL_REGIONS=12 配额筛选导览"
+  },
+  {
+    "type": "step_guide",
+    "output": "01m_gcloud_auth_step_guide.png",
+    "title": "Windows 本机安装与初始化 gcloud CLI 四步标准 SOP",
+    "subtitle": "照着 ① → ④ 顺序在 PowerShell 执行，一次性配通代理、隔离配置、双凭证与默认项目",
+    "tag": "操作流程 SOP",
+    "layout": "2x2",
+    "card_height": 252,
+    "steps": [
+      {
+        "num": 1,
+        "title": "安装 SDK 并校验版本",
+        "badge": "首次执行",
+        "accent": "sky",
+        "where": "本机 Windows PowerShell",
+        "desc": "先检测是否已装 gcloud；未安装可用 winget 安装官方包，装完必须关掉并重开新窗口刷新 PATH。",
+        "cmd": "gcloud --version\n# winget install --id Google.CloudSDK -e",
+        "verify": "输出 Google Cloud SDK 版本号且不报未识别命令"
+      },
+      {
+        "num": 2,
+        "title": "建隔离配置并配 HTTP 代理",
+        "badge": "防误删隔离",
+        "accent": "amber",
+        "where": "本机 PowerShell（先开 Clash）",
+        "desc": "新建 k8s-learn 隔离配置集防止写脏 default；先测 7890 端口，再设 type=http、address=127.0.0.1 与 port=7890。",
+        "cmd": "gcloud config configurations create k8s-learn\ngcloud config set proxy/type http; gcloud config set proxy/port 7890",
+        "verify": "Test-NetConnection 7890 显示 TcpTestSucceeded: True"
+      },
+      {
+        "num": 3,
+        "title": "登录 CLI 与 ADC 双凭证",
+        "badge": "浏览器授权",
+        "accent": "blue",
+        "where": "本机 PowerShell + 浏览器弹窗",
+        "desc": "auth login 供 gcloud 自身使用；application-default login 生成 ADC JSON 供 Python 与 Terraform 复用。",
+        "cmd": "gcloud auth login\ngcloud auth application-default login",
+        "verify": "gcloud auth list 显示 <YOUR_EMAIL> 前带 * 号"
+      },
+      {
+        "num": 4,
+        "title": "锁定默认项目与区域验收",
+        "badge": "G0 达标",
+        "accent": "emerald",
+        "where": "本机 Windows PowerShell",
+        "desc": "写入本课程项目 ID 与单区 us-central1-a（免控制面费），一次性打印配置列表核验全部字段。",
+        "cmd": "gcloud config set project k8s-learn-shy\ngcloud config set compute/region us-central1; gcloud config set compute/zone us-central1-a",
+        "verify": "k8s-learn 行 IS_ACTIVE=True 且 project=k8s-learn-shy"
+      }
+    ],
+    "note": "PowerShell 5.1 多条命令用分号 ; 分隔（不支持 &&），海外直连环境记得 unset proxy/*。",
+    "footer": "KubeForge 第 01 册 · Windows 本机 gcloud CLI 与双凭证四步初始化卡片"
+  },
+  {
+    "type": "arch_flow",
+    "output": "01n_billing_protection_flow.png",
+    "title": "赠金耗尽与防意外扣费三层护栏机制图",
+    "subtitle": "预算告警只负责亮灯提醒，真正的 $0.00 安全底线靠「0 节点休眠 + 结算报告复查」协同闭环",
+    "tag": "防扣费机制",
+    "row_gap": 76,
+    "rows": [
+      {
+        "label": "三层护栏\n协同防线",
+        "accent": "sky",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "g1",
+            "title": "第 1 层：预算告警",
+            "badge": "邮件预警",
+            "body": "k8s-learn-budget-guard\n200 HKD/月 · 50/80/100%\n只发邮件提醒，不会自动停机\n防后台孤儿资源偷跑超支",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "g2",
+            "title": "第 2 层：0 节点休眠",
+            "badge": "止损主力",
+            "body": "下课跑 pause_lab.sh --detach-lb\n先删 Gateway/LB/孤儿 PVC\nGKE 缩 0 留 etcd + 停管理机\n隔夜算力与 IP 费归零",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 2
+          },
+          {
+            "id": "g3",
+            "title": "第 3 层：结算报告检查",
+            "badge": "次日核账",
+            "body": "当晚 CLI 查 5 项 Listed 0 items.\n次日等账单延迟过去后\n报告按 SKU 分组核验走平\n确认无转发规则/盘残留",
+            "accent": "sky",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "最终保障\n财务结果",
+        "accent": "emerald",
+        "height": 124,
+        "nodes": [
+          {
+            "id": "res",
+            "title": "闭环结果：迎新 HK$2,351 + 月度 HK$783 赠金稳健覆盖全课程，信用卡实付严格 $0.00",
+            "badge": "省 94% 消耗",
+            "body": "按每天学 2h、每月 20 天估算仅耗 ~HK$38 赠金（对比 24x7 连跑 >HK$620 直接击穿 200 HKD 警戒线）；不手动点升级正式账单绝不扣真钱。",
+            "accent": "emerald",
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "g1", "to": "g2", "label": "超阈值动作", "color": "#d97706"},
+      {"from": "g2", "to": "g3", "label": "停机后复核", "color": "#0284c7"},
+      {"from": "g1", "to": "res", "label": "早期预警", "color": "#d97706"},
+      {"from": "g2", "to": "res", "label": "切断计费", "color": "#059669"},
+      {"from": "g3", "to": "res", "label": "次日实证", "color": "#0284c7"}
+    ],
+    "note": "绝对不要把「设了 200 HKD 预算」等同于「不会扣钱」；账单有约 24 小时延迟，睡前务必以 CLI 零项清单为准。",
+    "footer": "KubeForge 第 01 册 · 预算告警 + 0 节点休眠 + 结算报告检查三层护栏"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "01o_local_vs_cloudshell_matrix.png",
+    "title": "三种命令行入口对比：本机终端 vs Cloud Shell vs k8s-mgr",
+    "subtitle": "新手 90% 报错源于命令贴错终端——一次分清三个入口的定位、网络差异与严禁事项",
+    "tag": "选型对照矩阵",
+    "columns": [
+      {
+        "title": "本机 Git Bash / WSL",
+        "sub": "开关机与财务护栏主控台",
+        "accent": "emerald",
+        "badge": "生命周期首选",
+        "recommended": true,
+        "items": [
+          {"k": "网络与代理", "v": "需配本机 Clash HTTP 代理\n(127.0.0.1:7890) 与 SSH -L 隧道"},
+          {"k": "工具与凭证", "v": "自装 gcloud / Python / ssh\n凭证与 ADC 长期持久保存"},
+          {"k": "费用与在线", "v": "不消耗任何 GCP VM 算力费\n可随时启动或停止云端资源"},
+          {"k": "最佳适用场景", "v": "pause_lab.sh / resume_lab.sh\ncleanup_gcp_api.py 与配额审计"}
+        ]
+      },
+      {
+        "title": "GCP Cloud Shell",
+        "sub": "浏览器内置应急终端",
+        "accent": "sky",
+        "badge": "免装免代理",
+        "items": [
+          {"k": "网络与代理", "v": "直通 Google 内网 API\n零本地代理配置、免 Clash"},
+          {"k": "工具与凭证", "v": "预装 gcloud / kubectl / helm\n5 GB 家目录持久，临时容器回收"},
+          {"k": "费用与在线", "v": "免费额度内置，无需开 VM\n闲置约 20 分钟自动休眠断开"},
+          {"k": "最佳适用场景", "v": "无本地环境时快速查 API/配额\n应急执行只读巡检或建项目"}
+        ]
+      },
+      {
+        "title": "k8s-mgr 管理机",
+        "sub": "集群外独立运维 VM (e2-medium)",
+        "accent": "violet",
+        "badge": "构建与面板",
+        "items": [
+          {"k": "网络与代理", "v": "GCP us-central1 内网直连\n推拉 AR 镜像极速且零跨区费"},
+          {"k": "工具与凭证", "v": "跑 Kuboard :10088 / Jenkins :8080\nHarbor :18085 及 helm / trivy"},
+          {"k": "费用与在线", "v": "开机约 $0.033/h（停机归 $0）\n须靠本机 SSH -L 访问内部面板"},
+          {"k": "严禁与适用", "v": "适用部署/构建/port-forward\n严禁在机内跑脚本停掉自己!"}
+        ]
+      }
+    ],
+    "note": "启停脚本跑【本机】，临时救急用【Cloud Shell】，日常 docker build 与 kubectl 操控集群进【k8s-mgr】。",
+    "footer": "KubeForge 第 01 册 · 告别贴错窗口报错的三端命令行分工矩阵"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "01p_cost_report_zero_check_webui.png",
+    "title": "结算报告按 SKU 筛选确认「小计 − 赠金 = $0.00」核账导览",
+    "subtitle": "实验第二天回访此页逐项盯住 5 类危险 SKU，确保没有孤儿负载均衡或云盘在偷烧钱",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/billing/0197E4-XXXXXX-XXXXXX/reports?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GCP 结算 · 报告 (Reports)",
+    "header_badge": "应付现金: $0.00",
+    "theme": "light",
+    "accent": "emerald",
+    "sidebar": [
+      "概览",
+      "*报告",
+      "费用表",
+      "奖励",
+      "预算和上限"
+    ],
+    "breadcrumbs": "结算  /  费用管理  /  报告（分组依据: SKU）",
+    "kpis": [
+      {
+        "label": "标价小计 (Subtotal)",
+        "value": "HK$5.21",
+        "sub": "资源原始按秒消耗",
+        "accent": "sky"
+      },
+      {
+        "label": "赠金抵扣 (Savings)",
+        "value": "− HK$5.21",
+        "sub": "Free Tier + 赠金抵消",
+        "accent": "blue"
+      },
+      {
+        "label": "应付总额 (Total)",
+        "value": "HK$0.00",
+        "sub": "实际扣信用卡现金",
+        "accent": "emerald"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "右侧过滤器必选 3 项（默认按「服务」汇总看不出根因！）",
+        "fields": [
+          {"k": "时间范围", "v": "本月 / 或删完资源次日选「过去 3 天」"},
+          {"k": "项目过滤", "v": "仅勾选 k8s-learn（排除其他旧项目）"},
+          {"k": "分组依据", "v": "SKU（必须切换！才能精确定位磁盘/IP/LB）"}
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "5 类高风险 SKU 核账表（停机销毁后增量应走平归零）",
+        "headers": ["SKU 关键词", "所属服务", "停后正常", "持续涨说明"],
+        "rows": [
+          ["Forwarding Rule", "LB / 网关", "$0.00", "漏删 Ingress/GW"],
+          ["External IP Charge", "Compute", "$0.00", "VM 开机或静态 IP"],
+          ["E2 Instance Core", "Compute", "$0.00", "Spot 节点未休眠"],
+          ["Storage PD Cap.", "Compute", "仅 30 GiB", "漏删孤儿 PVC 盘"],
+          ["Artifact Registry", "AR 仓库", "$0.00", "镜像超 0.5 GiB"]
+        ],
+        "highlight_row": 0
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "kpi",
+        "title": "核对「小计 − 赠金 = $0.00」",
+        "text": "中间大字分别显示原始标价小计、Free Tier 加赠金抵扣金额，以及最终扣卡实付 HK$0.00。",
+        "action": "确认应付总额严格等于 $0.00"
+      },
+      {
+        "zone": "field:0:2",
+        "title": "分组依据必须改成 SKU",
+        "text": "默认的「服务」只显示笼统的 Compute Engine，切到 SKU 才能分清到底是 CPU、公网 IP 还是孤儿云盘在花钱。",
+        "action": "下拉框将「服务」改为「SKU」"
+      },
+      {
+        "zone": "row:1:0",
+        "title": "头号元凶 Forwarding Rule",
+        "text": "每条残留负载均衡规则约 $0.025/h（~$18/月），删集群前务必先删 Gateway 与 Ingress。",
+        "action": "见增量立刻跑 forwarding-rules"
+      },
+      {
+        "zone": "nav_active",
+        "title": "牢记最长 24 小时账单延迟",
+        "text": "刚删完资源立刻刷本页不会反映最新状态，当晚先用 CLI 查 Listed 0 items.，次日再来核账。",
+        "action": "次日选「过去 3 天」二次复查"
+      }
+    ],
+    "note": "先用 CLI 确保资源零残留，第二天再到「报告 → 分组依据 SKU」确认曲线彻底走平。",
+    "footer": "示意图 · 结算报告按 SKU 筛选核账「小计 − 赠金 = $0.00」导览"
+  }
+]

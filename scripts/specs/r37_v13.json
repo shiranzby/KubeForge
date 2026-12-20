@@ -1,0 +1,684 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "13g_gke_vpc_native_net_webui.png",
+    "title": "GKE 集群网络详情页：VPC-Native IP Alias 次网段与 DataPlane 状态导览",
+    "subtitle": "对应第 02 册三段 CIDR 规划与 scripts/up_gke.sh，核验节点/Pod/Service 次网段与策略引擎",
+    "tag": "GKE 网络页",
+    "url": "https://console.cloud.google.com/kubernetes/clusters/details/us-central1-a/k8s-learn-gke",
+    "app_name": "GCP Console · GKE 网络详情",
+    "header_badge": "VPC-Native: 已开启",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "集群概要",
+      "节点池 (Spot)",
+      "*网络 (VPC 原生)",
+      "安全与策略",
+      "可观测性"
+    ],
+    "breadcrumbs": "Kubernetes Engine  /  k8s-learn-gke  /  网络 (VPC-Native Alias IP)",
+    "kpis": [
+      { "label": "节点主网段", "value": "10.10.0.0/20", "sub": "k8s-learn-subnet", "accent": "slate" },
+      { "label": "Pod 次网段", "value": "10.20.0.0/16", "sub": "gke-pods (每节点/24)", "accent": "emerald" },
+      { "label": "Service 次网段", "value": "10.30.0.0/20", "sub": "gke-services ClusterIP", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "① 集群网络核心参数（对齐 scripts/up_gke.sh 建池命令）",
+        "fields": [
+          { "k": "VPC 网络", "v": "k8s-learn-vpc / k8s-learn-subnet (us-central1)" },
+          { "k": "路由模式", "v": "VPC-Native 别名 IP (--enable-ip-alias)" },
+          { "k": "VPC MTU", "v": "1460 字节 (Andromeda 底层默认，零额外隧道)" },
+          { "k": "策略引擎", "v": "Calico (--enable-network-policy 已开启)" },
+          { "k": "DataPlane", "v": "Calico 策略面 (可选升级 Dataplane V2 eBPF)" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "② IP Alias 次网段与真实节点分配对照",
+        "headers": ["范围名称", "CIDR 地址段", "用途与容量"],
+        "highlight_row": 1,
+        "rows": [
+          ["k8s-learn-subnet", "10.10.0.0/20", "节点 IP (10.10.0.10/.11)"],
+          ["gke-pods", "10.20.0.0/16", "Pod Alias (65536 IP)"],
+          ["gke-services", "10.30.0.0/20", "ClusterIP (4096 IP)"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:1",
+        "title": "先核对 Pod 次网段 10.20.0.0/16",
+        "text": "每台节点默认分走一个 /24（256 IP，上限约 110 Pod），确保与公司内网及 VPC 对等网段零冲突。",
+        "action": "确认 gke-pods 已绑定"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "确认已启用 VPC-Native Alias",
+        "text": "开启 --enable-ip-alias 后 GCP 交换机原生认识 Pod IP，无需 IPIP/VXLAN 隧道，零封装损耗。",
+        "action": "核验为 VPC-Native 模式"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:3",
+        "title": "检查 NetworkPolicy 开关",
+        "text": "标准 GKE 若漏加 --enable-network-policy，apply 策略不报错但底层无人执行拦截规则。",
+        "action": "确认策略引擎为已开启"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:4",
+        "title": "留意 DataPlane 状态与演进",
+        "text": "本集群运行 Calico 策略控制面 + 原生 VPC 数据面；超大规模集群可改选 Dataplane V2 (Cilium eBPF)。",
+        "action": "对比 Calico 与 eBPF"
+      }
+    ],
+    "note": "VPC 默认 MTU 为 1460，原生 Alias IP 无需手工改小 MTU；禁止再随意叠装默认 1450 的 VXLAN。",
+    "footer": "示意图 · GKE 网络详情分区导览（对齐第 02 册与 scripts/up_gke.sh）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "13h_gke_netpol_calico_status_webui.png",
+    "title": "calico-node / calico-typha 守护进程与 NetworkPolicy 启用核验页导览",
+    "subtitle": "对应 evidence/21 真实采样：验证 GKE kube-system 网络组件健康状态与策略生效开关",
+    "tag": "策略核验页",
+    "url": "http://127.0.0.1:10088/kubernetes/k8s-learn-gke/namespace/kube-system",
+    "app_name": "Kuboard v3 · 网络策略核验",
+    "header_badge": "provider=CALICO",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "集群列表",
+      "工作负载",
+      "*kube-system 网络",
+      "kubeforge 策略",
+      "事件审计"
+    ],
+    "breadcrumbs": "k8s-learn-gke  /  kube-system  /  CNI 与 NetworkPolicy 守护进程状态",
+    "kpis": [
+      { "label": "NetworkPolicy", "value": "已启用 (Calico)", "sub": "enabled=True", "accent": "emerald" },
+      { "label": "calico-node", "value": "2 / 2 Running", "sub": "hostNetwork (10.10.0.x)", "accent": "sky" },
+      { "label": "calico-typha", "value": "2 / 2 Running", "sub": "TCP 5473 缓存减压", "accent": "blue" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "① kube-system 关键网络组件（摘自 evidence/21-cni-calico-flannel.txt）",
+        "headers": ["组件名称", "状态", "IP / 模式", "核心职责"],
+        "highlight_row": 1,
+        "rows": [
+          ["calico-node", "2/2 Running", "hostNetwork", "Felix 写 iptables"],
+          ["calico-typha", "2/2 Running", "TCP 5473 HA", "Watch 聚合减压"],
+          ["ip-masq-agent", "2/2 Running", "hostNetwork", "内网免 SNAT"],
+          ["konnectivity", "2/2 Running", "10.20.x.x", "Master 反向隧道"],
+          ["netd / kube-proxy", "2/2 Running", "hostNetwork", "路由与 ClusterIP"]
+        ]
+      },
+      {
+        "kind": "query",
+        "title": "② 等价 CLI 一键核验（NetworkPolicy 开关 + 策略清单）",
+        "query": "gcloud container clusters describe k8s-learn-gke --format=\"value(networkPolicy)\"",
+        "result_lines": [
+          "enabled=True;provider=CALICO",
+          "--- kubectl get netpol -n kubeforge ---",
+          "NAME                POD-SELECTOR        POLICY-TYPES",
+          "allow-go-to-redis   app=kubeforge-redis Ingress"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "先验明策略引擎已启用",
+        "text": "看到 provider=CALICO 与 enabled=True 才说明集群具备拦截能力；Flannel 下没有该组件。",
+        "action": "核对 Calico 状态为启用"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "calico-node 每节点 1 份",
+        "text": "以 hostNetwork 直接复用 10.10.0.10/11，监听 NetworkPolicy 并翻译成宿主机 iptables/ipset。",
+        "action": "确认 2/2 Running"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "calico-typha 保护 API Server",
+        "text": "2 副本 HA 缓冲代理；上千节点时无需直连 apiserver，统一连 Typha 端口 TCP 5473 降载。",
+        "action": "若 0/1 排查 TCP 5473"
+      },
+      {
+        "num": 4,
+        "zone": "query:1",
+        "title": "CLI 双重核验策略对象",
+        "text": "命令行复核 describe 与 kubeforge 命名空间下的 allow-go-to-redis，确保标签选择器拼写正确。",
+        "action": "执行 gcloud 与 netpol 查询"
+      }
+    ],
+    "note": "在 GKE VPC-Native 集群上不会看到 tunl0 隧道：Calico 只管策略拦截，数据转发全走原生 VPC。",
+    "footer": "示意图 · 网络策略核验导览（组件列表对齐 evidence/21 真实输出）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "13i_wireshark_vxlan_8472_webui.png",
+    "title": "tcpdump 抓包透视：flannel.1 VXLAN UDP 8472 外层+内层报头拆解",
+    "subtitle": "对照第 13 册抓包实操：逐字节看清 50 B 额外封装头为何把标准 MTU 1500 压成 1450",
+    "tag": "VXLAN 抓包",
+    "term_title": "cni-lab-worker# tcpdump -ni eth0 -vv -e udp port 8472",
+    "lines": [
+      "$ docker exec cni-lab-worker tcpdump -ni eth0 -e -c 4 udp port 8472",
+      "12:04:11.102184 a2:4c:11:00:00:02 > a2:4c:11:00:00:03, ethertype IPv4 (0x0800):",
+      "  172.18.0.2.51234 > 172.18.0.3.8472: [udp sum ok] OTV, flags [I] (0x08), vni 1",
+      "  6e:11:aa:01:02:05 > 6e:22:bb:02:02:08, ethertype IPv4 (0x0800), length 1464:",
+      "  10.244.1.5 > 10.244.2.8: ICMP echo request, id 42, seq 1, length 1430",
+      "",
+      "--- Frame #2 逐字节封装开销核对 (1500 - 50 = 1450) ---",
+      "[Outer Eth   14 B] worker-mac -> worker2-mac  type=0x0800 (不计入1500 MTU)",
+      "[Outer IP    20 B] 172.18.0.2 -> 172.18.0.3   proto=17 (UDP)",
+      "[Outer UDP    8 B] srcport=51234 -> dstport=8472 (Flannel 历史默认!)",
+      "[VXLAN Hdr    8 B] flags=0x08 (I)  VNI=1 (识别 flannel.1 接口)",
+      "[Inner Eth   14 B] podA-mac -> podB-mac (来自 bridge fdb 静态表)",
+      "[Inner IP <=1450B] 10.244.1.5 -> 10.244.2.8   ICMP payload <= 1422 B",
+      "",
+      "$ docker exec cni-lab-worker ip -d link show flannel.1 | head -n 3",
+      "4: flannel.1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UNKNOWN",
+      "    vxlan id 1 local 172.18.0.2 dev eth0 srcport 0 0 dstport 8472 nolearning",
+      "$ docker exec cni-lab-worker ping -M do -s 1422 -c 1 10.244.2.8  # OK (1450B)",
+      "$ docker exec cni-lab-worker ping -M do -s 1423 -c 1 10.244.2.8  # Frag needed!"
+    ],
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 3,
+        "title": "防火墙必放 UDP 8472",
+        "text": "IANA 标准 VXLAN 端口是 4789，但 Flannel 默认用 8472；只放 4789 会导致 flannel.1 只发不收。"
+      },
+      {
+        "line_start": 4,
+        "line_end": 5,
+        "title": "外层看宿主机 / 内层看 Pod",
+        "text": "跨节点发包时 Pod IP (10.244.x.x) 被藏进内层，物理网络只转发外层 172.18.0.2 -> 172.18.0.3。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 13,
+        "title": "逐项相加正好 50 字节",
+        "text": "外层 IP(20)+UDP(8)+VXLAN(8)+内层 Eth(14)=50B；nolearning 靠静态 FDB 查对端 MAC 避免泛洪。"
+      },
+      {
+        "line_start": 18,
+        "line_end": 19,
+        "title": "实测边界 -s 1422",
+        "text": "ICMP 1422 + ICMP头 8 + IP头 20 = 1450，恰好等于 flannel.1 MTU；改为 1423 加禁止分片即报错。"
+      }
+    ],
+    "footer": "终端抓包拆解 · Flannel VXLAN UDP 8472 封装开销与 MTU 边界验证（对齐第 13 册实验）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "13j_node_podcidr_routes_webui.png",
+    "title": "节点路由表与 PodCIDR 分配检查页导览（ip route / jsonpath）",
+    "subtitle": "横向对比 GKE VPC-Native 节点与 Kind Flannel 节点的 PodCIDR、内核版本和 4 行核心路由",
+    "tag": "路由与 CIDR",
+    "url": "http://127.0.0.1:10088/clusters/k8s-learn-gke/nodes/routes",
+    "app_name": "KubeForge · 节点路由检查",
+    "header_badge": "GKE + Kind 对照",
+    "accent": "cyan",
+    "theme": "light",
+    "sidebar": [
+      "集群节点清单",
+      "*PodCIDR 分配表",
+      "GKE 路由表",
+      "Kind flannel 路由",
+      "FDB 邻接映射"
+    ],
+    "breadcrumbs": "节点体检  /  PodCIDR 分配与宿主机内核路由表（ip route show）",
+    "kpis": [
+      { "label": "GKE 就绪节点", "value": "2 / 2 Ready", "sub": "Ubuntu 24.04.5 LTS", "accent": "emerald" },
+      { "label": "单节点掩码", "value": "/24 (256 IP)", "sub": "默认上限 110 Pod/节点", "accent": "sky" },
+      { "label": "Flannel 路由标识", "value": "proto 77 onlink", "sub": "走 flannel.1 隧道口", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "① 双环境节点 PodCIDR 与内网 IP 对照表（零重叠原则）",
+        "headers": ["节点简称", "节点 IP", "PodCIDR", "OS / 环境"],
+        "highlight_row": 2,
+        "rows": [
+          ["gke-...-hppv", "10.10.0.10", "10.20.0.0/24", "Ubuntu 24.04"],
+          ["gke-...-s4hn", "10.10.0.11", "10.20.1.0/24", "Ubuntu 24.04"],
+          ["cni-lab-worker", "172.18.0.2", "10.244.1.0/24", "Kind v1.31.2"],
+          ["cni-lab-worker2", "172.18.0.3", "10.244.2.0/24", "Kind v1.31.2"]
+        ]
+      },
+      {
+        "kind": "query",
+        "title": "② 一键提取 PodCIDR 与 Kind worker 实测 4 行路由表",
+        "query": "kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{\" -> \"}{.spec.podCIDR}{\"\\n\"}{end}'",
+        "result_lines": [
+          "gke-k8s-learn-gke-...-hppv -> 10.20.0.0/24  (node: 10.10.0.10)",
+          "gke-k8s-learn-gke-...-s4hn -> 10.20.1.0/24  (node: 10.10.0.11)",
+          "--- docker exec cni-lab-worker ip route show ---",
+          "default via 172.18.0.1 dev eth0",
+          "10.244.0.0/24 via 10.244.0.0 dev flannel.1 proto 77 onlink",
+          "10.244.2.0/24 via 10.244.2.0 dev flannel.1 proto 77 onlink",
+          "172.18.0.0/16 dev eth0 proto kernel scope link src 172.18.0.2"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:1",
+        "title": "留意单节点 110 Pod 上限",
+        "text": "GKE 默认按 /24 掩码的一半预留防滚动耗尽；单节点若需 >110 Pod 建池须传 --max-pods-per-node。",
+        "action": "规划池掩码 /24 或 /23"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "GKE 原生分配 10.20.0/1.0/24",
+        "text": "源自 gke-pods 次网段 10.20.0.0/16，节点内核 6.8.0-1066-gke，直接支撑第 14 册 Rook-Ceph。",
+        "action": "检查 OS 与内核版本"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:2",
+        "title": "Kind PodCIDR 对齐 Flannel",
+        "text": "kind-no-cni.yaml 必须写 10.244.0.0/16，否则原生 kube-flannel.yml 会因网段不匹配报错。",
+        "action": "核对 10.244.1.0/24"
+      },
+      {
+        "num": 4,
+        "zone": "query:1",
+        "title": "读懂 4 行路由表即入门毕业",
+        "text": "去往 .0.x/.2.x 进 flannel.1；172.18.0.0/16 走 eth0 直连；本机 cni0 路由在首个 Pod 启动后生成。",
+        "action": "比对 proto 77 onlink"
+      }
+    ],
+    "note": "Calico 集群中同类路由会显示 dev tunl0 proto bird（IPIP）或直接指向对端 eth0（BGP）。",
+    "footer": "示意图 · 节点路由检查导览（数据摘自 evidence/21-cni-calico-flannel.txt）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "13k_cni_daemonset_node_topology.png",
+    "title": "Flannel / Calico DaemonSet 与 veth pair / cni0 / flannel.1 / tunl0 分层拓扑",
+    "subtitle": "把抽象的 CNI 原理落到双 Worker 节点内部：看清 Pod 网卡、网桥、隧道口与系统守护进程协作",
+    "tag": "节点分层拓扑",
+    "ingress_bar": "跨节点无 NAT 直通链：Pod A eth0 → veth pair → cni0/cali* → [flannel.1 | tunl0 | VPC Alias] → eth0 → 对端解封装 → Pod B eth0",
+    "columns": [
+      {
+        "title": "控制面与网段调度",
+        "role": "API Server / IPAM / 策略聚合",
+        "spec": "GKE 托管或 cni-lab-control-plane",
+        "accent": "slate",
+        "badge": "控制面",
+        "groups": [
+          {
+            "label": "状态存储与控制组件",
+            "accent": "slate",
+            "pods": [
+              { "name": "kube-apiserver", "meta": "存 spec.podCIDR 与 NetworkPolicy", "accent": "slate" },
+              { "name": "calico-typha (2 副本 HA)", "meta": "TCP 5473 · 聚合并缓存 Watch 连接", "accent": "emerald" },
+              { "name": "VPC Alias / Flannel 注解", "meta": "10.20.0.0/16 或 10.244.0.0/16", "accent": "sky" }
+            ]
+          },
+          {
+            "label": "Kind 静态 FDB 元数据",
+            "accent": "amber",
+            "pods": [
+              { "name": "flannel.alpha.coreos.com", "meta": "节点注解通告 VTEP MAC 与外层 IP", "accent": "amber" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Worker 1 (hppv / worker)",
+        "role": "GKE 10.10.0.10 · Kind 172.18.0.2",
+        "spec": "10.20.0.0/24  |  Kind 10.244.1.0/24",
+        "accent": "blue",
+        "badge": "Worker A",
+        "groups": [
+          {
+            "label": "容器侧 → 宿主机侧逐层下穿",
+            "accent": "blue",
+            "pods": [
+              { "name": "Pod A (eth0)", "meta": "10.20.0.5 / 10.244.1.5 · 独立 netns", "accent": "amber" },
+              { "name": "veth pair (虚拟网线)", "meta": "Pod 内 eth0 ↔ 宿主 veth* / cali*", "accent": "blue" },
+              { "name": "cni0 网桥 / Calico 路由", "meta": "同节点直接转发，不进隧道网卡", "accent": "sky" },
+              { "name": "flannel.1 | tunl0 | VPC 直通", "meta": "VXLAN 8472 / IPIP 4 / Alias 0B", "accent": "emerald" }
+            ]
+          },
+          {
+            "label": "宿主机 CNI 插件标准目录",
+            "accent": "slate",
+            "pods": [
+              { "name": "/etc/cni/net.d/*.conflist", "meta": "kubelet 调 /opt/cni/bin 执行 ADD/DEL", "accent": "slate" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Worker 2 (s4hn / worker2)",
+        "role": "GKE 10.10.0.11 · Kind 172.18.0.3",
+        "spec": "10.20.1.0/24  |  Kind 10.244.2.0/24",
+        "accent": "emerald",
+        "badge": "Worker B",
+        "groups": [
+          {
+            "label": "宿主机收包 → 目的容器上穿",
+            "accent": "emerald",
+            "pods": [
+              { "name": "eth0 + 隧道口解封装", "meta": "剥除外层 IP/UDP/VXLAN 或 IPIP 头", "accent": "emerald" },
+              { "name": "iptables / ipset (Felix)", "meta": "核验 NetworkPolicy 白名单放行", "accent": "rose" },
+              { "name": "cni0 / cali* → veth pair", "meta": "按本机路由送入目标 Pod netns", "accent": "blue" },
+              { "name": "Pod B (eth0)", "meta": "10.20.1.9 / 10.244.2.8 (保留源 IP)", "accent": "amber" }
+            ]
+          },
+          {
+            "label": "内核关键查表命令",
+            "accent": "slate",
+            "pods": [
+              { "name": "ip route / bridge fdb", "meta": "定位 proto 77 / proto bird 路由", "accent": "slate" }
+            ]
+          }
+        ]
+      }
+    ],
+    "daemonsets": [
+      { "name": "kube-flannel-ds", "meta": "Kind VXLAN/Host-GW" },
+      { "name": "calico-node", "meta": "hostNet · Felix 策略" },
+      { "name": "ip-masq-agent", "meta": "内网 10.x 免 SNAT" },
+      { "name": "kube-proxy", "meta": "ClusterIP 转发" },
+      { "name": "netd (3/3)", "meta": "GKE 路由/监控" },
+      { "name": "konnectivity", "meta": "控制面反向隧道" }
+    ],
+    "bottom_compare": "同节点 Pod 通信：经 veth pair + cni0 (或代理 ARP) 本机直转；跨节点 Pod 通信：才穿过 flannel.1 / tunl0 / VPC Alias 路由！",
+    "note": "Flannel 与 Calico 切勿混装在同一集群；若要对比，必须先 kind delete cluster 再重建裸集群。",
+    "footer": "对齐 labs/01-cni 与 evidence/21 双环境拓扑（zero-NAT Pod 网络模型）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "13l_vxlan_vs_ipip_vs_alias_matrix.png",
+    "title": "Flannel VXLAN vs Calico IPIP/BGP vs GKE VPC-Native Alias 四维对照",
+    "subtitle": "从协议封装、MTU 损耗、性能开销与 NetworkPolicy 隔离能力四大核心维度一次选对",
+    "tag": "选型对照",
+    "columns": [
+      {
+        "title": "Flannel VXLAN",
+        "sub": "Overlay · L2 over L3",
+        "accent": "amber",
+        "badge": "实验教学",
+        "items": [
+          { "k": "接口与协议端口", "v": "flannel.1 + cni0\nUDP 8472 (VNI=1, 非 4789)" },
+          { "k": "封装开销 / MTU", "v": "+50 B (IP20+UDP8+VXLAN8+Eth14)\n1500 网 -> MTU 1450 (-s 1422)" },
+          { "k": "NetworkPolicy 支持", "v": "不支持（最大短板）\n无法拦截东西向非法互访" },
+          { "k": "性能与跨网段", "v": "中等（封解包有 CPU 开销）\n支持跨二层，放行 UDP 8472" },
+          { "k": "适用场景", "v": "Kind 拆包实验与入门教学\n无隔离诉求的小型测试集群" }
+        ]
+      },
+      {
+        "title": "Calico IPIP",
+        "sub": "Overlay · L3 over L3",
+        "accent": "blue",
+        "badge": "自建最稳",
+        "items": [
+          { "k": "接口与协议端口", "v": "tunl0 + cali*\nIP 协议号 4 (无 TCP/UDP 端口)" },
+          { "k": "封装开销 / MTU", "v": "+20 B (省掉内层 Eth/UDP 头)\n1500 网 -> MTU 1480 (-s 1452)" },
+          { "k": "NetworkPolicy 支持", "v": "原生强力支持 (Felix)\n含 GlobalNetworkPolicy CRD" },
+          { "k": "性能与跨网段", "v": "较高（比 VXLAN 轻 30 B）\nCrossSubnet 同子网自动直连" },
+          { "k": "适用场景", "v": "跨子网 kubeadm 企业集群\n安全组务必放行 IP proto 4" }
+        ]
+      },
+      {
+        "title": "Calico BGP",
+        "sub": "Underlay · 纯三层路由",
+        "accent": "violet",
+        "badge": "IDC高性能",
+        "items": [
+          { "k": "接口与协议端口", "v": "仅 cali* (无 tunl0)\nTCP 179 (控制面换路由)" },
+          { "k": "封装开销 / MTU", "v": "0 B（零外层隧道封装）\n继承底层物理 MTU 1500" },
+          { "k": "NetworkPolicy 支持", "v": "原生强力支持\n搭配 Typha 支撑千节点规模" },
+          { "k": "性能与跨网段", "v": "极高（纯三层直连转发）\n>100 节点需建 RR 防全互联" },
+          { "k": "适用场景", "v": "自建机房可配 ToR 交换机\n高吞吐低延迟生产集群" }
+        ]
+      },
+      {
+        "title": "GKE VPC-Native",
+        "sub": "云原生 Alias IP 路由",
+        "accent": "emerald",
+        "badge": "生产首选",
+        "recommended": true,
+        "items": [
+          { "k": "接口与协议端口", "v": "VPC 别名路由 + cali*\n无任何隧道端口" },
+          { "k": "封装开销 / MTU", "v": "0 B（云交换机原生识 Pod IP）\n继承 GCP VPC MTU 1460" },
+          { "k": "NetworkPolicy 支持", "v": "支持 (--enable-network-policy)\n可选 Dataplane V2 (eBPF)" },
+          { "k": "性能与跨网段", "v": "极高（零隧道拆包损耗）\neBPF 查找从 O(n) 降 O(1)" },
+          { "k": "适用场景", "v": "GCP GKE (10.20.0.0/16)\n同类：ACK Terway / EKS CNI" }
+        ]
+      }
+    ],
+    "note": "公有云托管集群首选云原生 Alias IP；自建跨网段选 Calico IPIP CrossSubnet；Flannel 仅推荐入门实验。",
+    "footer": "对齐 tutorials/13 第 2.3 节与 5.7 节（覆盖 kubeadm / GKE / ACK / EKS）"
+  },
+  {
+    "type": "step_guide",
+    "output": "13m_kind_flannel_to_calico_step.png",
+    "title": "kind-no-cni.yaml 零成本换装 Flannel → Calico 四步实验 SOP",
+    "subtitle": "在管理机 k8s-mgr 本地 Docker 开 3 节点隔离实验场，GKE 费用 $0/h，做完即删不留污染",
+    "tag": "换装 SOP",
+    "layout": "2x2",
+    "card_height": 250,
+    "steps": [
+      {
+        "num": 1,
+        "title": "创建无 CNI 裸集群（复现 NotReady）",
+        "badge": "disableDefaultCNI",
+        "accent": "amber",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "加载 kind-no-cni.yaml（podSubnet 对齐 10.244.0.0/16），刻意等 2m 超时，亲眼验证缺 CNI 时节点 NotReady 且 CoreDNS Pending。",
+        "cmd": "kind create cluster --config labs/01-cni/kind-no-cni.yaml --wait 2m || true\nkubectl get nodes && kubectl -n kube-system get pods",
+        "verify": "出现 Timed out 且节点全为 NotReady"
+      },
+      {
+        "num": 2,
+        "title": "装 Flannel 核验 flannel.1 与路由",
+        "badge": "UDP 8472",
+        "accent": "sky",
+        "where": "kind-cni-lab 上下文",
+        "desc": "脚本拉取官方 kube-flannel.yml，约 39s 全部 3 节点就绪后钻入 worker 查看 VXLAN 接口、MTU 1450 与 static FDB。",
+        "cmd": "bash labs/01-cni/install-flannel-vs-calico.sh flannel\ndocker exec cni-lab-worker ip -d link show flannel.1",
+        "verify": "看到 mtu 1450、vxlan id 1、dstport 8472"
+      },
+      {
+        "num": 3,
+        "title": "先删后建再换装 Calico v3.29.1",
+        "badge": "勿直接叠装",
+        "accent": "emerald",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "严禁在已装 Flannel 的集群上直接叠装 Calico！必须先删旧集群再重建裸集群，然后装 Calico 对比 tunl0 与 bird 路由。",
+        "cmd": "kind delete cluster --name cni-lab; kind create cluster --config labs/01-cni/kind-no-cni.yaml\nbash labs/01-cni/install-flannel-vs-calico.sh calico",
+        "verify": "ip route show 出现 tunl0 proto bird"
+      },
+      {
+        "num": 4,
+        "title": "销毁实验集群并切回 GKE 上下文",
+        "badge": "防误装必做",
+        "accent": "rose",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "对比完 NetworkPolicy 拦截效果后立即销毁 cni-lab 释放本地 Docker 资源，并显式把 kubectl 切回 GKE 学习集群。",
+        "cmd": "kind delete cluster --name cni-lab\nkubectl config use-context gke_k8s-learn-shy_us-central1-a_k8s-learn-gke",
+        "verify": "current-context 指向 k8s-learn-gke"
+      }
+    ],
+    "note": "注意 Calico 默认网段为 192.168.0.0/16；若与 kind podSubnet 不同需确认其自动读取 node.spec.podCIDR。",
+    "footer": "脚本路径：labs/01-cni/kind-no-cni.yaml 与 install-flannel-vs-calico.sh"
+  },
+  {
+    "type": "arch_flow",
+    "output": "13n_mtu_1460_1410_calc_flow.png",
+    "title": "GCP VPC MTU 1460 减去 VXLAN 50B / IPIP 20B 封装头计算与避坑流",
+    "subtitle": "解释“小包 ping 正常、传大文件或 HTTPS 握手卡死”的真正元凶——MTU 黑洞静默丢包",
+    "tag": "MTU 计算流",
+    "row_gap": 76,
+    "rows": [
+      {
+        "label": "标准以太网\n(1500 B)",
+        "accent": "sky",
+        "height": 140,
+        "gap_x": 64,
+        "nodes": [
+          { "id": "s1", "title": "物理网 eth0 上限", "badge": "1500 B", "accent": "sky", "body": "传统 IDC / 本地机房\n默认 MTU 1500 字节\n最大 ICMP -s 1472" },
+          { "id": "s2", "title": "Calico IPIP (-20B)", "badge": "1480 B", "accent": "blue", "body": "仅加外层 IP 头 20B\ntunl0 设为 1480\n最大 ICMP -s 1452" },
+          { "id": "s3", "title": "Flannel VXLAN (-50B)", "badge": "1450 B", "accent": "amber", "body": "IP20+UDP8+VXLAN8+Eth14\nflannel.1 设为 1450\n最大 ICMP -s 1422" }
+        ]
+      },
+      {
+        "label": "GCP VPC 网\n(1460 B)",
+        "accent": "rose",
+        "height": 152,
+        "gap_x": 64,
+        "nodes": [
+          { "id": "g1", "title": "GCP 默认 VPC MTU", "badge": "1460 B", "accent": "emerald", "num": 1, "body": "底层 Andromeda 已封装\n节点 eth0 默认 1460\n原生最大 ICMP -s 1432" },
+          { "id": "g2", "title": "误套默认 VXLAN 1450", "badge": "黑洞丢包", "accent": "rose", "highlight": true, "num": 2, "body": "1450 + 50 = 1500 > 1460\nTLS 证书大包带 DF 位\n被静默丢弃反复超时" },
+          { "id": "g3", "title": "正确下调 MTU 避坑", "badge": "1410 B", "accent": "emerald", "num": 3, "body": "VXLAN: 1460-50 = 1410\n(最大 ICMP -s 1382)\nIPIP: 1460-20 = 1440" }
+        ]
+      },
+      {
+        "label": "生产推荐解\n与实测验收",
+        "accent": "emerald",
+        "height": 134,
+        "gap_x": 64,
+        "nodes": [
+          { "id": "p1", "title": "GKE VPC-Native Alias", "badge": "0 B 开销", "accent": "emerald", "body": "原生路由不套隧道\n直接继承 MTU 1460\n零分片零 CPU 损耗" },
+          { "id": "p2", "title": "TLS / 大文件验证", "badge": "端到端", "accent": "blue", "body": "大包 curl 与 HTTPS\n不再卡在 ServerHello\n连接瞬间完成握手" },
+          { "id": "p3", "title": "二分法实测命令", "badge": "-M do", "accent": "cyan", "body": "ping -M do -s <MTU-28>\n超 1 字节即报 too long\n精准锁定瓶颈接口" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "s1", "to": "s2", "label": "-20 B", "accent": "blue" },
+      { "from": "s2", "to": "s3", "label": "再 -30 B", "accent": "amber" },
+      { "from": "s1", "to": "g1", "label": "GCP -40B", "color": "#dc2626" },
+      { "from": "g1", "to": "g2", "label": "误沿用 1450", "color": "#dc2626" },
+      { "from": "g2", "to": "g3", "label": "调至 1410", "color": "#059669" },
+      { "from": "g1", "to": "p1", "label": "首选免隧道", "color": "#059669" },
+      { "from": "g2", "to": "p2", "label": "排查根因", "color": "#2563eb" },
+      { "from": "g3", "to": "p3", "label": "-s 1382 实测", "color": "#0891b2" }
+    ],
+    "note": "黄金心算公式：ping -M do 最大可通载荷 = 接口 MTU - 28 B（20B IP + 8B ICMP）；云上别手叠默认 VXLAN。",
+    "footer": "对齐 tutorials/13 第 2.2 节与第 5.6 节 MTU 实测实验"
+  },
+  {
+    "type": "arch_flow",
+    "output": "13o_netpol_ingress_egress_flow.png",
+    "title": "NetworkPolicy 默认全通 → 白名单锁死 Ingress / Egress（保留 DNS 53）放行流程",
+    "subtitle": "以 kubeforge-redis (6379) 为例，演示零信任策略生效前后及 Egress 漏放 DNS 53 的经典翻车点",
+    "tag": "NetPol 放行流",
+    "row_gap": 76,
+    "rows": [
+      {
+        "label": "默认状态\n(未配策略)",
+        "accent": "amber",
+        "height": 134,
+        "gap_x": 64,
+        "nodes": [
+          { "id": "a1", "title": "任意陌生 Pod", "badge": "无工牌", "accent": "amber", "body": "未贴 app=kubeforge-go\n哪怕同命名空间临时 Pod\n默认也可直连 Redis" },
+          { "id": "a2", "title": "kubeforge-redis", "badge": "6379 全通", "accent": "amber", "body": "未被任何 podSelector 选中\nIngress / Egress 全放行\n横向渗透毫无阻拦" },
+          { "id": "a3", "title": "CoreDNS (kube-dns)", "badge": "UDP/TCP 53", "accent": "sky", "body": "kube-system 命名空间\n解析全部 Service 域名\n出向默认自由可达" }
+        ]
+      },
+      {
+        "label": "启用 Ingress\n白名单隔离",
+        "accent": "emerald",
+        "height": 146,
+        "gap_x": 64,
+        "nodes": [
+          { "id": "b1", "title": "app=kubeforge-go", "badge": "白名单放行", "accent": "emerald", "num": 1, "body": "携带匹配工牌标签\n仅放行 TCP 6379 入向\n业务读写 Redis 正常" },
+          { "id": "b2", "title": "allow-go-to-redis", "badge": "Calico Felix", "accent": "blue", "num": 2, "body": "policyTypes: [Ingress]\n未写 Egress -> 出向仍全通\nDNS 解析完全不受影响" },
+          { "id": "b3", "title": "netpol-probe (陌生)", "badge": "TIMED OUT", "accent": "rose", "highlight": true, "num": 3, "body": "无工牌测试 Pod 访问 6379\n被 iptables/ipset 丢包\nnc -zv 报 Operation timed out" }
+        ]
+      },
+      {
+        "label": "叠加 Egress\n(DNS 必避坑)",
+        "accent": "violet",
+        "height": 146,
+        "gap_x": 64,
+        "nodes": [
+          { "id": "c1", "title": "声明 Egress 策略", "badge": "默认全拒", "accent": "violet", "body": "一旦列出 policyTypes: Egress\n未列入白名单的一切出向\n立刻切换为默认拒绝" },
+          { "id": "c2", "title": "漏放 DNS 53 端口", "badge": "解析全挂", "accent": "rose", "highlight": true, "body": "报错 Temporary failure\nin name resolution\n所有依赖域名的调用瘫痪" },
+          { "id": "c3", "title": "补齐 DNS 白名单", "badge": "正确闭环", "accent": "emerald", "num": 4, "body": "to: kube-system 命名空间\nports: 53/UDP + 53/TCP\n再按需放行目标业务端口" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "a1", "to": "a2", "label": "默认直连", "accent": "amber" },
+      { "from": "a2", "to": "a3", "label": "域名正常", "accent": "sky" },
+      { "from": "b1", "to": "b2", "label": "放行 6379", "color": "#059669" },
+      { "from": "b3", "to": "b2", "label": "丢包拦截", "color": "#dc2626" },
+      { "from": "b2", "to": "c1", "label": "若再锁出向", "color": "#7c3aed" },
+      { "from": "c1", "to": "c2", "label": "忘放 53", "color": "#dc2626" },
+      { "from": "c2", "to": "c3", "label": "补齐放行", "color": "#059669" }
+    ],
+    "note": "Flannel 下 apply NetPol 不报错却完全无效！生产加 Egress 前务必先放行 kube-system UDP/TCP 53。",
+    "footer": "清单参考：deploy/helm/kube-forge/templates/redis.yaml 与 tutorials/13 第六节"
+  },
+  {
+    "type": "step_guide",
+    "output": "13p_cni_ping_drop_triage_step.png",
+    "title": "跨节点 Pod 不通 4 步排查 SOP：Pod IP → 路由 → 防火墙/NetPol → MTU",
+    "subtitle": "拒绝盲猜！按自底向上分层法逐层排除，60 秒内把跨节点网络故障锁死到唯一根因",
+    "tag": "排障急救 SOP",
+    "layout": "2x2",
+    "card_height": 248,
+    "steps": [
+      {
+        "num": 1,
+        "title": "先测直连 Pod IP 与 Endpoints",
+        "badge": "剥离 SVC/DNS",
+        "accent": "sky",
+        "where": "源 Pod 内 exec 执行",
+        "desc": "先跳过 Service 域名直连目标 Pod IP。若 Pod IP 通但域名/ClusterIP 不通，回头查 CoreDNS 或 Endpoints 标签匹配。",
+        "cmd": "kubectl get endpoints -n kubeforge\nkubectl exec <src> -- nc -zv -w 3 <dst-pod-ip> <port>",
+        "verify": "Endpoints 非空且直连超时，转第 2 步"
+      },
+      {
+        "num": 2,
+        "title": "检查节点 PodCIDR 与内核路由",
+        "badge": "排除路由黑洞",
+        "accent": "blue",
+        "where": "宿主机或 docker exec",
+        "desc": "核对节点 spec.podCIDR 无冲突；检查路由表含对端网段（flannel.1 proto 77 或 tunl0 proto bird）及静态 FDB 映射。",
+        "cmd": "docker exec cni-lab-worker ip route show\ndocker exec cni-lab-worker bridge fdb show dev flannel.1",
+        "verify": "存在对端网段路由与宿主机 MAC 映射"
+      },
+      {
+        "num": 3,
+        "title": "核查云防火墙隧道口与 NetPol",
+        "badge": "8472 / 协议4",
+        "accent": "amber",
+        "where": "安全组 + kubectl + eth0",
+        "desc": "确认放行 Flannel UDP 8472（非 4789）、Calico IPIP 协议 4 或 BGP TCP 179；同时排除 NetPol 误拦或漏放 DNS 53。",
+        "cmd": "kubectl get netpol -A -o wide\ndocker exec cni-lab-worker tcpdump -ni eth0 udp port 8472 -c 4",
+        "verify": "源端出包且目端收包，无误拦策略"
+      },
+      {
+        "num": 4,
+        "title": "二分法探测 MTU 黑洞丢包",
+        "badge": "防 HTTPS 卡死",
+        "accent": "rose",
+        "where": "源 Pod 带 -M do 实测",
+        "desc": "小包通而大文件/TLS 握手卡死必查 MTU！禁止分片逐级探测：Flannel 1450 测 -s 1422，GCP 误叠 VXLAN 须降 1410。",
+        "cmd": "kubectl exec cni-ping-src -- ping -M do -c 2 -s 1422 <dst-ip>\ndocker exec cni-lab-worker ip -d link show flannel.1",
+        "verify": "最大可通载荷 = 接口 MTU - 28 B"
+      }
+    ],
+    "note": "切忌把“同节点通、跨节点不通”误判为业务 Bug；90% 都在防火墙隧道口、路由缺失或 MTU 黑洞三处。",
+    "footer": "对齐 tutorials/13 第八节踩坑急救包与 8.2 三板斧定位流程"
+  }
+]

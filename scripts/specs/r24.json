@@ -1,0 +1,577 @@
+[
+  {
+    "type": "comparison_matrix",
+    "output": "23a_resume_star_packaging.png",
+    "title": "三档目标岗位 STAR 简历包装公式矩阵",
+    "subtitle": "同一套 KubeForge 真实工程，按招聘画像裁剪叙事重心：真实口径、量化证据、杜绝虚标百万 QPS",
+    "tag": "简历公式",
+    "columns": [
+      {
+        "title": "校招 / 转行初级 K8s",
+        "sub": "侧重 Core 闭环与真实排障",
+        "accent": "emerald",
+        "badge": "V1+V2 主干",
+        "items": [
+          {
+            "k": "Situation 背景",
+            "v": "基于 GCP GKE 1.36 (4C/16G Spot) 从零搭建三层微服务 KubeForge，落地 VPC、双层权限与自动化交付闭环。"
+          },
+          {
+            "k": "Task 任务",
+            "v": "替代手工 kubectl 发布，建立标准化发布回滚、监控告警、日志查询与故障复盘流程。"
+          },
+          {
+            "k": "Action 行动",
+            "v": "部署 Nginx+kubeforge-go v2.2.0+Redis；落地 Gateway API、Helm+Argo CD、Prometheus/Loki；复现 3 类故障并编写 Runbook。"
+          },
+          {
+            "k": "Result 量化结果",
+            "v": "覆盖 24 项组件认知与 Core 实操；修复 AR 403、Grafana 256Mi OOM 与空 EndpointSlice；隔夜 0 节点休眠算力归 $0/h。"
+          }
+        ]
+      },
+      {
+        "title": "1-3 年 DevOps 工程师",
+        "sub": "侧重 CI/CD、安全与流量治理",
+        "accent": "blue",
+        "badge": "平台交付",
+        "recommended": true,
+        "items": [
+          {
+            "k": "Situation 背景",
+            "v": "为解决传统直连部署凭据泄露与单节点构建风险，构建企业级七层云原生交付与治理平台。"
+          },
+          {
+            "k": "Task 任务",
+            "v": "完成双路线 CI/CD、不可变镜像供应链、灰度流量发布与自定义扩展控制器落地。"
+          },
+          {
+            "k": "Action 行动",
+            "v": "从 Jenkins 演进至 Tekton+Kaniko 无特权构建；集成 Harbor+Trivy 扫描、Argo CD GitOps；实现 Istio 1.24.2 mTLS 与 Go CRD Operator。"
+          },
+          {
+            "k": "Result 量化结果",
+            "v": "实现 CI 零 cluster-admin 权限；解决 Tekton Webhook 竞态与区域 IP 4/4 配额冲突；Nginx Header 灰度实测 19/6 接近 80/20。"
+          }
+        ]
+      },
+      {
+        "title": "高级 SRE 稳定性工程师",
+        "sub": "侧重架构取舍、MTTR 与 FinOps",
+        "accent": "violet",
+        "badge": "架构深挖",
+        "items": [
+          {
+            "k": "Situation 背景",
+            "v": "全栈 24 组件常驻工作集约 22-26 GiB，面临配额约束、有状态抖动与可观测性成本爆炸挑战。"
+          },
+          {
+            "k": "Task 任务",
+            "v": "建立弹性规格、双轨可观测/双 APM 选型标准、中间件高可用及智能化故障诊断闭环。"
+          },
+          {
+            "k": "Action 行动",
+            "v": "设计 standard/fullstack 三档与 0 节点休眠；部署 Rook-Ceph v1.15.6、RabbitMQ/Kafka HA；对比 PLG vs ELFK 与 SkyWalking/Pinpoint，接入 Ollama 诊断。"
+          },
+          {
+            "k": "Result 量化结果",
+            "v": "standard 4C/16G 较 fullstack 8C/32G 省约 50% 算力；沉淀 RabbitMQ 1s 探针风暴、KAFKA_PORT 冲突、HBase ZK 连接超时等 8 类根因复盘。"
+          }
+        ]
+      }
+    ],
+    "note": "所有简历指标必须锚定真实实测证据（如 4C/16G、22-26 GiB、8 类踩坑），严禁捏造未发生过的生产流量与营收数据。",
+    "footer": "配套模板正文见第 23 册第一部分 · 实证口径对齐 docs/architecture.md 与 evidence/"
+  },
+  {
+    "type": "arch_flow",
+    "output": "23b_whiteboard_7layer_pitch_order.png",
+    "title": "5 分钟白板架构演进 L1 到 L7 讲述顺序图",
+    "subtitle": "从底座安全边界一路画到 AIOps 诊断闭环，每层锁定 1 个核心选型 + 1 个真实踩坑，避免报菜名",
+    "tag": "白板叙事",
+    "row_gap": 46,
+    "rows": [
+      {
+        "label": "第 0:00-2:00\n底座与主干",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "l1",
+            "title": "L1 云底座与权限",
+            "badge": "35s",
+            "body": "GKE 1.36 UBUNTU_CONTAINERD\n三段 CIDR / IAM+RBAC+WI\n踩坑: AR Reader 403",
+            "accent": "slate",
+            "num": 1
+          },
+          {
+            "id": "l2",
+            "title": "L2 网络与存储",
+            "badge": "40s",
+            "body": "Flannel/Calico/VPC-Native\nRook-Ceph v1.15.6 (3x20G)\n踩坑: COS 缺 rbd 与 CSI flag",
+            "accent": "emerald",
+            "num": 2
+          },
+          {
+            "id": "l3",
+            "title": "L3 微服务与扩展",
+            "badge": "45s",
+            "body": "kubeforge-go v2.2.0 / Redis\nRabbitMQ+ZK/Kafka / Operator\n踩坑: 1s 探针与 KAFKA_PORT",
+            "accent": "amber",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "第 2:00-3:45\n流量与交付",
+        "accent": "blue",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "l4",
+            "title": "L4 网关与网格",
+            "badge": "45s",
+            "body": "Gateway API / NGINX Canary\nIstio 1.24.2 STRICT mTLS\n踩坑: 区域 IP 4/4 配额改 ClusterIP",
+            "accent": "violet",
+            "num": 4
+          },
+          {
+            "id": "l5",
+            "title": "L5 CI/CD 与多集群",
+            "badge": "60s",
+            "body": "Jenkins -> Tekton+Kaniko\nHarbor+Trivy / Argo CD / Kuboard\n踩坑: Tekton Webhook 竞态",
+            "accent": "blue",
+            "num": 5,
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "第 3:45-5:00\n观测 AI 与成本",
+        "accent": "rose",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "l6",
+            "title": "L6 三位一体可观测",
+            "badge": "40s",
+            "body": "Prometheus+Grafana+PLG\nELFK + SkyWalking/Pinpoint\n踩坑: 256Mi OOM / HBase ZK",
+            "accent": "cyan",
+            "num": 6
+          },
+          {
+            "id": "l7",
+            "title": "L7 AIOps 与 FinOps",
+            "badge": "35s",
+            "body": "Ollama qwen2.5:0.5b + /diagnose\n4C/16G vs 8C/32G 弹性三档\n收尾: 隔夜 0 节点休眠 $0/h",
+            "accent": "rose",
+            "num": 7
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "l1", "to": "l2", "label": "网络底座" },
+      { "from": "l2", "to": "l3", "label": "存储/通信" },
+      { "from": "l3", "to": "l4", "label": "东西/南北流量", "color": "#7c3aed" },
+      { "from": "l4", "to": "l5", "label": "GitOps 交付" },
+      { "from": "l5", "to": "l6", "label": "遥测/告警", "color": "#0891b2" },
+      { "from": "l6", "to": "l7", "label": "根因辅助", "color": "#e11d48" }
+    ],
+    "note": "白板顺序遵循“先稳后快再智能”：最后 15 秒主动抛出 FinOps 成本账本，极易触发面试官正反馈追问。",
+    "footer": "1 分钟 / 3 分钟 / 5 分钟完整逐字稿见第 23 册第二部分"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "23c_k8s_core_kubeadm_gke_top20.png",
+    "title": "K8s 核心对象与 kubeadm-vs-GKE 高频面试速查",
+    "subtitle": "把控制面、节点池、探针 QoS 与双层权限的高频考点压缩在一张对照卡，面试前 3 分钟复习",
+    "tag": "域 1-2 速查",
+    "columns": [
+      {
+        "title": "kubeadm vs GKE 边界",
+        "sub": "Q01-Q07 核心差异",
+        "accent": "sky",
+        "items": [
+          {
+            "k": "控制面与排障",
+            "v": "kubeadm 自管 etcd/apiserver/证书；GKE 全托管控制面（Zonal 免费），排障看 Audit Log 与 Events。"
+          },
+          {
+            "k": "节点 OS 选型坑",
+            "v": "默认 COS_CONTAINERD 裁掉 rbd/ceph 模块；本项目统一用 UBUNTU_CONTAINERD 支撑 Rook。"
+          },
+          {
+            "k": "三段 CIDR 规划",
+            "v": "Node / Pod / Service 网段严禁重叠，预留二次地址防 IP 耗尽与对等 VPC 冲突。"
+          }
+        ]
+      },
+      {
+        "title": "身份权限与配额护栏",
+        "sub": "Q08-Q13 安全防线",
+        "accent": "blue",
+        "items": [
+          {
+            "k": "双层鉴权链路",
+            "v": "GCP IAM 管云资源 API，K8s RBAC 管集群资源；Workload Identity 实现免 JSON 密钥。"
+          },
+          {
+            "k": "AR Reader 403 坑",
+            "v": "同为 ImagePullBackOff：NotFound 是标签错，403 是节点 SA 缺 roles/artifactregistry.reader。"
+          },
+          {
+            "k": "Spot 与配额控制",
+            "v": "Spot 降本约 60%-70% 但需容忍抢占；us-central1 外部 IP 4/4 配额需提前预算。"
+          }
+        ]
+      },
+      {
+        "title": "控制器与调度原语",
+        "sub": "Q14-Q20 编排必考",
+        "accent": "emerald",
+        "items": [
+          {
+            "k": "Deployment vs StatefulSet",
+            "v": "前者无状态随机名；后者配合 Headless Service 提供有序启停、稳定 DNS 与独立 PVC。"
+          },
+          {
+            "k": "Pod 终止优雅链路",
+            "v": "标记 Terminating -> 摘 EndpointSlice -> preStop -> SIGTERM -> 超宽限期才 SIGKILL。"
+          },
+          {
+            "k": "HPA 与资源基线",
+            "v": "HPA 依赖 metrics-server 与 requests；无 requests 会导致利用率计算失效与调度失衡。"
+          }
+        ]
+      },
+      {
+        "title": "三探针与 QoS 等级",
+        "sub": "Q21-Q26 稳定性根基",
+        "accent": "amber",
+        "items": [
+          {
+            "k": "三探针分工红线",
+            "v": "startupProbe 护慢启动；readiness 摘流量不重启；liveness 严禁连外部 DB 防雪崩。"
+          },
+          {
+            "k": "QoS 驱逐优先级",
+            "v": "节点内存压力下按 BestEffort -> Burstable -> Guaranteed 顺序驱逐。"
+          },
+          {
+            "k": "137 退出码三辨析",
+            "v": "OOMKilled(破自身 limit) vs CPU throttling(延迟飙升不重启) vs Node Eviction(整机压垮)。"
+          }
+        ]
+      }
+    ],
+    "note": "回答 kubeadm vs GKE 时，务必强调“原理同源、边界转移”：自建懂 etcd 备份，云上懂 Workload Identity 与配额治理。",
+    "footer": "覆盖 Q01-Q26 完整题目与追问 · 详见第 23 册第三至四部分"
+  },
+  {
+    "type": "arch_flow",
+    "output": "23d_network_storage_mesh_top20.png",
+    "title": "CNI 网络、Rook-Ceph 存储、Ingress 与 Istio 面试图谱",
+    "subtitle": "串通“包怎么走、盘怎么挂、流量怎么切”三条主链路，把 Q27-Q52 全部钉在真实架构节点上",
+    "tag": "域 3-4 图谱",
+    "row_gap": 48,
+    "rows": [
+      {
+        "label": "数据面网络\nQ27-Q33",
+        "accent": "emerald",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "fl",
+            "title": "Flannel VXLAN",
+            "badge": "Overlay",
+            "body": "flannel.1 UDP 8472 封装\nMTU 1450 (50B 开销)\n无原生 NetworkPolicy",
+            "accent": "slate"
+          },
+          {
+            "id": "ca",
+            "title": "Calico IPIP / BGP",
+            "badge": "Policy",
+            "body": "Typha 汇聚减轻 APIServer\nBGP 路由直通无封装开销\n支撑精细 NetworkPolicy",
+            "accent": "emerald"
+          },
+          {
+            "id": "vn",
+            "title": "GKE VPC-Native",
+            "badge": "Cloud",
+            "body": "IP Alias 零封包直通 VPC\n原生对接云防火墙与 NEG\n防 PodCIDR 与内网冲突",
+            "accent": "sky",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "Rook-Ceph 存储\nQ34-Q39",
+        "accent": "amber",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "os",
+            "title": "Ubuntu + 3x20G OSD",
+            "badge": "v1.15.6",
+            "body": "UBUNTU_CONTAINERD 带 rbd\n避开 COS 内核裁剪坑\nCeph v18.2.4 Reef / 60G",
+            "accent": "amber"
+          },
+          {
+            "id": "csi",
+            "title": "CSI 驱动显式开启",
+            "badge": "真坑",
+            "body": "csi.enableRbdDriver=true\ncsi.enableCephfsDriver=true\n否则 RWX PVC 永久 Pending",
+            "accent": "rose",
+            "num": 1
+          },
+          {
+            "id": "sc",
+            "title": "三种 StorageClass",
+            "badge": "全协议",
+            "body": "rook-ceph-block (RBD RWO)\nrook-cephfs (跨节点 RWX)\nrook-ceph-bucket (RGW S3)",
+            "accent": "blue"
+          }
+        ]
+      },
+      {
+        "label": "网关与 Istio 网格\nQ40-Q52",
+        "accent": "violet",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "gw",
+            "title": "GCE Gateway + NEG",
+            "badge": "北南",
+            "body": "LB 绕过 NodePort 直达 Pod\n减少一跳 SNAT 延迟\n支持 90/10 权重与 Header",
+            "accent": "sky"
+          },
+          {
+            "id": "ngx",
+            "title": "NGINX Ingress Canary",
+            "badge": "灰度",
+            "body": "Header > Cookie > Weight\n实测 X-Canary: never 漏流量\n因占用第 4/4 个区域公网 IP",
+            "accent": "amber",
+            "num": 2
+          },
+          {
+            "id": "ist",
+            "title": "Istio 1.24.2 + Kiali",
+            "badge": "东西",
+            "body": "iptables 劫持进 Envoy\nPeerAuth STRICT mTLS\nGateway 改 ClusterIP 省 IP",
+            "accent": "violet",
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "fl", "to": "ca", "label": "能力演进" },
+      { "from": "ca", "to": "vn", "label": "云上托管" },
+      { "from": "os", "to": "csi", "label": "内核+插件" },
+      { "from": "csi", "to": "sc", "label": "动态供给" },
+      { "from": "gw", "to": "ngx", "label": "注解对比" },
+      { "from": "ngx", "to": "ist", "label": "东西向治理", "color": "#7c3aed" }
+    ],
+    "note": "高频连环追问集中在“为什么不能用默认 COS 跑 Rook”与“Istio IngressGateway 为何改成 ClusterIP”，均是真机实证答案。",
+    "footer": "覆盖 Q27-Q52 完整题目与追问 · 详见第 23 册第五至六部分"
+  },
+  {
+    "type": "arch_flow",
+    "output": "23e_cicd_gitops_operator_top20.png",
+    "title": "Jenkins、Tekton、Harbor、Argo CD 与 Operator 面试图谱",
+    "subtitle": "围绕“零特权构建 + 不可变供应链 + 零 cluster-admin 持续部署 + 声明式调谐”串联 Q53-Q78",
+    "tag": "域 5-6 图谱",
+    "row_gap": 48,
+    "rows": [
+      {
+        "label": "CI 与供应链\nQ66-Q72",
+        "accent": "blue",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "jk",
+            "title": "Jenkins LTS (V1->V2)",
+            "badge": "传统",
+            "body": "从直连 kubectl 演进为\n只推镜像与改 Git 仓\n隔离高危集群凭据",
+            "accent": "slate"
+          },
+          {
+            "id": "tk",
+            "title": "Tekton + Kaniko",
+            "badge": "云原生",
+            "body": "CRD 化 DAG / 无 DinD 特权\nKaniko 用户态构建镜像\n等 Webhook 就绪防竞态报错",
+            "accent": "blue",
+            "num": 1,
+            "highlight": true
+          },
+          {
+            "id": "hb",
+            "title": "Harbor + Trivy / AR",
+            "badge": "供应链",
+            "body": "不可变 Tag + sha256 Digest\nCVE 漏洞门禁与签名\nAR 0.5G 免费仓分层托管",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "label": "GitOps 与多集群\nQ73-Q78",
+        "accent": "cyan",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "ar",
+            "title": "Argo CD 拉模式",
+            "badge": "CD",
+            "body": "Git 为唯一真实源 SSOT\n漂移 OutOfSync 自动自愈\nCI 无集群写权限",
+            "accent": "cyan",
+            "highlight": true
+          },
+          {
+            "id": "kb",
+            "title": "Kuboard v3",
+            "badge": "日常运维",
+            "body": "SA Token / kubeconfig 接入\n排查 443 端口导入真坑\n轻量可视化巡检控制台",
+            "accent": "sky"
+          },
+          {
+            "id": "rc",
+            "title": "Rancher v2.9",
+            "badge": "多集群",
+            "body": "cert-manager 自动签发 TLS\n多云纳管与统一 RBAC 策略\n按需 Profile 启停控制内存",
+            "accent": "violet"
+          }
+        ]
+      },
+      {
+        "label": "中间件与扩展\nQ53-Q65",
+        "accent": "amber",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "mq",
+            "title": "RabbitMQ 3.13.7 HA",
+            "badge": "3 节点",
+            "body": "Headless 组网 / Quorum 队列\n避开 1s exec 冷启动探针风暴\n改 tcpSocket + timeoutSeconds:3",
+            "accent": "amber",
+            "num": 2
+          },
+          {
+            "id": "kf",
+            "title": "ZK + Kafka 7.7.1",
+            "badge": "3 Broker",
+            "body": "kubeforge-logs 3 分区 2 副本\n踩坑: unset KAFKA_PORT\n对比 KRaft 去 ZK 架构演进",
+            "accent": "rose",
+            "num": 3
+          },
+          {
+            "id": "op",
+            "title": "ServiceHealthCheck",
+            "badge": "Operator",
+            "body": "ops.kubeforge.io/v1alpha1\n15s 幂等 Reconcile 循环\n回写 Healthy/Degraded Status",
+            "accent": "emerald",
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "jk", "to": "tk", "label": "云原生演进" },
+      { "from": "tk", "to": "hb", "label": "推送扫描" },
+      { "from": "hb", "to": "ar", "label": "写回 Digest", "color": "#0891b2" },
+      { "from": "ar", "to": "kb", "label": "可视化巡检" },
+      { "from": "kb", "to": "rc", "label": "多集群治理" },
+      { "from": "mq", "to": "kf", "label": "吞吐对比" },
+      { "from": "kf", "to": "op", "label": "状态自治", "color": "#059669" }
+    ],
+    "note": "面试官最想听 CI 与 CD 职责解耦：CI（Tekton/Jenkins）不持有集群管理员凭据，只更新 Git 仓库中的镜像 Digest。",
+    "footer": "覆盖 Q53-Q78 完整题目与追问 · 详见第 23 册第七至八部分"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "23f_observability_chaos_incident_top20.png",
+    "title": "PLG vs ELFK、双 APM、故障 MTTR 与 AIOps 面试对照",
+    "subtitle": "用“成本与检索需求决定架构”的工程视角回答可观测性、故障应急与大模型落地（Q79-Q105）",
+    "tag": "域 7-8 速查",
+    "columns": [
+      {
+        "title": "日志双轨: PLG vs ELFK",
+        "sub": "Q79-Q85 指标与日志",
+        "accent": "cyan",
+        "items": [
+          {
+            "k": "Alloy + Loki (PLG)",
+            "v": "仅索引低基数标签，存储省数倍；严格防高基数 trace_id 进 label；Loki 只读根盘需挂载 5Gi PVC。"
+          },
+          {
+            "k": "ELFK 缓冲管道",
+            "v": "Filebeat->Kafka->Logstash->ES->Kibana；倒排索引支持全文复杂检索，Kafka 削峰防 ES 被日志打爆。"
+          },
+          {
+            "k": "Prometheus + Grafana",
+            "v": "RED 黄金指标与 SLO 告警；实证 Grafana 256Mi OOMKilled 重启 4 次，调优至 512Mi 并持久化。"
+          }
+        ]
+      },
+      {
+        "title": "双 APM: SkyWalking vs Pinpoint",
+        "sub": "Q86-Q91 链路追踪",
+        "accent": "violet",
+        "items": [
+          {
+            "k": "上下文协议",
+            "v": "kubeforge-go 透传 W3C traceparent 与 sw8；用 trace_id 串起 Prometheus 尖峰、Loki 日志与 Span 瀑布。"
+          },
+          {
+            "k": "SkyWalking vs Pinpoint",
+            "v": "SkyWalking OAP 云原生轻量、多语言生态好；Pinpoint 字节码插桩极细但重依赖 HBase。"
+          },
+          {
+            "k": "HBase ZK 真实坑",
+            "v": "Pinpoint 2.5.4 启动时 HBase 内嵌 ZK 未就绪，引发 ConnectionLoss/OperationTimeout 致 Web 重启 3 次。"
+          }
+        ]
+      },
+      {
+        "title": "故障应急与 MTTR 闭环",
+        "sub": "Q92-Q98 混沌演练",
+        "accent": "amber",
+        "items": [
+          {
+            "k": "5 分钟排障顺序",
+            "v": "先看现象与告警 -> Pod 状态与 Events -> 查 logs --previous -> 查 EndpointSlice -> 核对变更与回滚。"
+          },
+          {
+            "k": "MTTR 压降抓手",
+            "v": "止血优先（回滚/摘流/扩缩）再查根因；Postmortem 坚持无指责文化，落实告警与 CI 门禁。"
+          },
+          {
+            "k": "8 大演练覆盖",
+            "v": "ImagePull/403、OOMKilled 137、空 EndpointSlice、探针雪崩、HPA 滞后、ConfigMap 漂移、节点压力驱逐等。"
+          }
+        ]
+      },
+      {
+        "title": "LLM AIOps 与 FinOps",
+        "sub": "Q99-Q105 智能与成本",
+        "accent": "rose",
+        "items": [
+          {
+            "k": "Ollama 本地诊断",
+            "v": "qwen2.5:0.5b (397MB, 5Gi PVC) + /api/ai/diagnose，Prometheus 记录 ollama_ok，离线可降级。"
+          },
+          {
+            "k": "GPU vLLM 生产蓝图",
+            "v": "高并发推理靠 PagedAttention 提升显存利用率与 Continuous Batching；KEDA 基于队列深度扩缩。"
+          },
+          {
+            "k": "科学三档与归零",
+            "v": "全栈 22-26 GiB：4C/16G 分节、8C/32G 联调；pause_lab.sh 缩 0 保留 etcd，down_gke.sh 彻底清零。"
+          }
+        ]
+      }
+    ],
+    "note": "切忌把日志当万能药或盲目上 LLM：先靠确定性监控与 Runbook 快速止血，再用 AI 聚合上下文做辅助归因。",
+    "footer": "覆盖 Q79-Q105 完整题目与追问 · 详见第 23 册第九至十部分"
+  }
+]

@@ -1,0 +1,699 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "04g_create_vm_k8s_mgr_webui.png",
+    "title": "Compute Engine 创建管理机 k8s-mgr (e2-medium / 30GB) 表单导览",
+    "subtitle": "对照 gcloud compute instances create 参数，在网页控制台逐项确认机型、30GB 标准盘、子网、SA 与 SSH 公钥",
+    "tag": "创建管理机",
+    "url": "https://console.cloud.google.com/compute/instancesAdd?project=k8s-learn-shy",
+    "app_name": "GCP Compute Engine",
+    "header_badge": "项目: k8s-learn-shy",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "VM 实例概览",
+      "*创建实例",
+      "实例模板",
+      "存储磁盘 (PD)",
+      "VPC 防火墙",
+      "服务账号 (IAM)"
+    ],
+    "breadcrumbs": "Compute Engine  /  虚拟机实例  /  创建实例 (k8s-mgr)",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "1. 基础身份、机型与 30GB 启动盘（对齐 2.2 节 CLI 命令）",
+        "fields": [
+          { "k": "名称 / 区域", "v": "k8s-mgr   |   us-central1-a (与 GKE 同可用区)" },
+          { "k": "机器配置", "v": "E2 系列 · e2-medium (2 vCPU / 4 GB 内存)" },
+          { "k": "启动磁盘", "v": "Ubuntu 24.04 LTS amd64 · 30 GB · pd-standard" },
+          { "k": "网络接口", "v": "subnet=k8s-learn-subnet | 层级: STANDARD" },
+          { "k": "网络标记", "v": "k8s-mgr (匹配 TCP:22 防火墙放行规则)" },
+          { "k": "服务账号", "v": "k8s-mgr-sa@k8s-learn-shy.iam.gserviceaccount.com" },
+          { "k": "访问范围", "v": "cloud-platform (交由 IAM Role 精确控权)" },
+          { "k": "SSH 公钥", "v": "<VM_USER>:ssh-ed25519 AAAA... (仅传 .pub!)" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "右侧费用预估与创建前最终核对清单",
+        "lines": [
+          "开机预估: e2-medium (~$0.033/h) + 临时公网 IP",
+          "停机成本: 计算与 IP 归 $0.00/h | 仅留 30GB pd-standard (~$1.20/月)",
+          "安全红线: 绝不上传无后缀私钥文件 id_k8s_learn，仅贴 .pub 公钥"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:1",
+        "title": "选 e2-medium (2C/4G)",
+        "text": "切忌选 1G 内存的 e2-micro，否则同时跑 Jenkins、Kuboard 与 Docker 构建会直接卡死 OOM。",
+        "action": "确认 us-central1-a + e2-medium"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:2",
+        "title": "30GB 标准盘 + amd64",
+        "text": "默认 10GB 磁盘很快报空间不足；必须选 pd-standard 省钱且架构为 amd64（对齐 GKE 节点）。",
+        "action": "改为 30GB 标准持久盘"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:4",
+        "title": "贴 k8s-mgr 标签 + SA",
+        "text": "漏贴 k8s-mgr 标签会被防火墙拦住 TCP:22；绑定最小权限 k8s-mgr-sa 并设 Scope 为 cloud-platform。",
+        "action": "核对网络标记与服务账号"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:7",
+        "title": "仅填 .pub 公钥文件",
+        "text": "把 id_k8s_learn.pub 写入 metadata；若误传私钥，私钥会明文留在云端元数据中形成严重事故。",
+        "action": "粘贴 .pub 后点击创建"
+      }
+    ],
+    "note": "同区域 us-central1-a 推拉 Artifact Registry 镜像走 Google 内网千兆专线，免跨区流量费且秒级完成。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/04 第 2.2-2.3 节 gcloud create 参数）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "04h_vm_list_start_stop_webui.png",
+    "title": "VM 实例列表页启停按钮、临时外部 IP 与 SSH 入口导览",
+    "subtitle": "一眼区分独立管理机 k8s-mgr 与 GKE 自动托管节点，养成练完 Stop 省钱与重查临时 IP 的习惯",
+    "tag": "实例启停导览",
+    "url": "https://console.cloud.google.com/compute/instances?project=k8s-learn-shy",
+    "app_name": "GCP Compute Engine",
+    "header_badge": "us-central1-a",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "*虚拟机实例",
+      "实例组",
+      "磁盘与快照",
+      "VPC 网络",
+      "防火墙规则",
+      "预算与告警"
+    ],
+    "breadcrumbs": "Compute Engine  /  虚拟机实例  /  项目 k8s-learn-shy",
+    "kpis": [
+      { "label": "独立管理机", "value": "k8s-mgr", "sub": "e2-medium · 可随时 Stop", "accent": "blue" },
+      { "label": "GKE 自动节点", "value": "2 台 Spot", "sub": "严禁在此页手点停止", "accent": "amber" },
+      { "label": "停机后计算/IP 费", "value": "$0.00 / h", "sub": "仅保留 30GB 工具盘", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "虚拟机实例列表（勾选 k8s-mgr 后使用顶部启停操作）",
+        "btn": "启动 / 停止 / 重置",
+        "headers": ["状态 / 名称", "区域 / 机型", "内部 IP", "临时外部 IP", "连接入口"],
+        "highlight_row": 0,
+        "rows": [
+          ["RUNNING k8s-mgr", "e2-medium (30GB)", "10.10.0.2", "<Ephemeral_IP>", "SSH | 下拉"],
+          ["RUNNING gke-node-a", "Spot Node (托管)", "10.10.0.4", "<Auto_GKE>", "托管勿动"],
+          ["RUNNING gke-node-b", "Spot Node (托管)", "10.10.0.5", "<Auto_GKE>", "托管勿动"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "等价 CLI 启停与动态重查外部 IP（Stop -> Start 后必跑 describe）",
+        "lines": [
+          "gcloud compute instances stop k8s-mgr --zone=us-central1-a --project=k8s-learn-shy",
+          "gcloud compute instances describe k8s-mgr --zone=us-central1-a --format=\"get(networkInterfaces[0].accessConfigs[0].natIP)\""
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "panel:0:btn",
+        "title": "顶部启停按钮（止损闸门）",
+        "text": "只勾选 k8s-mgr 后点停止；Stop 后计算与临时 IP 费立即归 $0/h，已装工具与 Docker 卷全部保留。",
+        "action": "仅勾选 k8s-mgr 再点停止"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "临时外部 IP 与 SSH 入口",
+        "text": "每次 Stop 再 Start 后临时外部 IPv4 都会变化；行末 SSH 仅作应急排查，日常仍用本地终端。",
+        "action": "开机后重查最新临时 IP"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "GKE 节点严禁手删手停",
+        "text": "gke-k8s-learn-gke-* 是集群控制器自动托管的节点，手停会被立刻重建；请回 GKE 页面扩缩或销毁。",
+        "action": "忽略 gke-* 行避免误操作"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "CLI 一键止损与重取 IP",
+        "text": "用 gcloud describe 动态拿新 $MGR_IP 填入 PowerShell 隧道命令，彻底避免连向旧 IP 超时。",
+        "action": "复制并核对下课停机命令"
+      }
+    ],
+    "note": "练完今日课程若不启 GKE，直接停止 k8s-mgr；重启后先更新本地 $MGR_IP 再开 PowerShell SSH -L 隧道。",
+    "footer": "示意图 · 界面分区导览（对应真实截图 docs/images/05_gce_instances_annotated.png）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "04i_ar_repo_create_webui.png",
+    "title": "Artifact Registry 创建 Docker 仓库（us-central1 / 0.5Gi 免费层）导览",
+    "subtitle": "替代已退役的 gcr.io，锁定与 GKE 同区域 us-central1 实现内网秒级拉取与零跨区流量费",
+    "tag": "创建 AR 仓库",
+    "url": "https://console.cloud.google.com/artifacts/create-repo?project=k8s-learn-shy",
+    "app_name": "Artifact Registry",
+    "header_badge": "免费额度 0.5 GiB/月",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "代码库列表",
+      "*创建代码库",
+      "清理策略",
+      "漏洞扫描设置",
+      "权限 (IAM)"
+    ],
+    "breadcrumbs": "Artifact Registry  /  代码库  /  创建代码库 (kube-forge)",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "新建 OCI 容器镜像仓库表单（对齐 4.3 节 gcloud artifacts create）",
+        "fields": [
+          { "k": "仓库名称", "v": "kube-forge" },
+          { "k": "仓库格式", "v": "Docker (OCI 标准容器镜像)" },
+          { "k": "仓库模式", "v": "标准 (Standard · 存放自建镜像)" },
+          { "k": "位置类型", "v": "区域 (Region) -> us-central1 (勿选多区域!)" },
+          { "k": "加密方式", "v": "Google 管理的加密密钥 (免费默认)" },
+          { "k": "清理策略", "v": "稍后配置「保留最新 5 版」守住 0.5 GiB" },
+          { "k": "完整地址", "v": "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge", "btn": "复制路径" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:0",
+        "title": "命名与 Docker 格式",
+        "text": "仓库名固定为 kube-forge，格式选 Docker，用于统一存放 kubeforge-nginx 与 kubeforge-go 镜像。",
+        "action": "输入 kube-forge + 选 Docker"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:3",
+        "title": "必须选区域 us-central1",
+        "text": "与 GKE 同区域可走内网免跨区流量费；选多区域 (us) 容易产生额外跨区存储与拉取成本。",
+        "action": "锁定 Region: us-central1"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:5",
+        "title": "盯紧 0.5 GiB 免费线",
+        "text": "AR 每月仅前 0.5 GiB 存储免费。多阶段构建小镜像加上清理策略，可长期稳居免费层内。",
+        "action": "建完补充清理策略"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:6",
+        "title": "一键复制标准路径",
+        "text": "建完用 gcloud auth configure-docker 注册 credHelpers，实现零明文密码免密 push。",
+        "action": "复制并写入 REG 变量"
+      }
+    ],
+    "note": "绝对不要再照抄旧教程里的 gcr.io/ 地址；请同时为普通用户与 sudo (root) 配置 credHelpers。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/04 第 4.2-4.3 节）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "04j_ar_images_digest_webui.png",
+    "title": "AR 仓库镜像列表页识别 Tag 与不可变 sha256: Digest 导览",
+    "subtitle": "区分可随意覆盖的「便利贴 Tag」与加密哈希指纹「sha256: Digest」，掌握零重建秒级回滚",
+    "tag": "不可变摘要",
+    "url": "https://console.cloud.google.com/artifacts/docker/k8s-learn-shy/us-central1/kube-forge/kubeforge-go",
+    "app_name": "Artifact Registry",
+    "header_badge": "kube-forge / kubeforge-go",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "kube-forge",
+      "*kubeforge-go",
+      "kubeforge-nginx",
+      "清理策略",
+      "仓库权限"
+    ],
+    "breadcrumbs": "Artifact Registry  /  kube-forge  /  kubeforge-go  /  版本列表",
+    "kpis": [
+      { "label": "最新活跃镜像", "value": "v2.2.0", "sub": "含 traceparent & AI 诊断", "accent": "blue" },
+      { "label": "实测镜像体积", "value": "6.7 MB", "sub": "多阶段 Alpine 极简构建", "accent": "emerald" },
+      { "label": "AR 付费扫描 API", "value": "已停用", "sub": "省 $0.26/镜像 · 用 Trivy", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "kubeforge-go 镜像版本表（点击任意摘要行复制完整 image@sha256:...）",
+        "btn": "复制拉取路径",
+        "headers": ["不可变摘要 (Digest)", "标记 (Tags)", "虚拟大小", "漏洞扫描状态"],
+        "highlight_row": 1,
+        "rows": [
+          ["sha256:fa40cc7d...", "v2.2.0", "6.7 MB", "API 已停用"],
+          ["sha256:58b89c11aace...", "v2.1.0", "6.7 MB", "API 已停用"],
+          ["sha256:25f2ed58eb5a...", "v2.0.0", "6.7 MB", "API 已停用"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "panel:0:btn",
+        "title": "一键复制完整路径",
+        "text": "避免手敲 us-central1-docker.pkg.dev/... 漏字母导致 Pod 拉取报 ImagePullBackOff。",
+        "action": "复制到 Helm values.yaml"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:1",
+        "title": "识别不可变 sha256 指纹",
+        "text": "改一个字节 sha256 都会彻底变样；生产与 GitOps 建议钉死 image@sha256:... 防被同名覆盖。",
+        "action": "与 Pod imageID 逐字比对"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:2",
+        "title": "历史版本支持秒回滚",
+        "text": "保留 v2.0.0（sha256:25f2ed58...）无需重新编译，新版本故障时直接切回旧 Digest 即刻止血。",
+        "action": "勿误删在线与回滚基准版"
+      },
+      {
+        "num": 4,
+        "zone": "kpi:2",
+        "title": "核对「API 已停用」",
+        "text": "看见收费漏洞监控横幅切勿手滑点「开启」，本地免费 Trivy 已完全覆盖 CI 扫描门禁。",
+        "action": "保持付费扫描 API 停用"
+      }
+    ],
+    "note": "全链路溯源口诀：Git Commit SHA -> OCI Labels + 语义化 Tag -> AR sha256 Digest -> Pod status.containerStatuses[].imageID。",
+    "footer": "示意图 · 界面分区导览（真实摘要见 docs/images/04b 与 04e 实录）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "04k_ar_vuln_scan_webui.png",
+    "title": "镜像漏洞扫描详情页 (HIGH/CRITICAL CVE 分级与阻断策略) 导览",
+    "subtitle": "看懂 CVE 严重级别与修复版本字段；GCP 保持 $0.26 扫描停用，用免费 Trivy 执行等价阻断门禁",
+    "tag": "漏洞扫描门禁",
+    "url": "https://console.cloud.google.com/artifacts/docker/k8s-learn-shy/us-central1/kube-forge/vulnerabilities",
+    "app_name": "AR 漏洞报告 · 分区示意",
+    "header_badge": "付费 API 已停用 ($0.26/个)",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "镜像摘要详情",
+      "*漏洞分级视图",
+      "Trivy 本地等价",
+      "CI 阻断策略"
+    ],
+    "breadcrumbs": "安全安检  /  kubeforge-go:v2.1.0  /  CVE 分级与 CI 门禁示意",
+    "kpis": [
+      { "label": "CRITICAL 致命", "value": "0 阻断线", "sub": "CI --exit-code 1 拦截", "accent": "rose" },
+      { "label": "HIGH 高危", "value": "优先修复", "sub": "核对 Fixed Version 列", "accent": "amber" },
+      { "label": "MEDIUM / LOW", "value": "跟踪排期", "sub": "按迭代升级基础镜像", "accent": "slate" },
+      { "label": "替代方案成本", "value": "Trivy $0", "sub": "替代 GCP $0.26/镜像", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "CVE 漏洞详情表结构示意（学习期 --exit-code 0 | 生产硬门禁 --exit-code 1）",
+        "btn": "切为硬阻断策略",
+        "headers": ["CVE 编号", "级别", "受影响包", "当前 / 修复版本", "门禁动作"],
+        "highlight_row": 0,
+        "rows": [
+          ["CVE-2024-xxxx", "CRITICAL", "stdlib / openssl", "有修复版本 (示例)", "CI 阻断 Error"],
+          ["CVE-2024-yyyy", "HIGH", "alpine libpkg", "建议升小版本 (示例)", "CI 阻断 Error"],
+          ["CVE-2024-zzzz", "MEDIUM", "示例非关键依赖", "排期关注 (示例)", "放行 Pass"],
+          ["CVE-2024-wwww", "LOW", "示例信息提示", "可选修复 (示例)", "放行 Pass"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "免费等价命令（在 k8s-mgr 推送 AR 之前完成本地 X 光安检）",
+        "lines": [
+          "sudo trivy image --exit-code 0 --severity HIGH,CRITICAL <IMAGE>  # 学习期: 仅告警不中断",
+          "sudo trivy image --exit-code 1 --severity HIGH,CRITICAL <IMAGE>  # 生产 CI: 检出即阻断推库!"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "header",
+        "title": "切勿开启 AR 付费扫描",
+        "text": "GCP 自动扫描每个推送或拉取的镜像收费 $0.26；联调每天推 10 次就是 $2.60，务必保持停用。",
+        "action": "保持 AR 扫描 API 停用"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:0",
+        "title": "看懂 4 级 CVE 严重度",
+        "text": "优先聚焦 CRITICAL 与 HIGH 两档；若存在「修复版本」直接升依赖或基础镜像，收益最高。",
+        "action": "先排查 CRITICAL 与 HIGH"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:0",
+        "title": "表内为结构示例非实时库",
+        "text": "本图演示 CVE 报告四要素（编号/级别/包名/修复版），真实报告请直接查看 k8s-mgr 的 Trivy 输出。",
+        "action": "对照真实 Trivy 报告核查"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "门禁前移到 Push 之前",
+        "text": "把 --exit-code 0 改为 1 就能让带病镜像无法入库，从源头阻断高危漏洞污染 Artifact Registry。",
+        "action": "CI 流水线启用 exit-code 1"
+      }
+    ],
+    "note": "Trivy 免费开源且支持离线库更新；门禁前移到 docker push 之前比入库后再花钱扫描更安全也更省钱。",
+    "footer": "示意图 · CVE 分级与门禁结构导览（表内编号为教学占位符，非实时扫描结果）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "04l_mgr_vm_toolstack_topology.png",
+    "title": "集群外管理机 k8s-mgr 内部容器、CLI 工具盘与挂载卷拓扑",
+    "subtitle": "e2-medium (2 vCPU / 4 GiB · Ubuntu 24.04 · 30GB pd-standard) —— 独立于 GKE，集群挂了也能救火",
+    "tag": "管理机内部拓扑",
+    "ingress_bar": "唯一公网入口：TCP:22 (SSH 密钥 + 标签 k8s-mgr)  |  所有 Web 控制台仅绑 127.0.0.1，经本机 7 条 SSH -L 隧道访问",
+    "columns": [
+      {
+        "title": "Docker 常驻容器栈",
+        "role": "docker.io Engine (29.1.x)",
+        "spec": "严禁绑定 0.0.0.0! 仅监听 127.0.0.1",
+        "accent": "blue",
+        "badge": "容器层",
+        "groups": [
+          {
+            "label": "CI 与可视化面板",
+            "accent": "blue",
+            "pods": [
+              { "name": "kuboard (v3)", "meta": "127.0.0.1:10088 -> 80/tcp (避 10080)", "accent": "sky" },
+              { "name": "kuboard agent port", "meta": "<INTERNAL_IP>:10081 (仅 VPC 内网)", "accent": "sky" },
+              { "name": "jenkins (lts-jdk17)", "meta": "127.0.0.1:8080 -> 8080/tcp", "accent": "blue" },
+              { "name": "jenkins agent / DooD", "meta": "127.0.0.1:50000 + docker.sock 警示", "accent": "rose" }
+            ]
+          }
+        ],
+        "disks": [
+          "卷 kuboard_data -> /data",
+          "卷 jenkins_home -> /var/jenkins_home"
+        ]
+      },
+      {
+        "title": "云原生 CLI 工具盘",
+        "role": "/usr/local/bin 与 Google apt 源",
+        "spec": "全部原生 x86_64 · 与 GKE 架构一致",
+        "accent": "emerald",
+        "badge": "工具层",
+        "groups": [
+          {
+            "label": "部署、认证与安全安检",
+            "accent": "emerald",
+            "pods": [
+              { "name": "kubectl + gke-gcloud-auth-plugin", "meta": "官方二进制 + Google apt 源换短期令牌", "accent": "emerald" },
+              { "name": "helm (v3)", "meta": "Charts 打包升级与 values.yaml 管理", "accent": "emerald" },
+              { "name": "trivy (免费 CVE 扫描)", "meta": "替代 $0.26/镜像 AR 付费扫描", "accent": "amber" },
+              { "name": "argocd CLI + gcloud + jq + git", "meta": "GitOps 同步与 JSON 快速提取", "accent": "cyan" }
+            ]
+          }
+        ],
+        "disks": [
+          "系统盘 30GB pd-standard (~$1.20/月)",
+          "临时构建缓存 (定期 docker prune)"
+        ]
+      },
+      {
+        "title": "凭据与工作目录",
+        "role": "磁盘零明文云密钥 · Stop 后保留",
+        "spec": "k8s-mgr-sa (IAM 最小权限交集)",
+        "accent": "violet",
+        "badge": "配置层",
+        "groups": [
+          {
+            "label": "免密认证与隧道转发进程",
+            "accent": "violet",
+            "pods": [
+              { "name": "~/.docker/config.json", "meta": "credHelpers -> gcloud (零 auths 密码)", "accent": "violet" },
+              { "name": "~/.kube/config", "meta": "exec 插件按需向 GCP 申请 OAuth Token", "accent": "violet" },
+              { "name": "~/k8s-learn-gcp/", "meta": "教程源码/脚本 (LF 换行, 防 CRLF)", "accent": "slate" },
+              { "name": "kubectl port-forward 监听", "meta": "13000/18080/18443/19090/19093", "accent": "sky" }
+            ]
+          }
+        ],
+        "disks": [
+          "~/.ssh/authorized_keys (仅存公钥)",
+          "root /root/.docker/config.json (sudo 用)"
+        ]
+      }
+    ],
+    "bottom_compare": "内网流量路径: k8s-mgr (10.10.0.2) --[Google 内网千兆]--> Artifact Registry (us-central1) --[内网拉取]--> GKE 节点 (10.10.0.4/5)",
+    "note": "注意 Jenkins 挂 /var/run/docker.sock (DooD) 仅限单人学习环境；企业多租户请改用第 18 册 Kaniko / BuildKit rootless。",
+    "footer": "对齐 tutorials/04 第 3 节与 scripts/bootstrap_mgr.sh + scripts/start_kuboard.sh"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "04m_multistage_size_compare.png",
+    "title": "单阶段 Go 镜像 (~850 MB) vs 多阶段 distroless / alpine 体积与攻击面对比",
+    "subtitle": "把编译器和源代码留在 builder 车间，只把纯静态成品二进制放进极简运行层，体积骤降 98% 以上",
+    "tag": "镜像瘦身对比",
+    "columns": [
+      {
+        "title": "单阶段构建 (反面教材)",
+        "sub": "FROM golang:1.23 直接打包运行",
+        "accent": "rose",
+        "badge": "约 850 MB",
+        "items": [
+          { "k": "镜像里装了什么", "v": "Go 编译器 + 完整源码 + pkg 缓存\n+ gcc / bash / curl / apt 工具链" },
+          { "k": "攻击面与漏洞", "v": "高! 含上百个 OS 包与调试工具\n黑客一旦注入可原地编译提权" },
+          { "k": "拉取速度与冷启动", "v": "Spot 节点重建拉 850 MB 耗时久\n大幅拖慢 HPA 扩容与故障自愈" },
+          { "k": "AR 0.5 GiB 免费层", "v": "仅推 1 个版本就占满超免费额度\n后续每个测试版都开始产生存储费" }
+        ]
+      },
+      {
+        "title": "多阶段通用基线",
+        "sub": "builder -> distroless / alpine + 证书",
+        "accent": "sky",
+        "badge": "约 18 MB",
+        "items": [
+          { "k": "镜像里装了什么", "v": "仅静态 Go 二进制 + CA 根证书\n+ 时区数据 (distroless 连 sh 都无)" },
+          { "k": "攻击面与漏洞", "v": "极小! 无编译器/curl/包管理器\nTrivy 高危 CVE 数量断崖式下降" },
+          { "k": "拉取速度与冷启动", "v": "体积缩小约 98%，秒级下载启动\n极适合微服务高频滚动发布" },
+          { "k": "AR 0.5 GiB 免费层", "v": "可轻松存 20+ 个历史回滚版本\n稳居每月 0.5 GiB 永久免费线" }
+        ]
+      },
+      {
+        "title": "KubeForge 实测成品",
+        "sub": "app-go/Dockerfile (alpine:3.20)",
+        "accent": "emerald",
+        "badge": "实测 6.7 MB",
+        "recommended": true,
+        "items": [
+          { "k": "关键瘦身编译参数", "v": "CGO_ENABLED=0 GOOS=linux go build\n-trimpath -ldflags=\"-s -w\"" },
+          { "k": "安全默认基线", "v": "USER 10001 (纯数字 UID 过非 root)\nENABLE_DEBUG_FAULT=false 默认关" },
+          { "k": "排障平衡考量", "v": "比 scratch 多一个极简 busybox sh\n既保持 6.7 MB 又方便应急调试" },
+          { "k": "AR 实测占用", "v": "v2.0.0 / v2.1.0 均仅 6.7 MB\n较 850 MB 缩小超 99%!" }
+        ]
+      }
+    ],
+    "note": "写 COPY go.mod ./ 在 COPY . . 之前可命中 Docker 层缓存；必须写 USER 10001 纯数字，否则 K8s runAsNonRoot 直接报错。",
+    "footer": "对齐 app-go/Dockerfile 与 Artifact Registry 控制台实测数据 (6.7 MB)"
+  },
+  {
+    "type": "step_guide",
+    "output": "04n_build_scan_push_step_guide.png",
+    "title": "镜像工程四步闭环 SOP：build -> trivy scan -> push -> digest pin",
+    "subtitle": "在 k8s-mgr 上按固定顺序完成构建、免费安检、免密入库与不可变指纹锁定，杜绝带病镜像和 Tag 漂移",
+    "tag": "四步闭环 SOP",
+    "layout": "2x2",
+    "card_height": 244,
+    "steps": [
+      {
+        "num": 1,
+        "title": "构建 + 注入 OCI 铭牌 + 冒烟",
+        "badge": "Build",
+        "accent": "blue",
+        "where": "k8s-mgr 终端 A (~/k8s-learn-gcp)",
+        "desc": "多阶段构建并写入 APP_VERSION 与 GIT_SHA，推库前先在本地起容器验证 /healthz。",
+        "cmd": "sudo docker build --build-arg APP_VERSION=v2.1.0 --build-arg GIT_SHA=tier3redis -t $REG/kubeforge-go:v2.1.0 app-go/",
+        "verify": "curl /healthz 通过且无 latest 标签"
+      },
+      {
+        "num": 2,
+        "title": "Trivy 免费漏洞安检门禁",
+        "badge": "Scan ($0)",
+        "accent": "amber",
+        "where": "k8s-mgr 本地执行（入库前拦截）",
+        "desc": "替代 $0.26/镜像的 AR 付费扫描；学习期用 exit-code 0，生产 CI 改 1 遇高危即中断。",
+        "cmd": "sudo trivy image --exit-code 0 --severity HIGH,CRITICAL $REG/kubeforge-go:v2.1.0",
+        "verify": "确认 HIGH/CRITICAL 报告并留档"
+      },
+      {
+        "num": 3,
+        "title": "credHelpers 免密内网推送 AR",
+        "badge": "Push",
+        "accent": "violet",
+        "where": "Google 内网 -> us-central1 AR",
+        "desc": "依赖 ~/.docker/config.json 里的 credHelpers 换短期 Token，注意 root 也要配一次。",
+        "cmd": "sudo docker push $REG/kubeforge-go:v2.1.0",
+        "verify": "秒级返回 digest: sha256:... 无 403"
+      },
+      {
+        "num": 4,
+        "title": "锁定不可变 sha256 并反查 Pod",
+        "badge": "Digest Pin",
+        "accent": "emerald",
+        "where": "AR 列表 & GKE Pod 运行时",
+        "desc": "用完整 sha256 固化清单，上线后从 Pod imageID 逐字比对，再查 OCI Labels 定位 Commit。",
+        "cmd": "gcloud artifacts docker images list $REG --include-tags --format=\"table(package,version,tags)\"",
+        "verify": "Pod imageID 与 AR sha256 逐字一致"
+      }
+    ],
+    "note": "REG 统一设为 us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge；每次修改本地脚本传上 VM 后记得先去 CRLF。",
+    "footer": "KubeForge 第 04 册 · 镜像工程标准交付闭环（对应 tutorials/04 第 5.4-5.6 节）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "04o_ssh_in_browser_terminal_webui.png",
+    "title": "GCP Console 一键 SSH-in-Browser 与本地 Git Bash 双终端协同导览",
+    "subtitle": "应急排查走浏览器 SSH，日常 7 端口 -L 隧道、scp 传文件与启停脚本必须走本地 Git Bash / PowerShell",
+    "tag": "双终端协同",
+    "url": "https://ssh.cloud.google.com/v2/ssh/projects/k8s-learn-shy/zones/us-central1-a/instances/k8s-mgr",
+    "app_name": "SSH-in-Browser (应急黑框)",
+    "header_badge": "仅限应急排查 · 不支持 -L 隧道",
+    "accent": "cyan",
+    "theme": "dark",
+    "breadcrumbs": "双终端分工对比  /  左: 网页应急终端  |  右: 本地 Git Bash & PowerShell",
+    "panels": [
+      {
+        "kind": "code",
+        "title": "窗口 1：GCP 控制台网页 SSH-in-Browser（无需本机密钥，适合急救）",
+        "lines": [
+          "<VM_USER>@k8s-mgr:~$ ls -la ~/.ssh/authorized_keys     # 排查本地 SSH 公钥拒连",
+          "<VM_USER>@k8s-mgr:~$ sudo docker ps --format '{{.Names}} {{.Ports}}'",
+          "<VM_USER>@k8s-mgr:~$ df -h /                          # 检查 30GB 磁盘是否满"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "窗口 2：本地 Git Bash / PowerShell（主力工作台：传文件 + 7 端口隧道 + 停机）",
+        "lines": [
+          "$ scp -i ~/.ssh/id_k8s_learn -r ./k8s-learn-gcp <VM_USER>@<MGR_PUBLIC_IP>:~/",
+          "$ ssh -i ~/.ssh/id_k8s_learn -N -L 10088:127.0.0.1:10088 -L 8080:127.0.0.1:8080 \\",
+          "      -L 13000:127.0.0.1:13000 -L 18443:127.0.0.1:18443 <VM_USER>@<MGR_PUBLIC_IP>",
+          "$ gcloud compute instances stop k8s-mgr --zone=us-central1-a --project=k8s-learn-shy"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "header",
+        "title": "网页 SSH 的能力边界",
+        "text": "它由 GCP 自动注入临时密钥，非常适合本地报 Permission denied 时进去急救，但无法挂 -L 端口隧道。",
+        "action": "仅应急时点击列表行 SSH"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "应急排查三板斧",
+        "text": "进网页终端优先检查 authorized_keys 用户名是否匹配、Docker 容器是否绑回环、30GB 磁盘空间余量。",
+        "action": "确认用户名与公钥行一致"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "隧道与启停必留本地",
+        "text": "7 条 -L 加密隧道（含 Kuboard :10088 避开 10080）、scp、pause_lab.sh 全在本地窗口执行，别在 VM 内自停。",
+        "action": "单独开本地窗口常驻 -N 隧道"
+      }
+    ],
+    "note": "记住口诀：看到 <VM_USER>@k8s-mgr:~$ 敲 docker/kubectl/helm/trivy；看到 PS 或本地 Bash 敲 ssh -L、scp 与 stop/pause。",
+    "footer": "示意图 · 双终端协同导览（所有用户名与公网 IP 均使用占位符，零真实 PII）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "04p_ar_cleanup_policy_webui.png",
+    "title": "AR 清理策略配置界面（保留最新 5 版控制存储 < 0.5Gi 永久免费）导览",
+    "subtitle": "自动化清理废弃测试构建层，保留在线版本与历史回滚基准，先开「试运行」核对命中名单再正式启用",
+    "tag": "AR 清理策略",
+    "url": "https://console.cloud.google.com/artifacts/docker/k8s-learn-shy/us-central1/kube-forge/settings",
+    "app_name": "Artifact Registry",
+    "header_badge": "月免费额度 0.5 GiB",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "kube-forge 镜像",
+      "*清理策略",
+      "仓库详情",
+      "权限 (IAM)",
+      "存储用量"
+    ],
+    "breadcrumbs": "Artifact Registry  /  kube-forge  /  设置  /  清理策略",
+    "kpis": [
+      { "label": "当前估算占用", "value": "~40 MB", "sub": "含多版 nginx + go 镜像", "accent": "emerald" },
+      { "label": "每月免费上限", "value": "512 MB", "sub": "即 0.5 GiB (超出计费)", "accent": "sky" },
+      { "label": "策略执行模式", "value": "Dry run", "sub": "试运行确认无误再删", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "清理策略规则列表（Keep 规则优先级高于 Delete，防止误删活跃与回滚版）",
+        "btn": "添加清理策略",
+        "headers": ["策略名称", "操作", "匹配条件", "保留/阈值", "状态"],
+        "highlight_row": 0,
+        "rows": [
+          ["keep-latest-5", "保留 (Keep)", "所有镜像包", "最新 5 个版本", "ACTIVE"],
+          ["delete-untagged", "删除 (Delete)", "无 Tag 悬空层", "超过 7 天", "Dry run"],
+          ["delete-old-test", "删除 (Delete)", "前缀 test-* / dev-*", "超过 30 天", "Dry run"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "等价命令行核对容量与手动删单个旧 Tag（对齐 5.7 节）",
+        "lines": [
+          "gcloud artifacts repositories describe kube-forge --location=us-central1 --format=\"yaml(sizeBytes)\"",
+          "gcloud artifacts docker images delete \"<REG>/kubeforge-nginx:old-tag\" --delete-tags --quiet"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "row:0:0",
+        "title": "先设「保留最新 5 版」",
+        "text": "Keep 规则永远优先于 Delete！至少保留最新 5 版可兜住在线 v2.2.0、v2.1.0 以及回滚基准 v2.0.0。",
+        "action": "创建 keep-latest-5 规则"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:1",
+        "title": "清理悬空层与旧测试版",
+        "text": "CI 频繁重打镜像会产生大量无 Tag 悬空摘要；按 7 天/30 天自动删除，彻底免去手工扫地。",
+        "action": "添加 untagged 自动删除"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "先开 Dry run 试运行",
+        "text": "初次上线清理策略务必勾选「模拟试运行」，看审计日志确认不会误删运行中版本后再切为正式。",
+        "action": "Dry run 核对 1 次再启用"
+      },
+      {
+        "num": 4,
+        "zone": "kpi:1",
+        "title": "死守 0.5 GiB 免费红线",
+        "text": "配合多阶段瘦身（kubeforge-go 仅 6.7 MB），保留 5 版远低于 512 MB，长期存储成本保持 $0。",
+        "action": "定期用 describe 查 sizeBytes"
+      }
+    ],
+    "note": "切记：绝对不要手工或用策略删掉线上 Pod 正在引用的版本以及紧急回滚基准版本（如 v2.0.0）。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/04 第 5.7 节 0.5 GiB 免费额度治理）"
+  }
+]

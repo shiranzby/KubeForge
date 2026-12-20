@@ -1,0 +1,882 @@
+[
+  {
+    "input": "docs/images/raw/08a_jenkins_pipeline_stage.png",
+    "output": "docs/images/08a_jenkins_pipeline_stage_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          18,
+          146,
+          150,
+          184
+        ],
+        "arrow_from": [
+          250,
+          165
+        ],
+        "arrow_to": [
+          152,
+          165
+        ],
+        "label_pos": [
+          255,
+          146
+        ],
+        "label": "点 Build Now 触发构建"
+      },
+      {
+        "num": "2",
+        "box": [
+          18,
+          186,
+          150,
+          224
+        ],
+        "arrow_from": [
+          250,
+          205
+        ],
+        "arrow_to": [
+          152,
+          205
+        ],
+        "label_pos": [
+          255,
+          198
+        ],
+        "label": "Configure 编写 Pipeline"
+      },
+      {
+        "num": "3",
+        "box": [
+          602,
+          236,
+          1255,
+          474
+        ],
+        "arrow_from": [
+          930,
+          162
+        ],
+        "arrow_to": [
+          930,
+          234
+        ],
+        "label_pos": [
+          680,
+          118
+        ],
+        "label": "5 大 Stage 全绿（无 GKE 凭据，仅更新 GitOps Tag）"
+      },
+      {
+        "num": "4",
+        "box": [
+          12,
+          412,
+          338,
+          570
+        ],
+        "arrow_from": [
+          430,
+          520
+        ],
+        "arrow_to": [
+          340,
+          515
+        ],
+        "label_pos": [
+          435,
+          502
+        ],
+        "label": "历史构建 #1（点开看 Console Output）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/05b_gke_cluster_details.png",
+    "output": "docs/images/05b_gke_cluster_details_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          788,
+          218,
+          885,
+          260
+        ],
+        "arrow_from": [
+          836,
+          165
+        ],
+        "arrow_to": [
+          836,
+          216
+        ],
+        "label_pos": [
+          680,
+          122
+        ],
+        "label": "点击获取 get-credentials 连接命令"
+      },
+      {
+        "num": "2",
+        "box": [
+          1170,
+          218,
+          1280,
+          260
+        ],
+        "arrow_from": [
+          1230,
+          165
+        ],
+        "arrow_to": [
+          1225,
+          216
+        ],
+        "label_pos": [
+          1095,
+          122
+        ],
+        "label": "等效 gcloud / Terraform 代码"
+      },
+      {
+        "num": "3",
+        "box": [
+          380,
+          382,
+          1255,
+          430
+        ],
+        "arrow_from": [
+          1120,
+          480
+        ],
+        "arrow_to": [
+          1020,
+          432
+        ],
+        "label_pos": [
+          1040,
+          484
+        ],
+        "label": "切换查看节点数 / 存储 / 日志 / 应用错误"
+      },
+      {
+        "num": "4",
+        "box": [
+          380,
+          788,
+          1455,
+          995
+        ],
+        "arrow_from": [
+          1180,
+          742
+        ],
+        "arrow_to": [
+          1180,
+          786
+        ],
+        "label_pos": [
+          930,
+          698
+        ],
+        "label": "Standard · 可用区 (Zonal) · us-central1-a"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/05c_gke_nodes_pools.png",
+    "output": "docs/images/05c_gke_nodes_pools_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          454,
+          422,
+          698,
+          462
+        ],
+        "arrow_from": [
+          820,
+          442
+        ],
+        "arrow_to": [
+          700,
+          442
+        ],
+        "label_pos": [
+          825,
+          422
+        ],
+        "label": "可新增 Spot / 按量混合节点池"
+      },
+      {
+        "num": "2",
+        "box": [
+          375,
+          525,
+          1525,
+          672
+        ],
+        "arrow_from": [
+          1180,
+          480
+        ],
+        "arrow_to": [
+          1180,
+          523
+        ],
+        "label_pos": [
+          920,
+          476
+        ],
+        "label": "default-pool：2 台 e2-standard-2 · cos_containerd"
+      },
+      {
+        "num": "3",
+        "box": [
+          375,
+          835,
+          1525,
+          996
+        ],
+        "arrow_from": [
+          1180,
+          776
+        ],
+        "arrow_to": [
+          1180,
+          833
+        ],
+        "label_pos": [
+          850,
+          732
+        ],
+        "label": "看懂“请求的 CPU/内存” vs “可分配容量”（查 Pending！）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/06a_kubeforge_live_web.png",
+    "output": "docs/images/06a_kubeforge_live_web_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          445,
+          48,
+          1155,
+          315
+        ],
+        "arrow_from": [
+          800,
+          385
+        ],
+        "arrow_to": [
+          800,
+          318
+        ],
+        "label_pos": [
+          540,
+          390
+        ],
+        "label": "Tier 1 Nginx 前端（UID 101 非 root，反代 /api/ 到 Go API）"
+      },
+      {
+        "num": "2",
+        "box": [
+          542,
+          214,
+          755,
+          244
+        ],
+        "arrow_from": [
+          440,
+          229
+        ],
+        "arrow_to": [
+          540,
+          229
+        ],
+        "label_pos": [
+          95,
+          209
+        ],
+        "label": "展示当前镜像版本与 Git SHA"
+      },
+      {
+        "num": "3",
+        "box": [
+          642,
+          250,
+          712,
+          276
+        ],
+        "arrow_from": [
+          930,
+          263
+        ],
+        "arrow_to": [
+          714,
+          263
+        ],
+        "label_pos": [
+          935,
+          243
+        ],
+        "label": "探针端点 /healthz（与 /readyz 分离）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/06b_gke_kubeforge_workloads.png",
+    "output": "docs/images/06b_gke_kubeforge_workloads_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          644,
+          282,
+          898,
+          326
+        ],
+        "arrow_from": [
+          1010,
+          304
+        ],
+        "arrow_to": [
+          900,
+          304
+        ],
+        "label_pos": [
+          1015,
+          284
+        ],
+        "label": "下拉筛选 kubeforge / monitoring / argocd"
+      },
+      {
+        "num": "2",
+        "box": [
+          380,
+          444,
+          1525,
+          560
+        ],
+        "arrow_from": [
+          1260,
+          404
+        ],
+        "arrow_to": [
+          1260,
+          442
+        ],
+        "label_pos": [
+          1030,
+          360
+        ],
+        "label": "StatefulSet（有状态：alertmanager / loki / redis）"
+      },
+      {
+        "num": "3",
+        "box": [
+          380,
+          560,
+          1525,
+          622
+        ],
+        "arrow_from": [
+          1160,
+          678
+        ],
+        "arrow_to": [
+          1160,
+          624
+        ],
+        "label_pos": [
+          960,
+          682
+        ],
+        "label": "DaemonSet：每台节点必跑 1 个 Alloy 日志采集"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/06c_gke_pod_detail_probes.png",
+    "output": "docs/images/06c_gke_pod_detail_probes_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1110,
+          218,
+          1255,
+          260
+        ],
+        "arrow_from": [
+          1180,
+          162
+        ],
+        "arrow_to": [
+          1180,
+          216
+        ],
+        "label_pos": [
+          980,
+          120
+        ],
+        "label": "一键复制 kubectl 诊断命令"
+      },
+      {
+        "num": "2",
+        "box": [
+          395,
+          425,
+          1465,
+          472
+        ],
+        "arrow_from": [
+          1020,
+          372
+        ],
+        "arrow_to": [
+          1020,
+          423
+        ],
+        "label_pos": [
+          760,
+          328
+        ],
+        "label": "排障必点：事件 / 日志 / 修订历史 / 调节 HPA"
+      },
+      {
+        "num": "3",
+        "box": [
+          372,
+          550,
+          1142,
+          872
+        ],
+        "arrow_from": [
+          1260,
+          710
+        ],
+        "arrow_to": [
+          1144,
+          710
+        ],
+        "label_pos": [
+          1265,
+          668
+        ],
+        "label": "实时 CPU / 内存（红点=limit 绿点=request）"
+      },
+      {
+        "num": "4",
+        "box": [
+          572,
+          956,
+          868,
+          996
+        ],
+        "arrow_from": [
+          980,
+          976
+        ],
+        "arrow_to": [
+          870,
+          976
+        ],
+        "label_pos": [
+          985,
+          952
+        ],
+        "label": "标签 app=kubeforge-go 与 version=v2.1.0"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/07b_gke_gateway_detail.png",
+    "output": "docs/images/07b_gke_gateway_detail_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          365,
+          330,
+          895,
+          378
+        ],
+        "arrow_from": [
+          1015,
+          354
+        ],
+        "arrow_to": [
+          898,
+          354
+        ],
+        "label_pos": [
+          1020,
+          334
+        ],
+        "label": "切换查看：网关 / 路由 / 服务 / 政策 / Ingress"
+      },
+      {
+        "num": "2",
+        "box": [
+          380,
+          520,
+          1525,
+          956
+        ],
+        "arrow_from": [
+          1180,
+          470
+        ],
+        "arrow_to": [
+          1180,
+          518
+        ],
+        "label_pos": [
+          930,
+          428
+        ],
+        "label": "核对 ClusterIP 端点与后端 Pod 就绪数（1/1, 2/2）"
+      },
+      {
+        "num": "3",
+        "box": [
+          380,
+          955,
+          1525,
+          998
+        ],
+        "arrow_from": [
+          1080,
+          900
+        ],
+        "arrow_to": [
+          1080,
+          953
+        ],
+        "label_pos": [
+          810,
+          855
+        ],
+        "label": "fault-broken-svc：0/0 端点（Selector 错配经典症状！）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/07c_gcp_loadbalancer_neg.png",
+    "output": "docs/images/07c_gcp_loadbalancer_neg_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          370,
+          580,
+          895,
+          622
+        ],
+        "arrow_from": [
+          980,
+          600
+        ],
+        "arrow_to": [
+          898,
+          600
+        ],
+        "label_pos": [
+          985,
+          580
+        ],
+        "label": "查看后端 NEG / 前端 VIP / 路由规则"
+      },
+      {
+        "num": "2",
+        "box": [
+          380,
+          776,
+          1140,
+          982
+        ],
+        "arrow_from": [
+          780,
+          728
+        ],
+        "arrow_to": [
+          780,
+          774
+        ],
+        "label_pos": [
+          550,
+          684
+        ],
+        "label": "GKE Gateway 自动创建的外部 HTTP L7 负载均衡"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09a_prometheus_targets.png",
+    "output": "docs/images/09a_prometheus_targets_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          235,
+          82,
+          472,
+          118
+        ],
+        "arrow_from": [
+          540,
+          100
+        ],
+        "arrow_to": [
+          474,
+          100
+        ],
+        "label_pos": [
+          545,
+          80
+        ],
+        "label": "按命名空间/关键词筛选 Target"
+      },
+      {
+        "num": "2",
+        "box": [
+          25,
+          240,
+          1575,
+          472
+        ],
+        "arrow_from": [
+          1080,
+          200
+        ],
+        "arrow_to": [
+          1080,
+          238
+        ],
+        "label_pos": [
+          800,
+          155
+        ],
+        "label": "ServiceMonitor 自动发现 kubeforge-go（2 / 2 up！）"
+      },
+      {
+        "num": "3",
+        "box": [
+          1465,
+          330,
+          1525,
+          365
+        ],
+        "arrow_from": [
+          1345,
+          348
+        ],
+        "arrow_to": [
+          1462,
+          348
+        ],
+        "label_pos": [
+          1165,
+          328
+        ],
+        "label": "绿灯 UP = 抓取成功"
+      },
+      {
+        "num": "4",
+        "box": [
+          35,
+          330,
+          260,
+          365
+        ],
+        "arrow_from": [
+          340,
+          348
+        ],
+        "arrow_to": [
+          262,
+          348
+        ],
+        "label_pos": [
+          345,
+          328
+        ],
+        "label": "直接抓 Pod IP:8080/metrics"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09c_alertmanager_firing_silence.png",
+    "output": "docs/images/09c_alertmanager_firing_silence_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1240,
+          18,
+          1358,
+          56
+        ],
+        "arrow_from": [
+          1135,
+          37
+        ],
+        "arrow_to": [
+          1238,
+          37
+        ],
+        "label_pos": [
+          855,
+          17
+        ],
+        "label": "点 New Silence 创建维护期静默"
+      },
+      {
+        "num": "2",
+        "box": [
+          242,
+          132,
+          412,
+          178
+        ],
+        "arrow_from": [
+          520,
+          155
+        ],
+        "arrow_to": [
+          414,
+          155
+        ],
+        "label_pos": [
+          525,
+          135
+        ],
+        "label": "Filter 过滤 / Group 按标签分组"
+      },
+      {
+        "num": "3",
+        "box": [
+          250,
+          355,
+          955,
+          495
+        ],
+        "arrow_from": [
+          1080,
+          425
+        ],
+        "arrow_to": [
+          958,
+          425
+        ],
+        "label_pos": [
+          1085,
+          385
+        ],
+        "label": "真实触发告警：KubeCPUOvercommit (warning)"
+      },
+      {
+        "num": "4",
+        "box": [
+          495,
+          420,
+          565,
+          448
+        ],
+        "arrow_from": [
+          660,
+          434
+        ],
+        "arrow_to": [
+          568,
+          434
+        ],
+        "label_pos": [
+          665,
+          414
+        ],
+        "label": "点 Info 看描述 / Silence 一键静音"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12b2_kuboard_port443_pitfall.png",
+    "output": "docs/images/12b2_kuboard_port443_pitfall_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          288,
+          272,
+          452,
+          315
+        ],
+        "arrow_from": [
+          560,
+          293
+        ],
+        "arrow_to": [
+          454,
+          293
+        ],
+        "label_pos": [
+          565,
+          273
+        ],
+        "label": "误选 KubeConfig（仅支持 X509 证书，不支持 Token）"
+      },
+      {
+        "num": "2",
+        "box": [
+          180,
+          272,
+          286,
+          315
+        ],
+        "arrow_from": [
+          90,
+          293
+        ],
+        "arrow_to": [
+          178,
+          293
+        ],
+        "label_pos": [
+          10,
+          222
+        ],
+        "label": "GKE 必须改点 Token！"
+      },
+      {
+        "num": "3",
+        "box": [
+          308,
+          704,
+          1405,
+          760
+        ],
+        "arrow_from": [
+          850,
+          825
+        ],
+        "arrow_to": [
+          850,
+          762
+        ],
+        "label_pos": [
+          520,
+          830
+        ],
+        "label": "常见踩坑：GKE 省略 :443 报“必须包含端口号”"
+      }
+    ]
+  }
+]

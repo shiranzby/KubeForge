@@ -1,0 +1,663 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "11g_gcp_disks_orphan_check_webui.png",
+    "title": "Compute Engine 磁盘列表页：排查未挂载孤儿 PVC / OSD 云盘导览",
+    "subtitle": "销毁 GKE 后必查此页——只允许保留 k8s-mgr 30GB 系统盘且「使用者」非空，绝不留未挂载 pvc-* 或 rook-osd-* 盘",
+    "tag": "磁盘孤儿排查",
+    "url": "https://console.cloud.google.com/compute/disks?project=k8s-learn-shy",
+    "app_name": "Google Cloud · Compute Engine",
+    "header_badge": "项目：k8s-learn-shy",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "虚拟机实例",
+      "实例模板",
+      "*存储 -> 磁盘",
+      "快照",
+      "映像"
+    ],
+    "breadcrumbs": "Compute Engine  /  存储  /  磁盘  (区域：us-central1-a)",
+    "kpis": [
+      { "label": "应留存系统盘", "value": "1 块 (30GB)", "sub": "k8s-mgr 工具盘", "accent": "emerald" },
+      { "label": "孤儿 PVC 盘目标", "value": "0 块", "sub": "pd-standard ~$0.04/GiB·月", "accent": "sky" },
+      { "label": "孤儿 OSD 盘目标", "value": "0 块", "sub": "3x20Gi 约 $2.40/月", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "磁盘清单排查示例（真实关停后仅第 1 行；第 2-3 行为需删除的孤儿盘示意）",
+        "btn": "刷新列表",
+        "headers": ["名称", "大小/类型", "使用者 (users)", "核查结论"],
+        "highlight_row": 1,
+        "rows": [
+          ["k8s-mgr", "30GB pd-standard", "k8s-mgr (1 个)", "OK 保留工具盘"],
+          ["pvc-loki-demo (示例)", "5GB pd-standard", "无 (0 个未挂载)", "孤儿盘 立即删除"],
+          ["rook-osd-0 (示例)", "20GB pd-standard", "无 (0 个已卸载)", "裸盘残留 立即删除"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "等价 CLI 核查与孤儿盘清理命令（删前确认无须保留历史日志/数据）",
+        "lines": [
+          "gcloud compute disks list --project=k8s-learn-shy",
+          "gcloud compute disks delete <ORPHAN_DISK> --zone=us-central1-a --project=k8s-learn-shy --quiet"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认项目为 k8s-learn-shy",
+        "text": "打开磁盘页先看顶部或 URL 的 project 参数，防止误看其他空项目产生「已清零」错觉。",
+        "action": "核对 project=k8s-learn-shy"
+      },
+      {
+        "num": 2,
+        "zone": "nav:2",
+        "title": "进入「存储 → 磁盘」",
+        "text": "在左侧菜单依次点开存储下的磁盘与快照，排查所有仍按 GiB 月费静默计费的持久卷。",
+        "action": "点 磁盘 并复核 快照"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "盯紧「使用者」为空的盘",
+        "text": "k8s-mgr 必须保持 users=1 留存；凡出现 pvc-* 或 rook-osd-* 且使用者为空，立刻勾选删除或跑 cleanup_gcp_api.py。",
+        "action": "删除未挂载孤儿盘"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "脚本自动保护系统盘",
+        "text": "cleanup_gcp_api.py 内置白名单判断 name != 'k8s-mgr' and not users，只清孤儿盘绝不误删工具盘。",
+        "action": "跑 disks list 二次复核"
+      }
+    ],
+    "note": "健康关停态下，gcloud compute disks list 应只返回 k8s-mgr 30GB 一行；快照页应为 Listed 0 items.",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/11 第 5 节与 scripts/cleanup_gcp_api.py）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "11h_gcp_lb_forwarding_rules_webui.png",
+    "title": "网络服务负载均衡器页：核验 0 条 Forwarding Rules 防 $18/月漏扣",
+    "subtitle": "L7 转发规则是公有云头号隐性计费杀手——哪怕集群全删光，留着 1 条孤儿规则照样每月扣约 $18",
+    "tag": "负载均衡清零",
+    "url": "https://console.cloud.google.com/net-services/loadbalancing/list/loadBalancers?project=k8s-learn-shy",
+    "app_name": "Google Cloud · 网络服务",
+    "header_badge": "零孤儿规则核验",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "*负载均衡",
+      "Cloud DNS",
+      "Cloud CDN",
+      "Cloud Armor"
+    ],
+    "breadcrumbs": "网络服务  /  负载均衡  /  高级查看（Forwarding Rules / Proxies / NEGs）",
+    "kpis": [
+      { "label": "Global Forwarding Rules", "value": "0 条", "sub": "必须归零", "accent": "emerald" },
+      { "label": "Regional Forwarding Rules", "value": "0 条", "sub": "必须归零", "accent": "emerald" },
+      { "label": "负载均衡闲置费用", "value": "$0.00 / 月", "sub": "每留 1 条约 $18/月", "accent": "sky" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "负载均衡全链条引用对象清零状态（对应 cleanup_gcp_api.py 逆序扫雷）",
+        "btn": "核验清零",
+        "headers": ["资源层级", "GCP API 集合", "预期数量", "残留风险"],
+        "rows": [
+          ["1. 入口规则 (收费)", "global/regional forwarding", "0 OK", "约 $0.025/h (~$18/月)"],
+          ["2. 协议代理", "targetHttp / targetHttps Proxies", "0 OK", "阻塞删 URL Map"],
+          ["3. 路由与后端", "urlMaps / backendServices", "0 OK", "阻塞删健康检查与 NEG"],
+          ["4. 探测与端点组", "healthChecks / zonal NEGs", "0 OK", "可能阻塞删 VPC 子网"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "CLI 一键复核转发规则（全球 + 区域统一查出）",
+        "lines": [
+          "gcloud compute forwarding-rules list --project=k8s-learn-shy",
+          "# 预期输出：Listed 0 items.",
+          "# 若有残留：加 --global 或 --region=us-central1 执行 delete"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "核验全球转发规则为 0",
+        "text": "Gateway API (gke-l7-global-external-managed) 会创建全球 L7 规则，删集群前必须先删 Gateway/HTTPRoute。",
+        "action": "确认列表显示 0 条"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:2",
+        "title": "认清头号漏扣账单源",
+        "text": "Forwarding Rule 与计算节点解耦计费；隔夜休眠超过 12h 时，务必带 --detach-lb 参数运行 pause_lab.sh。",
+        "action": "长休眠必加 --detach-lb"
+      },
+      {
+        "num": 3,
+        "zone": "panel:0",
+        "title": "按引用逆序剥洋葱清理",
+        "text": "上游代理或路由未删前下游删不掉，cleanup_gcp_api.py 会按「入口 → 代理 → 路由 → 后端 → 探测 → NEG」全量扫雷。",
+        "action": "异常时跑 cleanup_gcp_api.py"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "CLI 核查 5 秒出结果",
+        "text": "比翻网页更稳的是直接敲 gcloud compute forwarding-rules list，看到 Listed 0 items. 才算真正停表。",
+        "action": "复制命令执行验证"
+      }
+    ],
+    "note": "仅当网页列表为空且 CLI 返回 Listed 0 items. 时，负载均衡相关费用才彻底归零。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/11 第 4.4 与 5 节 · 11 类孤儿资源扫雷）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "11i_gcp_ip_addresses_zero_webui.png",
+    "title": "VPC 外部 IP 地址页：确认无闲置 RESERVED 静态公网 IPv4 导览",
+    "subtitle": "GCP 对运行中临时 IPv4 与闲置保留静态 IPv4 均按 $0.005/小时计费，关停后此页应空无一物",
+    "tag": "静态 IP 归零",
+    "url": "https://console.cloud.google.com/networking/addresses/list?project=k8s-learn-shy",
+    "app_name": "Google Cloud · VPC 网络",
+    "header_badge": "公网 IPv4 复核",
+    "accent": "cyan",
+    "theme": "light",
+    "sidebar": [
+      "VPC 网络",
+      "*IP 地址",
+      "防火墙",
+      "路由"
+    ],
+    "breadcrumbs": "VPC 网络  /  IP 地址  /  外部 IP 地址 (Global & Regional)",
+    "kpis": [
+      { "label": "Global 静态 IP", "value": "0 个", "sub": "GLOBAL_ADDRS: []", "accent": "emerald" },
+      { "label": "Regional 静态 IP", "value": "0 个", "sub": "REGIONAL_ADDRS: []", "accent": "emerald" },
+      { "label": "k8s-mgr 临时 IP", "value": "已自动释放", "sub": "停机态费用 $0.00/h", "accent": "sky" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "IP 地址列表核查要点（绝不残留 RESERVED 状态的静态外部 IPv4）",
+        "btn": "释放静态 IP",
+        "headers": ["地址类型", "状态", "关联资源", "计费说明"],
+        "rows": [
+          ["Global 静态 IPv4", "0 条 OK", "无", "关停后应为 []"],
+          ["Regional 静态 IPv4", "0 条 OK", "无", "闲置约 $0.005/h (~$3.6/月)"],
+          ["k8s-mgr 临时 IPv4", "已回收 OK", "k8s-mgr TERMINATED", "每次开机重新分配新 IP"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "检查与释放闲置静态公网 IPv4 命令",
+        "lines": [
+          "gcloud compute addresses list --project=k8s-learn-shy",
+          "gcloud compute addresses delete <IP_NAME> --region=us-central1 --project=k8s-learn-shy --quiet",
+          "# 注意：k8s-mgr 下次 start 后需重查 $MGR_IP 再建立 7 端口 SSH 隧道"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:1",
+        "title": "点开「VPC 网络 → IP 地址」",
+        "text": "同时查看外部 IP 与内部 IP 标签页，重点检查是否存在类型=静态且状态=RESERVED 的外网 IPv4 地址。",
+        "action": "筛选 类型：静态外部"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:0",
+        "title": "全球与区域地址双归零",
+        "text": "Gateway 或 Ingress 曾自动申请过的静态地址须确认已随 cleanup_gcp_api.py 一起清空。",
+        "action": "核对 Global / Regional=0"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:2",
+        "title": "理解临时 IP 自动变动的坑",
+        "text": "停掉 k8s-mgr 后临时 IP 会回收归零；下次开机 IP 会换新，别把旧 IP 写死在 SSH 命令里。",
+        "action": "开课先 describe 查新 IP"
+      },
+      {
+        "num": 4,
+        "zone": "panel:0:btn",
+        "title": "一键释放闲置保留地址",
+        "text": "如果发现手工保留的静态 IP 不再绑定任何网关或 VM，立刻点击顶部「释放静态地址」或跑 CLI 删除。",
+        "action": "选中闲置 IP 后点释放"
+      }
+    ],
+    "note": "本项目刻意不保留静态公网 IPv4；每次开课动态查询 k8s-mgr 临时 IP 既安全又省下固定月费。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/11 第 3 步与第 5 节 IP 地址核查）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "11j_billing_zero_verify_webui.png",
+    "title": "结算账单明细页：销毁后次日确认 $0.00 净支出与活跃 SKU 归零导览",
+    "subtitle": "云账单通常存在数小时延迟——销毁完成次日打开结算报告，验证赠金全覆盖且日增费率归平",
+    "tag": "账单归零验真",
+    "url": "https://console.cloud.google.com/billing/reports?project=k8s-learn-shy",
+    "app_name": "Google Cloud · 结算 (Billing)",
+    "header_badge": "预算护栏 HKD 200/月",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "概览",
+      "*报告",
+      "预算与提醒",
+      "赠金",
+      "导出的费用表"
+    ],
+    "breadcrumbs": "结算  /  报告  /  分组依据：SKU  (实测区间：2026/12/1–12/22)",
+    "kpis": [
+      { "label": "本月总费用 (赠金前)", "value": "$5.21", "sub": "含 GKE / VM / LB 实验", "accent": "blue" },
+      { "label": "赠金抵扣额度", "value": "-$5.21", "sub": "迎新 + 开发者月度赠金", "accent": "sky" },
+      { "label": "本月实付净支出", "value": "$0.00", "sub": "验收合格 · 零自费", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "每日费用曲线示意（实操期有小额消耗 → 销毁关停次日曲线回落至平线 $0）",
+        "query": "project:k8s-learn-shy  group_by:SKU  time_range:current_month  include_credits:true",
+        "bars": [
+          { "k": "D1", "v": 35, "accent": "sky" },
+          { "k": "D2", "v": 75, "accent": "blue" },
+          { "k": "D3", "v": 90, "accent": "violet" },
+          { "k": "D4", "v": 55, "accent": "amber" },
+          { "k": "销毁", "v": 20, "accent": "emerald" },
+          { "k": "次日", "v": 1, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "预算护栏：k8s-learn-budget-guard = HKD 200 / 月（阈值邮件告警）",
+          "赠金状态：迎新赠金 HK$2,351.09/2,351.17 | 月度赠金 HK$783.73/783.73",
+          "判读标准：净支出曲线在销毁次日贴地归平，无 Compute/LB 新增小时计费"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "按 SKU 核查活跃计费项（销毁次日仅允许极小额 30GB 盘折旧，赠金全抵扣）",
+        "btn": "导出 CSV",
+        "headers": ["SKU 类别", "关停次日状态", "预估量级", "处理动作"],
+        "rows": [
+          ["GKE Node / Spot CPU", "0.00 OK", "$0.00/h", "已彻底销毁"],
+          ["L7 Forwarding Rule", "0.00 OK", "$0.00/h", "无孤儿规则"],
+          ["k8s-mgr 30GB 盘", "赠金覆盖 OK", "~$1.20/月", "求职季结束再删"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:2",
+        "title": "勾选含赠金看实付净额",
+        "text": "打开报告页确认已勾选「赠金」，实测 2026/12/1–12/22 产生 $5.21、抵扣 -$5.21、实付 $0.00。",
+        "action": "核对实付净额 = $0.00"
+      },
+      {
+        "num": 2,
+        "zone": "nav:2",
+        "title": "检查 HKD 200 预算护栏",
+        "text": "在「预算与提醒」确保 k8s-learn-budget-guard 生效；一旦触发 50%/90% 阈值邮件立即排查孤儿规则。",
+        "action": "确认预算护栏启用中"
+      },
+      {
+        "num": 3,
+        "zone": "query:0",
+        "title": "隔天复查日增量回落",
+        "text": "不要刚跑完 down_gke.sh 就刷账单——结算统计延迟 2–24 小时，第二天回看柱形贴地才算数。",
+        "action": "按 SKU 切换日视图"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "盯防异常持续爬升 SKU",
+        "text": "若次日仍见 Forwarding Rule 或 pd-standard 大容量增长，立刻回第 5 节执行 6 条 gcloud 巡检。",
+        "action": "必要时导出 CSV 归档"
+      }
+    ],
+    "note": "Artifact Registry 每结算账号每月前 0.5 GiB 免费；精简 Alpine 镜像合计远低于额度，可长期 $0 留存。",
+    "footer": "示意图 · 数据来源 docs/cost-and-destroy.md（实测区间 2026/12/1–12/22 · 实付 $0.00）"
+  },
+  {
+    "type": "step_guide",
+    "output": "11k_terraform_plan_apply_step.png",
+    "title": "Terraform 声明式基础设施四步 SOP：init → import/plan → apply → destroy",
+    "subtitle": "对照 infra/terraform/main.tf 93 行蓝图，安全纳管 VPC/子网/AR/GKE/Spot 独立节点池并避免 409 重名冲突",
+    "tag": "Terraform 四步",
+    "layout": "2x2",
+    "card_height": 236,
+    "steps": [
+      {
+        "num": 1,
+        "title": "init 初始化插件 + validate 校验",
+        "badge": "零云端改动",
+        "where": "k8s-mgr · infra/terraform/",
+        "desc": "下载 hashicorp/google (~> 6.0) Provider 插件并校验 HCL 语法、变量类型与资源引用关系。",
+        "cmd": "terraform init && terraform validate",
+        "verify": "输出 Success! The configuration is valid.",
+        "accent": "blue"
+      },
+      {
+        "num": 2,
+        "title": "存量先 import，再执行只读 plan",
+        "badge": "防 409 冲突",
+        "where": "k8s-mgr · 已有 VPC 环境必看",
+        "desc": "项目若已有脚本建好的 k8s-learn-vpc，须先 import 纳管或换变量前缀；plan 只算 Diff 不改云。",
+        "cmd": "terraform import google_compute_network.vpc ... && terraform plan",
+        "verify": "逐行审查 + / ~ / - 计划，无意外销毁",
+        "accent": "amber"
+      },
+      {
+        "num": 3,
+        "title": "apply 按隐式依赖图创建云底座",
+        "badge": "人工确认执行",
+        "where": "新建空沙箱或已 import 纳管后",
+        "desc": "Terraform 自动按 vpc -> subnet -> repo -> gke -> spot_nodes 顺序建资源，控制面与节点池解耦。",
+        "cmd": "terraform apply",
+        "verify": "输入 yes，生成状态文件并输出资源 ID",
+        "accent": "emerald"
+      },
+      {
+        "num": 4,
+        "title": "destroy 逆序一键销毁全部托管资源",
+        "badge": "实验收尾",
+        "where": "实验完成归零（生产慎用！）",
+        "desc": "实验集群已设 deletion_protection=false 便于回收；生产环境必须设 true 防手滑删库删集群。",
+        "cmd": "terraform destroy",
+        "verify": "确认仅删托管资源，0 残留孤儿对象",
+        "accent": "rose"
+      }
+    ],
+    "note": "直接对已存在 k8s-learn-vpc 跑 terraform apply 会报 409 alreadyExists；务必先 plan 或 import 纳管！",
+    "footer": "对齐 tutorials/11 第 6 节 · infra/terraform/main.tf"
+  },
+  {
+    "type": "arch_flow",
+    "output": "11l_cleanup_dependency_order_flow.png",
+    "title": "零残留销毁严格逆序链：从 Argo CD / LB 到裸盘与 API 二次兜底",
+    "subtitle": "为什么不能直接删 GKE 集群？必须按「业务自愈 → 入口 LB → 挂载卷 → 集群 → 停管理机 → API 扫雷」逐层剥离",
+    "tag": "销毁逆序链",
+    "rows": [
+      {
+        "label": "集群内释放\n(down_gke.sh)",
+        "accent": "rose",
+        "height": 156,
+        "nodes": [
+          { "id": "c1", "title": "停 Argo CD 自愈", "badge": "第 1 层", "body": "删 application/kubeforge-go\n防止 selfHeal 把刚删的\nGateway/Service 立刻重建", "accent": "rose", "num": 1 },
+          { "id": "c2", "title": "删 Gateway / LB / Svc", "badge": "释 $18/月", "body": "kubeforge + ingress-nginx\n+ istio-system 删光 LB Svc\n触发回收 Forwarding Rule", "accent": "amber", "num": 2 },
+          { "id": "c3", "title": "解绑 StatefulSet 与 PVC", "badge": "防 Terminating", "body": "先删 sts/loki & cephcluster\n再删 logging/ai-llm/harbor\n等 pvc-protection 锁释放", "accent": "violet", "num": 3 }
+        ]
+      },
+      {
+        "label": "云端销毁\n(API 兜底)",
+        "accent": "emerald",
+        "height": 156,
+        "nodes": [
+          { "id": "c4", "title": "sleep 35 & 删 GKE", "badge": "卸裸盘", "body": "等控制器异步释放 LB/NEG\n卸载并删 rook-osd-* 裸盘\n执行 clusters delete", "accent": "sky", "num": 4 },
+          { "id": "c5", "title": "stop k8s-mgr 管理机", "badge": "保留工具卷", "body": "VM 置 TERMINATED 归 $0/h\n保留 30GB 系统盘与 Jenkins\n/ Kuboard Docker 数据卷", "accent": "blue", "num": 5 },
+          { "id": "c6", "title": "API 11 类孤儿扫雷", "badge": "终态 []", "body": "cleanup_gcp_api.py 复核\nLB/Proxy/NEG/IP/孤儿盘\n确认 CLUSTERS/FWD 全空", "accent": "emerald", "highlight": true, "num": 6 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "c1", "to": "c2", "label": "断自愈", "accent": "rose" },
+      { "from": "c2", "to": "c3", "label": "释公网规则", "accent": "amber" },
+      { "from": "c3", "to": "c4", "label": "等待异步回收", "color": "#0284c7" },
+      { "from": "c4", "to": "c5", "label": "算力归零", "accent": "sky" },
+      { "from": "c5", "to": "c6", "label": "二次兜底", "accent": "emerald" }
+    ],
+    "note": "先删 sts/loki 再删 pvc 才能解开 pvc-protection 锁；最后用 cleanup_gcp_api.py 确保 11 类对象与孤儿盘全清。",
+    "footer": "对齐 scripts/down_gke.sh 与 scripts/cleanup_gcp_api.py 真实执行顺序"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "11m_pause_vs_destroy_topology.png",
+    "title": "Mode A 隔夜 0 节点休眠 vs Mode B 跨周彻底销毁：物理资源保留态对比",
+    "subtitle": "直观对照两种关停模式下哪些云端组件仍存在、哪些已释放、各自恢复耗时与月度静置成本",
+    "tag": "休眠 vs 销毁",
+    "ingress_bar": "选型口诀：1–3 天内继续学 -> Mode A (pause_lab.sh --detach-lb, 2 分钟复原)   |   停超 3 天 -> Mode B (down_gke.sh + stop k8s-mgr, 终态最干净)",
+    "columns": [
+      {
+        "title": "Mode A · 隔夜 0 节点休眠",
+        "role": "本机运行：bash scripts/pause_lab.sh --detach-lb",
+        "spec": "恢复：resume_lab.sh --chapter <NN> (约 2 分钟)",
+        "accent": "emerald",
+        "badge": "保留 etcd 进度",
+        "groups": [
+          {
+            "label": "控制面与计算资源状态",
+            "accent": "emerald",
+            "pods": [
+              { "name": "GKE 控制面 & etcd (保留)", "meta": "Zonal 免费额度 $0/h · 100% 保留 NS/CRD/Helm/RBAC", "accent": "emerald" },
+              { "name": "Worker 节点池 -> 0 台", "meta": "resize --num-nodes=0 · 算力费 $0.00/h", "accent": "sky" },
+              { "name": "k8s-mgr VM -> TERMINATED", "meta": "CPU/内存/临时 IP 归 $0/h · 工具与卷完好", "accent": "blue" }
+            ]
+          },
+          {
+            "label": "网络规则与静置成本提醒",
+            "accent": "amber",
+            "pods": [
+              { "name": "LB / Gateway / Ingress", "meta": "带 --detach-lb 已清理 ($0) | 漏删约 $0.025/h", "accent": "amber" },
+              { "name": "Rook-Ceph 安全拦截", "meta": "有 CephCluster 默认退出码 2 防丢临时 MON DB", "accent": "rose" }
+            ]
+          }
+        ],
+        "disks": [
+          "k8s-mgr 30GB 系统盘 (~$1.20/月，赠金覆盖)",
+          "未删的 PVC 仍计费 (如 5Gi Loki ~$0.20/月；3x20Gi OSD ~$2.40/月)"
+        ]
+      },
+      {
+        "title": "Mode B · 跨周彻底销毁",
+        "role": "运行：down_gke.sh + stop k8s-mgr (+ cleanup_gcp_api.py)",
+        "spec": "恢复：up_gke.sh + gen_kuboard_kubeconfig.sh (约 5 分钟)",
+        "accent": "blue",
+        "badge": "零孤儿最干净",
+        "groups": [
+          {
+            "label": "控制面与计算资源状态",
+            "accent": "slate",
+            "pods": [
+              { "name": "GKE 控制面 & etcd (已销毁)", "meta": "CLUSTERS: [] · 重建后 IP / CA / Token 全换新", "accent": "slate" },
+              { "name": "Worker 节点池 (已销毁)", "meta": "无残留实例 · 算力费 $0.00/h", "accent": "slate" },
+              { "name": "k8s-mgr VM -> TERMINATED", "meta": "保留 jenkins_home & kuboard_data 免重装工具", "accent": "blue" }
+            ]
+          },
+          {
+            "label": "网络规则与数据盘状态",
+            "accent": "emerald",
+            "pods": [
+              { "name": "11 类 LB / 代理 / NEG / 静态 IP", "meta": "FWD_RULES: [] · ADDRS: [] · 彻底 $0.00/h", "accent": "emerald" },
+              { "name": "Artifact Registry 镜像库", "meta": "保留精简镜像 (0.5 GiB 免费额度内 = $0.00)", "accent": "sky" }
+            ]
+          }
+        ],
+        "disks": [
+          "仅留 k8s-mgr 30GB 系统盘 (users=1，~$1.20/月赠金覆盖)",
+          "所有 pvc-* 与 rook-osd-* 裸盘均已卸载删除 (0 块孤儿盘)"
+        ]
+      }
+    ],
+    "bottom_compare": "切记：pause_lab.sh 必须在【本机 Git Bash / WSL】执行，不能在 k8s-mgr SSH 窗口内运行（否则停机瞬间断连）！",
+    "note": "求职季全部结束进入 Mode C 永久退役时，再额外删除 k8s-mgr 实例与 Artifact Registry 仓库即可 100% 清空。",
+    "footer": "对齐 scripts/pause_lab.sh、scripts/down_gke.sh 与 scripts/cleanup_gcp_api.py"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "11n_tfstate_security_matrix.png",
+    "title": "Terraform 状态账本对比：本地 terraform.tfstate vs GCS 远程加密状态桶",
+    "subtitle": "面试高频必问：为什么 terraform.tfstate 绝不能提交进公开 Git，企业生产团队怎么管并发与泄密风险？",
+    "tag": "tfstate 安全规范",
+    "columns": [
+      {
+        "title": "本地 terraform.tfstate",
+        "sub": "仅适合个人单机实验（须加入 .gitignore）",
+        "accent": "rose",
+        "badge": "禁入 Git / 风险高",
+        "items": [
+          { "k": "凭据与敏感信息", "v": "可能明文保存密码、Token、私钥或证书内容；一旦提交公开 Git 即构成严重泄密事故" },
+          { "k": "多人并发协作", "v": "无状态锁保护！两人同时 apply 会互相覆盖并损毁云端资源映射账本" },
+          { "k": "灾备与版本回滚", "v": "只存放在单台电脑磁盘；电脑重装或误删文件后，Terraform 彻底失忆变孤儿" },
+          { "k": "正确防护底线", "v": "只在个人沙箱本地使用，并强制写入 .gitignore 禁止 git add / push" }
+        ]
+      },
+      {
+        "title": "GCS 远程加密 Backend + 锁",
+        "sub": "backend \"gcs\" · 生产团队标准规范",
+        "accent": "emerald",
+        "badge": "生产推荐",
+        "recommended": true,
+        "items": [
+          { "k": "凭据与敏感信息", "v": "存储桶默认加密 (可选 Cloud KMS CMEK) + IAM 最小权限控制读写范围" },
+          { "k": "多人并发协作", "v": "原生支持 State Lock（并发对象锁），一人 apply 期间自动阻塞他人防冲突" },
+          { "k": "灾备与版本回滚", "v": "开启 Bucket Versioning 对象版本控制，状态损坏可随时回退历史快照" },
+          { "k": "CI/CD 集成体验", "v": "Git 仅托管 .tf 蓝图；CI 通过 Workload Identity 免私钥拉取并安全更新远程状态" }
+        ]
+      }
+    ],
+    "note": "任何时候都要牢记：terraform.tfstate 是「基础设施明文账本」，只许放加密远程桶或被 .gitignore 严密隔离。",
+    "footer": "对齐 tutorials/11 第 6.3 节与面试高频 Q4"
+  },
+  {
+    "type": "step_guide",
+    "output": "11o_daily_class_begin_end_step.png",
+    "title": "每次开始学习与下课关停：2 分钟肌肉记忆检查卡片",
+    "subtitle": "把开机 2 张卡和关停 2 张卡固定在桌边，零踩坑复原 7 端口实验环境并杜绝隔夜漏扣账单",
+    "tag": "日常肌肉记忆",
+    "layout": "2x2",
+    "card_height": 236,
+    "steps": [
+      {
+        "num": 1,
+        "title": "开课 1：唤醒 k8s-mgr + 7 端口隧道",
+        "badge": "本机 PowerShell",
+        "where": "终端 A（最小化保持打开）",
+        "desc": "先 start 虚拟机，每次必重查动态公网 $MGR_IP，再一条 ssh -N -L 打通全部 7 个管理端口。",
+        "cmd": "gcloud compute instances start k8s-mgr ...; ssh -N -L 10088:... -L 13000:...",
+        "verify": "光标静默闪烁代表隧道就绪，未报 timed out",
+        "accent": "blue"
+      },
+      {
+        "num": 2,
+        "title": "开课 2：建/唤集群 + 刷 Kuboard Token",
+        "badge": "终端 B / 恢复",
+        "where": "k8s-mgr 或本机 resume_lab.sh",
+        "desc": "休眠后用 resume_lab.sh 秒唤；若重建了集群，务必重跑脚本刷新 :443 地址与新 SA Token。",
+        "cmd": "bash scripts/up_gke.sh --mode=standard && bash scripts/gen_kuboard_kubeconfig.sh",
+        "verify": "双节点 Ready，Kuboard :10088 卡片转绿",
+        "accent": "sky"
+      },
+      {
+        "num": 3,
+        "title": "下课 1：按间隔选 Mode A 或 Mode B",
+        "badge": "防漏扣核心",
+        "where": "本机执行 pause / 管理机执行 down",
+        "desc": "1–3 天续学跑 pause_lab.sh --detach-lb 保 etcd；跨周停用跑 down_gke.sh 并 stop k8s-mgr。",
+        "cmd": "bash scripts/pause_lab.sh --detach-lb   # 或 down_gke.sh",
+        "verify": "无活跃 LB 规则，k8s-mgr 进入 TERMINATED",
+        "accent": "amber"
+      },
+      {
+        "num": 4,
+        "title": "下课 2：60 秒残余归零复核",
+        "badge": "安心收工",
+        "where": "本机 PowerShell（必要时跑 API 扫雷）",
+        "desc": "执行 6 条 gcloud 审计（或 cleanup_gcp_api.py），核验转发规则、静态 IP、快照与孤儿盘全零。",
+        "cmd": "python scripts/cleanup_gcp_api.py   # 核查终态 []",
+        "verify": "FWD=[] / ADDRS=[] / 仅留 k8s-mgr 30GB 盘",
+        "accent": "emerald"
+      }
+    ],
+    "note": "开课口诀「先查 IP 再开隧道，重建集群必刷 Token」；下课口诀「先卸 LB/PVC 再关机，扫完全零才合盖」。",
+    "footer": "KubeForge · 第 11 册日常启停 SOP 浓缩检查卡片"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "11p_interview_demo_5min_webui.png",
+    "title": "面试共享屏幕 5 分钟演示路线导览：架构图 + 实证目录切换节奏",
+    "subtitle": "别现场盲翻终端——提前按时间轴备好 4 个浏览器/仓库标签页，用真实证据讲清定位、排障与架构取舍",
+    "tag": "面试演示路线",
+    "url": "https://github.com/<your-account>/k8s-learn-gcp  # 面试共享屏幕预设标签页",
+    "app_name": "KubeForge · 5 分钟面试投屏台",
+    "header_badge": "时间配比 30+60+60+60+60+30s",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "*Tab 1 架构总图",
+      "Tab 2 docs/images/",
+      "Tab 3 evidence/ 实证",
+      "Tab 4 Jenkinsfile V1/V2",
+      "Tab 5 Terraform & 成本"
+    ],
+    "breadcrumbs": "面试投屏演示动线  /  一句话定位 -> 架构数据流 -> 硬核证据 -> 故障深坑 -> 主动取舍",
+    "kpis": [
+      { "label": "总时长控制", "value": "5 分钟", "sub": "留足面试官追问时间", "accent": "blue" },
+      { "label": "仓库实证材料", "value": "19 份", "sub": "evidence/ 真实命令输出", "accent": "emerald" },
+      { "label": "核心演进叙事", "value": "V1 -> V2", "sub": "直连部署到 GitOps 闭环", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "共享屏幕 5 段式切换节奏（每段切 1 个标签页，目光不慌乱）",
+        "nodes": [
+          { "label": "0:00 定位", "sub": "30s 一句话\n回答 4 个问题", "accent": "blue" },
+          { "label": "0:30 架构", "sub": "60s 总目录图\nVPC 到 90/10", "accent": "sky" },
+          { "label": "1:30 实证", "sub": "60s images+\nevidence 19份", "accent": "emerald" },
+          { "label": "2:30 故障", "sub": "60s 10b/10c\n4 个真实踩坑", "accent": "rose" },
+          { "label": "3:30 取舍", "sub": "90s V1 vs V2\n局限与下一步", "accent": "violet" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "提前打开的演示标签页与直达话术清单（照读第 9 节逐字稿即可）",
+        "btn": "开始演示",
+        "headers": ["时间段", "切换标签 / 路径", "展示重点", "加分锚点"],
+        "highlight_row": 3,
+        "rows": [
+          ["0:00–0:30", "总目录 README 顶部", "KubeForge 定位", "不堆词，锚定 4 个工程问题"],
+          ["0:30–1:30", "总目录 Mermaid 架构图", "三段 CIDR / 7 端口", "GCE 灰度 90/10 + /readyz"],
+          ["1:30–2:30", "docs/images/ + evidence/", "代码/Helm/RBAC/零账单", "Trivy / 低基数 Loki / $0 关停"],
+          ["2:30–3:30", "10b / 10c 故障截图", "OOM/403/只读FS/262KB", "Grafana 256->512Mi 根治"],
+          ["3:30–5:00", "Jenkinsfile.v1 vs v2", "凭据剥离+selfHeal", "坦诚 Zonal 局限+client-go 规划"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:0",
+        "title": "提前排好 5 个标签页",
+        "text": "面试前 5 分钟关掉微信弹窗，按左侧顺序把架构总图、截图集、evidence/ 与 Jenkinsfile 预先打开。",
+        "action": "预开 5 个演示标签"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:1",
+        "title": "0:30 指图讲清流量链路",
+        "text": "从 VPC 三段无重叠 CIDR 讲到 Nginx -> Go -> Redis 与 90/10 金丝雀，顺带点出 7 端口 SSH 隧道零暴露。",
+        "action": "鼠标沿链路从左划到右"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:3",
+        "title": "2:30 重点抛真实踩坑",
+        "text": "主动讲透 SA 403、Loki 3.6 只读 FS、CRD 262KB --server-side 与 Grafana 256->512Mi OOM 四大实测坑。",
+        "action": "切到 10b/10c 故障图"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:4",
+        "title": "3:30 主动取舍 + 坦诚边界",
+        "text": "对照 Jenkinsfile.v1/v2 讲清剥离集群凭据动机，收尾坦诚 Zonal+Spot 实验边界并给出下一步规划。",
+        "action": "留 30s 邀面试官追问"
+      }
+    ],
+    "note": "严禁吹嘘「企业级百万并发」；诚实亮出 19 份 evidence/、真实故障截图与 $0 关停台账最能打动技术面试官！",
+    "footer": "示意图 · 演示路线导览（1:1 对齐 tutorials/11 第 9 节 5 分钟逐字稿）"
+  }
+]

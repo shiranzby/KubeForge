@@ -1,0 +1,1150 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "14h_ceph_dashboard_overview_webui.png",
+    "title": "Ceph Dashboard (:17000) 首页 HEALTH_OK 与 2 Hosts / 3 OSD / 60GiB 总览导览",
+    "subtitle": "经 SSH -L 17000 隧道安全打开内置 Web 面板，一屏核对健康灯、容量环与三大存储导航入口",
+    "tag": "Dashboard 总览",
+    "url": "http://127.0.0.1:17000/#/dashboard",
+    "app_name": "Ceph Dashboard (v18.2.4 Reef)",
+    "header_badge": "HEALTH_OK (目标稳态)",
+    "accent": "emerald",
+    "theme": "dark",
+    "sidebar": [
+      "*Dashboard (总览)",
+      "Cluster / OSDs",
+      "Pools (12 个存储池)",
+      "Block (RBD 块存储)",
+      "File Systems (CephFS)",
+      "Object Gateway (RGW)"
+    ],
+    "breadcrumbs": "Ceph Dashboard  /  Cluster Status  /  rook-ceph (port-forward 17000:7000)",
+    "kpis": [
+      {
+        "label": "集群健康状态",
+        "value": "HEALTH_OK",
+        "sub": "稳态全绿 (初始化短暂 WARN)",
+        "accent": "emerald"
+      },
+      {
+        "label": "主机与守护进程",
+        "value": "2 Hosts / 3 OSD",
+        "sub": "1 MON · 1 MGR · 2 MDS · 1 RGW",
+        "accent": "sky"
+      },
+      {
+        "label": "裸盘容量与用量",
+        "value": "60 GiB RAW",
+        "sub": "已用 188 MiB (0.30%)",
+        "accent": "amber"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "cards",
+        "title": "Inventory 资源盘点卡片（对齐 evidence/22 真实节点与服务计数）",
+        "cards": [
+          {
+            "title": "2 Hosts (Ubuntu)",
+            "sub": "hppv (.10) / s4hn (.11)",
+            "status": "2 Ready",
+            "accent": "emerald"
+          },
+          {
+            "title": "1 MON + 1 MGR",
+            "sub": "mon-a / pg_autoscaler",
+            "status": "Active",
+            "accent": "sky"
+          },
+          {
+            "title": "3 OSDs (BlueStore)",
+            "sub": "osd.0/1/2 (3×20GB Raw)",
+            "status": "3 up / 3 in",
+            "accent": "emerald"
+          },
+          {
+            "title": "12 Pools / 169 PGs",
+            "sub": "由 179 PGs 自动收敛",
+            "status": "Active+Clean (稳态预期)",
+            "accent": "violet"
+          },
+          {
+            "title": "2 MDS (kubeforge-fs)",
+            "sub": "1 active + 1 standby",
+            "status": "1/1 up, 1 standby",
+            "accent": "cyan"
+          },
+          {
+            "title": "1 RGW (ObjectStore)",
+            "sub": "ClusterIP :80 · S3",
+            "status": "Active",
+            "accent": "amber"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Capacity 容量水位与告警阈值（size=2 副本共享底层同一批 60 GiB 裸盘）",
+        "headers": [
+          "容量维度",
+          "当前实测",
+          "副本折算可用",
+          "告警阈值"
+        ],
+        "rows": [
+          [
+            "RAW 裸容量 (3×20GB)",
+            "60 GiB",
+            "单池 MAX AVAIL ~28 GiB",
+            "85% 预警 / 95% 停写"
+          ],
+          [
+            "已用空间 (初始化空池)",
+            "188 MiB (0.30%)",
+            "255 个内部元数据对象",
+            "OK 健康水位"
+          ],
+          [
+            "访问通道",
+            "127.0.0.1:17000",
+            "ssl: false (仅本地回环)",
+            "禁止公网暴露"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "核对顶部 HEALTH_OK 绿灯",
+        "text": "稳态下必须显示 HEALTH_OK；刚建完前 5-8 分钟可能短暂出现 HEALTH_WARN（如剩余 1s 恢复或默认池 size=3），用 ceph health detail 排查对齐。",
+        "action": "确认稳态转绿 HEALTH_OK"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:1",
+        "title": "对照 2 Hosts 与 3 OSD 计数",
+        "text": "确认 2 台 Ubuntu Worker、3 个 BlueStore OSD 全部 up/in，同时 1 MON、1 MGR、2 MDS（1 up + 1 standby）与 1 RGW 在线。",
+        "action": "核对 3 OSD 与组件数"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "看懂 60 GiB RAW 与 ~28 GiB 可用",
+        "text": "3 块 20GB 裸盘汇成 60 GiB 裸容量；按 size=2 双副本及元数据预留计算，任意副本池 MAX AVAIL 约为 28 GiB 且彼此共享。",
+        "action": "牢记 12 池共享同一容量"
+      },
+      {
+        "num": 4,
+        "zone": "sidebar",
+        "title": "左侧三大存储运维入口",
+        "text": "点 Cluster/OSDs 看坏盘与容量，点 Pools 查副本数，点 Block/File Systems/Object Gateway 管理 RBD、CephFS 与 S3 桶。",
+        "action": "按需切换左侧菜单"
+      }
+    ],
+    "note": "先在 k8s-mgr 解码 Secret rook-ceph-dashboard-password 再开 port-forward 17000:7000 --address=127.0.0.1，严禁把密码写入 Git。",
+    "footer": "示意图 · 界面分区导览（对齐第 5.2 节真实截图 14a 与 evidence/22-rook-ceph-status.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "14i_ceph_osd_bluestore_webui.png",
+    "title": "Ceph Dashboard OSD 列表页：识别 up/in 状态与 BlueStore 20GB 裸盘映射",
+    "subtitle": "直观对照 osd.0/1/2 在两台 Ubuntu Worker 上的物理盘符分布、reweight 权重与坏盘替换入口",
+    "tag": "OSD 与裸盘",
+    "url": "http://127.0.0.1:17000/#/osd",
+    "app_name": "Ceph Dashboard · Cluster / OSDs",
+    "header_badge": "3 up / 3 in · BlueStore",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "Dashboard (总览)",
+      "*Cluster / OSDs",
+      "Pools (12 个存储池)",
+      "Block (RBD)",
+      "File Systems (CephFS)",
+      "Object Gateway (RGW)"
+    ],
+    "breadcrumbs": "Cluster  /  OSDs  /  3 × 20GB pd-standard Raw Disks (deviceFilter: ^sd[b-z]$)",
+    "kpis": [
+      {
+        "label": "OSD 在线 / 入池",
+        "value": "3 up / 3 in",
+        "sub": "缺一即触发数据迁移",
+        "accent": "emerald"
+      },
+      {
+        "label": "存储引擎与设备类",
+        "value": "BlueStore / hdd",
+        "sub": "直写裸盘，零 ext4 层",
+        "accent": "blue"
+      },
+      {
+        "label": "总权重与分布",
+        "value": "0.05846 (1+2)",
+        "sub": "s4hn=1 盘 · hppv=2 盘",
+        "accent": "amber"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "OSD 守护进程明细（1:1 对齐 ceph osd tree 与 google-rook-osd-* 裸盘）",
+        "btn": "标记 Out",
+        "headers": [
+          "OSD ID",
+          "所在主机 (Host)",
+          "裸盘 / 盘符",
+          "状态",
+          "引擎 / 容量",
+          "权重"
+        ],
+        "highlight_row": 2,
+        "rows": [
+          [
+            "osd.0",
+            "s4hn (.11)",
+            "osd-2 (sdb)",
+            "up / in",
+            "BlueStore 20G",
+            "0.01949"
+          ],
+          [
+            "osd.1",
+            "hppv (.10)",
+            "osd-1 (sdb)",
+            "up / in",
+            "BlueStore 20G",
+            "0.01949"
+          ],
+          [
+            "osd.2",
+            "hppv (.10)",
+            "osd-3 (sdc)",
+            "up / in",
+            "BlueStore 20G",
+            "0.01949"
+          ]
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "安全换盘标准动作速查（先 out 迁走数据，切勿直接拔盘重启）",
+        "headers": [
+          "关键字段",
+          "正常含义",
+          "异常信号与处置"
+        ],
+        "rows": [
+          [
+            "up (进程态)",
+            "OSD Pod 存活可响应心跳",
+            "down -> 先查节点与 Pod 日志"
+          ],
+          [
+            "in (入池态)",
+            "CRUSH 正常向此盘分配 PG",
+            "坏盘先点 Mark Out 等 PG 恢复"
+          ],
+          [
+            "sda 系统盘",
+            "含 part1/14/15/16 分区",
+            "已被 ^sd[b-z]$ 正则严格排除"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "分清 up 与 in 两种独立状态",
+        "text": "up 表示守护进程正在运行，in 表示允许 CRUSH 写入副本。只有 3 up / 3 in 才算全量健康；维护坏盘时应先改为 out 触发自动迁数据。",
+        "action": "确认列表全绿 up / in"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "核对 osd.0 与 s4hn 裸盘映射",
+        "text": "s4hn 节点挂载 1 块 20GB rook-osd-2 (/dev/sdb)，对应 osd.0，host 权重约 0.01949（BlueStore 直写无 ext4/xfs 损耗）。",
+        "action": "对比 ceph osd tree"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:2",
+        "title": "关注 hppv 双盘与坏盘演练对象",
+        "text": "hppv 承载 osd.1 (sdb) 与 osd.2 (sdc) 共 2 块裸盘，总权重 0.03897。换盘演练选中 osd.2 后先点右上角标记 Out 等恢复完成。",
+        "action": "选中后点 Mark Out"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "BlueStore 严禁格式化或误碰 sda",
+        "text": "deviceFilter: ^sd[b-z]$ 确保系统盘 sda 绝对安全。若重装时出现 0 OSD，通常因旧裸盘残留分区或 LVM 签名未擦净。",
+        "action": "检查 lsblk -f 是否为空"
+      }
+    ],
+    "note": "线上替换坏盘务必等 ceph -w 显示 100% active+clean 后，再执行 ceph osd purge osd.2 --yes-i-really-mean-it。",
+    "footer": "示意图 · 界面分区导览（对齐 evidence/22-rook-disk-probe.txt 与第 5.7 节换盘 SOP）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "14j_ceph_pools_rbd_webui.png",
+    "title": "Ceph Dashboard Pools 与 RBD 块设备映像管理页导览 (RWO 单 Pod 独享)",
+    "subtitle": "看懂 12 个共享存储池与 MAX AVAIL ~28 GiB 算法，以及 rook-ceph-block 动态创建的 RBD 镜像",
+    "tag": "Pools 与 RBD",
+    "url": "http://127.0.0.1:17000/#/block/rbd",
+    "app_name": "Ceph Dashboard · Pools & Block (RBD)",
+    "header_badge": "RWO 独享块盘 · size=2",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "Dashboard (总览)",
+      "Cluster / OSDs",
+      "*Pools (12 个池)",
+      "Block / Images (RBD)",
+      "File Systems (CephFS)",
+      "Object Gateway (RGW)"
+    ],
+    "breadcrumbs": "Block  /  Images (RBD)  /  Pool: replicapool  /  StorageClass: rook-ceph-block",
+    "kpis": [
+      {
+        "label": "总存储池数量",
+        "value": "12 Pools",
+        "sub": "1 块 + 2 文件 + 1 MGR + 8 RGW",
+        "accent": "blue"
+      },
+      {
+        "label": "核心块池副本",
+        "value": "size=2 / osd",
+        "sub": "2 节点防卡 undersized",
+        "accent": "amber"
+      },
+      {
+        "label": "单池最大可用",
+        "value": "~28 GiB",
+        "sub": "共享 60 GiB 裸盘池",
+        "accent": "emerald"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "代表性存储池实测表（共 12 个池，完整数据见 evidence/22 ceph df）",
+        "headers": [
+          "Pool 名称",
+          "ID / PGs",
+          "用途",
+          "STORED / USED",
+          "MAX AVAIL"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "replicapool",
+            "2 / 32",
+            "RBD 块 (RWO)",
+            "19 B / 8 KiB",
+            "28 GiB"
+          ],
+          [
+            "kubeforge-fs-meta",
+            "4 / 16",
+            "CephFS 元数据",
+            "10 KiB / 80 KiB",
+            "28 GiB"
+          ],
+          [
+            "kubeforge-fs-repl",
+            "6 / 32",
+            "CephFS 数据池",
+            "0 B / 0 B",
+            "28 GiB"
+          ],
+          [
+            ".mgr (2x 放大)",
+            "9 / 1",
+            "MGR 状态池",
+            "577K / 1.1M",
+            "28 GiB"
+          ],
+          [
+            "*.rgw.* (共 8 池)",
+            "1,3,5..12",
+            "S3 内部依赖池",
+            "~11K / ~488K",
+            "28 GiB"
+          ]
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "RBD 块设备映像特征（StorageClass: rook-ceph-block 动态置备）",
+        "headers": [
+          "参数 / 特性",
+          "当前配置值",
+          "新手理解与生产建议"
+        ],
+        "rows": [
+          [
+            "CSI Provisioner",
+            "rook-ceph.rbd.csi.ceph.com",
+            "需开启 csi.enableRbdDriver=true"
+          ],
+          [
+            "Format / Features",
+            "imageFormat=2 / layering",
+            "支持快照与克隆，兼容老内核"
+          ],
+          [
+            "访问模式 / 回收",
+            "RWO · Delete (可扩容)",
+            "生产数据库请改 Retain 防误删"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "从 Pools 页核对 12 个存储池",
+        "text": "除了业务定义的 replicapool，CephFS 会自动建 2 个池、MGR 占 1 个 .mgr 池、RGW 自动建 8 个内部池，合计正好 12 个 Pools。",
+        "action": "点击 Pools 查副本数"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "replicapool 专供 RBD 块存储",
+        "text": "因只有 2 台主机却有 3 块盘，failureDomain 设为 osd、size=2。若错设 host + size=3 会永久卡在 undersized。",
+        "action": "核对 osd 故障域与 32 PG"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:3",
+        "title": ".mgr 实证 2 倍副本空间放大",
+        "text": "真实快照中 .mgr 写入 STORED 577 KiB，实际占用磁盘 USED 1.1 MiB，正好 2 倍放大；所有池共享同一批 28 GiB 上限。",
+        "action": "勿将 12×28 GiB 相加"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "RBD 严禁多节点 Pod 同时写入",
+        "text": "RBD 挂载 ext4/xfs 仅支持 RWO 单节点独享，最适合数据库与 MQ。若误当 RWX 跨节点挂载会直接报 Multi-Attach error。",
+        "action": "多 Pod 共享请改用 CephFS"
+      }
+    ],
+    "note": "动态申请 RBD 块盘必须确保 Helm 安装时开启 --set csi.enableRbdDriver=true，并在 StorageClass 声明 layering 特性。",
+    "footer": "示意图 · 界面分区导览（对齐 storageclass-rbd.yaml 与 evidence/22 ceph df 快照）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "14k_cephfs_mds_volumes_webui.png",
+    "title": "CephFS 文件系统与双 MDS (Active/Standby) 多 Pod 共享 RWX 界面导览",
+    "subtitle": "查看 kubeforge-fs 元数据与数据双池、1 active + 1 standby MDS 状态及跨节点同时读写卷",
+    "tag": "CephFS RWX",
+    "url": "http://127.0.0.1:17000/#/cephfs",
+    "app_name": "Ceph Dashboard · File Systems (CephFS)",
+    "header_badge": "RWX 跨节点共享 · kubeforge-fs",
+    "accent": "cyan",
+    "theme": "light",
+    "sidebar": [
+      "Dashboard (总览)",
+      "Cluster / OSDs",
+      "Pools (12 个池)",
+      "Block (RBD)",
+      "*File Systems (CephFS)",
+      "Object Gateway (RGW)"
+    ],
+    "breadcrumbs": "File Systems  /  kubeforge-fs  /  MDS Daemons & Active RWX Volumes",
+    "kpis": [
+      {
+        "label": "文件系统健康",
+        "value": "1/1 healthy",
+        "sub": "kubeforge-fs (POSIX 共享)",
+        "accent": "emerald"
+      },
+      {
+        "label": "双 MDS 角色状态",
+        "value": "1 Active / 1 Standby",
+        "sub": "mds-a 主 · mds-b 热备快照态",
+        "accent": "cyan"
+      },
+      {
+        "label": "CSI 动态供应类",
+        "value": "rook-cephfs",
+        "sub": "支持 ReadWriteMany (RWX)",
+        "accent": "sky"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "MDS 元数据服务器列表（对齐 evidence/22：mds: 1/1 daemons up, 1 standby）",
+        "headers": [
+          "Daemon 名称",
+          "运行节点",
+          "角色状态",
+          "服务对象 / 说明"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "kubeforge-fs-a",
+            "...-s4hn (10.10.0.11)",
+            "up:active",
+            "实时响应目录树 / inode / 锁"
+          ],
+          [
+            "kubeforge-fs-b",
+            "...-s4hn (10.10.0.11)",
+            "up:standby",
+            "热备待命 (实测双 MDS Pod)"
+          ]
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "关联存储池与 K8s RWX 验证 PVC（demo-rwx-pods.yaml）",
+        "headers": [
+          "对象 / 资源名",
+          "类型 / 池",
+          "访问模式 / 规格",
+          "状态核验"
+        ],
+        "rows": [
+          [
+            "kubeforge-fs-metadata",
+            "Metadata Pool",
+            "16 PGs · size=2 (osd)",
+            "OK 健康"
+          ],
+          [
+            "kubeforge-fs-replicated",
+            "Data Pool",
+            "32 PGs · size=2 (osd)",
+            "OK 健康"
+          ],
+          [
+            "shared-cephfs-rwx",
+            "PVC (default)",
+            "RWX · 1Gi · rook-cephfs",
+            "需启 CephFS CSI (防 Pending)"
+          ],
+          [
+            "cephfs-rwx-demo (×2)",
+            "Deployment",
+            "双 Pod 同写 /mnt/shared/hello.log",
+            "跨节点追加验证"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:4",
+        "title": "从 File Systems 查看共享盘",
+        "text": "与无 MDS 的 RBD 不同，CephFS 需要独立的元数据池和 MDS 进程维护 POSIX 目录树与文件锁，才能安全支持多节点同时读写。",
+        "action": "点击 kubeforge-fs 详情"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "核对 Active 与 Standby 双 MDS",
+        "text": "仓库 YAML 设 activeCount=1（activeStandby=false），真实集群快照呈现 1 active + 1 standby 双 MDS Pod，主挂秒级切换。",
+        "action": "确认至少 1 个 up:active"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "记住生产跨节点打散 MDS",
+        "text": "实验 2 节点里双 MDS 同落 s4hn；线上生产务必开启 activeStandby: true 并用反亲和将主备分散到不同故障域宿主机。",
+        "action": "生产切记开启跨主机反亲和"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "防 Pending 先查 CephFS CSI",
+        "text": "若 shared-cephfs-rwx 长期卡 Pending 且 demo Pod 0/2 超时，立即检查安装时是否漏传 --set csi.enableCephfsDriver=true。",
+        "action": "跑 kubectl get csidrivers"
+      }
+    ],
+    "note": "相比 GCP 托管 Filestore（1 TiB 起购），CephFS 可用 3×20GB 裸盘低成本验证多 Pod 共享附件与 LLM 模型权重挂载。",
+    "footer": "示意图 · 界面分区导览（对齐 storageclass-cephfs.yaml 与 demo-rwx-pods.yaml）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "14l_ceph_rgw_s3_buckets_webui.png",
+    "title": "RGW 对象网关 S3 Bucket 与 Access/Secret Key 管理界面导览",
+    "subtitle": "拆解 kubeforge-store (:80) 与 ObjectBucketClaim 自动签发的桶名 ConfigMap 及 AK/SK Secret",
+    "tag": "RGW 对象网关",
+    "url": "http://127.0.0.1:17000/#/rgw/bucket",
+    "app_name": "Ceph Dashboard · Object Gateway (RGW)",
+    "header_badge": "S3 API · ClusterIP :80",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Dashboard (总览)",
+      "Cluster / OSDs",
+      "Pools (12 个池)",
+      "Block (RBD)",
+      "File Systems (CephFS)",
+      "*Object Gateway (RGW)"
+    ],
+    "breadcrumbs": "Object Gateway  /  Buckets & Users  /  kubeforge-store (Port 80)",
+    "kpis": [
+      {
+        "label": "RGW 网关实例",
+        "value": "1 Active",
+        "sub": "rook-ceph-rgw-kubeforge-store:80",
+        "accent": "emerald"
+      },
+      {
+        "label": "内部依赖池数",
+        "value": "8 Pools",
+        "sub": ".rgw.root + 7 个业务子池",
+        "accent": "amber"
+      },
+      {
+        "label": "动态申领方式",
+        "value": "OBC (rook-ceph-bucket)",
+        "sub": "免敲 radosgw-admin",
+        "accent": "sky"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Buckets 对象桶列表（由 kubeforge-artifacts-obc 自动创建）",
+        "btn": "创建 Bucket",
+        "headers": [
+          "Bucket 名称",
+          "Owner / 来源",
+          "内部数据池",
+          "访问协议 / 状态"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "kubeforge-artifacts-*",
+            "OBC (kubeforge)",
+            "*.rgw.buckets.data",
+            "S3 :80 · OK"
+          ],
+          [
+            "harbor-registry (预留)",
+            "未来制品库扩展",
+            "size=2 (osd 域)",
+            "零节点磁盘挂载"
+          ]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "OBC 自动在 kubeforge 空间生成的连接凭据（已脱敏展示）",
+        "fields": [
+          {
+            "k": "ConfigMap",
+            "v": "kubeforge-artifacts-obc (BUCKET_HOST / BUCKET_NAME / PORT:80)"
+          },
+          {
+            "k": "Secret (AK)",
+            "v": "AWS_ACCESS_KEY_ID = <redacted-from-secret>",
+            "btn": "复制示例"
+          },
+          {
+            "k": "Secret (SK)",
+            "v": "AWS_SECRET_ACCESS_KEY = <redacted-do-not-commit>"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:5",
+        "title": "定位 Object Gateway 管理菜单",
+        "text": "RGW 在 Ceph 上层提供兼容 S3 的 HTTP REST 接口，业务 Pod 只需发 PUT/GET 请求，完全不需要挂载任何块设备或文件系统。",
+        "action": "展开 Buckets / Users 页"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "理解 OBC 自动开桶机制",
+        "text": "提交 ObjectBucketClaim (generateBucketName: kubeforge-artifacts) 后，Rook 自动在 RGW 建桶并回填 Bucket 信息，流程像申请 PVC 一样丝滑。",
+        "action": "核对 Bucket 绑定状态"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "从 ConfigMap 与 Secret 注入应用",
+        "text": "Pod 通过 envFrom 引用同名 ConfigMap（获取内网 Endpoint 与桶名）和 Secret（获取 AK/SK），无需手工拼接或硬编码凭据。",
+        "action": "kubectl -n kubeforge get obc"
+      },
+      {
+        "num": 4,
+        "zone": "field:1:2",
+        "title": "严禁将真实 AK/SK 明文入库",
+        "text": "Dashboard 查看或 kubectl 解码 Secret 时注意打码防泄漏；生产环境建议为不同应用拆分独立桶用户与最小读写配额。",
+        "action": "确认密钥未写入 Git 仓"
+      }
+    ],
+    "note": "RGW 对象网关 Service 仅暴露集群内 ClusterIP :80，对接备份归档、制品库或跨团队文件分享最省节点内存。",
+    "footer": "示意图 · 界面分区导览（对齐 object-store-rgw.yaml · 密钥字段已脱敏）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "14m_gcp_attach_3x20g_raw_disks_webui.png",
+    "title": "GCP Console 给双 Worker 挂载 3 块未格式化 20GB rook-osd-* 裸盘导览",
+    "subtitle": "必须使用 Owner 凭证创建并绑定 3×20GB pd-standard 裸盘，保持无分区留白交由 BlueStore 接管",
+    "tag": "GCP 挂裸盘",
+    "url": "https://console.cloud.google.com/compute/disks?project=k8s-learn-shy",
+    "app_name": "GCP Console · Compute Engine / Disks",
+    "header_badge": "需 Owner 凭证 (禁提权 SA)",
+    "accent": "slate",
+    "theme": "light",
+    "sidebar": [
+      "VM instances",
+      "*Disks (磁盘列表)",
+      "Snapshots",
+      "Kubernetes clusters",
+      "IAM & Admin"
+    ],
+    "breadcrumbs": "k8s-learn-shy  /  us-central1-a  /  Compute Engine  /  Disks (筛选: rook-osd-*)",
+    "kpis": [
+      {
+        "label": "裸盘总规模",
+        "value": "3 × 20 GB",
+        "sub": "pd-standard (共 60 GiB RAW)",
+        "accent": "blue"
+      },
+      {
+        "label": "跨节点挂载布局",
+        "value": "2 盘 + 1 盘",
+        "sub": "hppv=osd-1,3 · s4hn=osd-2",
+        "accent": "emerald"
+      },
+      {
+        "label": "权限边界约束",
+        "value": "Owner 执行",
+        "sub": "k8s-mgr-sa 无建盘权限 (403)",
+        "accent": "rose"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "rook-osd-* 磁盘清单与设备名映射（对应 attach_gke_osd_disks.sh）",
+        "btn": "+ Attach disk",
+        "headers": [
+          "磁盘名称",
+          "大小 / 类型",
+          "挂载目标节点",
+          "device-name",
+          "分区状态"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "rook-osd-1",
+            "20 GB pd-standard",
+            "...-hppv (node0)",
+            "rook-osd-1 (-> sdb)",
+            "Raw 未格式化 OK"
+          ],
+          [
+            "rook-osd-2",
+            "20 GB pd-standard",
+            "...-s4hn (node1)",
+            "rook-osd-2 (-> sdb)",
+            "Raw 未格式化 OK"
+          ],
+          [
+            "rook-osd-3",
+            "20 GB pd-standard",
+            "...-hppv (node0)",
+            "rook-osd-3 (-> sdc)",
+            "Raw 未格式化 OK"
+          ]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "VM 编辑 -> 挂接现有磁盘关键参数（与脚本保持 1:1 一致）",
+        "fields": [
+          {
+            "k": "Disk source",
+            "v": "rook-osd-{1,2,3} (us-central1-a · 严禁选系统盘)"
+          },
+          {
+            "k": "Device name",
+            "v": "rook-osd-{1,2,3} (生成 /dev/disk/by-id/google-*)"
+          },
+          {
+            "k": "Mode / Format",
+            "v": "Read/write · 保持空白未格式化 (禁止 mkfs.ext4!)"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "panel:0:btn",
+        "title": "必须用项目 Owner 凭证创建挂载",
+        "text": "最小权限下 k8s-mgr-sa 没有 compute.disks.create，在管理机直接跑脚本会报 403。请在本机 PowerShell 或 GCP Console 用 Owner 账号操作。",
+        "action": "确认当前为 Owner 账号"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "3 块盘按 2+1 分布到双 Worker",
+        "text": "脚本动态获取节点数组后挂载：rook-osd-1/3 到 hppv (sdb/sdc)，rook-osd-2 到 s4hn (sdb)，保证跨节点至少拥有双副本位置。",
+        "action": "核对 In use by 节点名"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "显式指定 device-name 固定路径",
+        "text": "传入 --device-name=rook-osd-N 后，节点内会生成稳定的 /dev/disk/by-id/google-rook-osd-N 符号链接，方便探针核验。",
+        "action": "对照 evidence/22 探针输出"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "严禁格式化、分区或忘记销毁",
+        "text": "BlueStore 需要纯净裸盘（不能有 -part1 后缀）。实验停用超 3 天务必运行 detach_gke_osd_disks.sh 删除，避免产生静置云盘费。",
+        "action": "核对磁盘无分区与孤儿盘"
+      }
+    ],
+    "note": "3×20GB pd-standard 静置月费约 $2.4/月（约 $0.04/GiB-月），跨周停学记得先解绑再删除。",
+    "footer": "示意图 · 界面分区导览（对齐 labs/02-rook-ceph/attach_gke_osd_disks.sh 与 evidence/22）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "14n_rook_ceph_2worker_osd_topology.png",
+    "title": "Rook-Ceph 在双 Ubuntu Worker 与 3×20GB 裸盘上的物理组件放置拓扑",
+    "subtitle": "真实映射 evidence/22 Pod 分布：provider: host 直通宿主网络 (10.10.0.10/11) 消除 Overlay 封包损耗",
+    "tag": "物理部署拓扑",
+    "ingress_bar": "宿主机网络加速：network.provider: host  |  Dashboard 仅回环 port-forward 127.0.0.1:17000 -> rook-ceph-mgr-dashboard:7000  |  RGW ClusterIP :80",
+    "columns": [
+      {
+        "title": "GKE Master + k8s-mgr",
+        "role": "托管控制面 & 外部运维机",
+        "spec": "Helm v1.15.6 / Owner 挂盘",
+        "accent": "slate",
+        "badge": "控制与运维",
+        "groups": [
+          {
+            "label": "控制面与管理入口",
+            "accent": "slate",
+            "pods": [
+              {
+                "name": "kube-apiserver (托管)",
+                "meta": "注册 CephCluster / CSIDriver",
+                "accent": "slate"
+              },
+              {
+                "name": "k8s-mgr 运维终端",
+                "meta": "helm + kubectl + 17000 隧道",
+                "accent": "blue"
+              },
+              {
+                "name": "本机 PowerShell (Owner)",
+                "meta": "专责建/删 3×20GB rook-osd",
+                "accent": "rose"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "k8s-mgr-sa 无建盘权限 (最小权限)"
+        ]
+      },
+      {
+        "title": "worker-hppv",
+        "role": "UBUNTU_CONTAINERD · node0",
+        "spec": "e2-standard-2 · 10.10.0.10",
+        "accent": "emerald",
+        "badge": "2 OSD 节点",
+        "groups": [
+          {
+            "label": "Ceph 存储引擎 (hostNetwork)",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "rook-ceph-osd-1",
+                "meta": "10.10.0.10 · BlueStore (sdb)",
+                "accent": "emerald"
+              },
+              {
+                "name": "rook-ceph-osd-2",
+                "meta": "10.10.0.10 · BlueStore (sdc)",
+                "accent": "emerald"
+              }
+            ]
+          },
+          {
+            "label": "初始化与验证",
+            "accent": "sky",
+            "pods": [
+              {
+                "name": "osd-prepare Job",
+                "meta": "10.20.0.20 · Completed (已扫盘)",
+                "accent": "sky"
+              },
+              {
+                "name": "cephfs-rwx-demo Pod A",
+                "meta": "挂载 shared-cephfs-rwx (RWX)",
+                "accent": "cyan"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "sda (系统盘 · ^sd[b-z]$ 保护)",
+          "rook-osd-1 -> /dev/sdb (20GB)",
+          "rook-osd-3 -> /dev/sdc (20GB)"
+        ]
+      },
+      {
+        "title": "worker-s4hn",
+        "role": "UBUNTU_CONTAINERD · node1",
+        "spec": "e2-standard-2 · 10.10.0.11",
+        "accent": "blue",
+        "badge": "1 OSD + 控制脑",
+        "groups": [
+          {
+            "label": "控制脑与协议网关 (hostNet)",
+            "accent": "amber",
+            "pods": [
+              {
+                "name": "mon-a + mgr-a",
+                "meta": "10.10.0.11 · 仲裁 / :7000",
+                "accent": "amber"
+              },
+              {
+                "name": "mds-a (up) / mds-b (stby)",
+                "meta": "10.10.0.11 · CephFS 元数据",
+                "accent": "cyan"
+              },
+              {
+                "name": "rgw-kubeforge-store-a",
+                "meta": "10.10.0.11 · S3 HTTP :80",
+                "accent": "amber"
+              },
+              {
+                "name": "rook-ceph-osd-0",
+                "meta": "10.10.0.11 · BlueStore (sdb)",
+                "accent": "emerald"
+              }
+            ]
+          },
+          {
+            "label": "编排器与工具箱 (Pod 网络)",
+            "accent": "violet",
+            "pods": [
+              {
+                "name": "operator / tools",
+                "meta": "10.20.1.10 / .12 · ceph -s",
+                "accent": "violet"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "sda (系统盘 · ^sd[b-z]$ 保护)",
+          "rook-osd-2 -> /dev/sdb (20GB)"
+        ]
+      }
+    ],
+    "daemonsets": [
+      {
+        "name": "rook-ceph-exporter",
+        "meta": "10.10.0.10 / .11 :9926"
+      },
+      {
+        "name": "csi-rbdplugin",
+        "meta": "需 enableRbdDriver=true"
+      },
+      {
+        "name": "csi-cephfsplugin",
+        "meta": "需 enableCephfsDriver=true"
+      },
+      {
+        "name": "kube-proxy / cni",
+        "meta": "VPC-Native 底座"
+      }
+    ],
+    "bottom_compare": "数据流与故障域：60 GiB RAW (3×20GB)  ->  failureDomain: osd, size=2  ->  主从副本分散至 osd.0 (s4hn) 与 osd.1/2 (hppv) (~28 GiB 可用)",
+    "note": "本拓扑如实映射 2 节点实验环境（1 MON、1 RGW、mds 1+1）；线上生产须至少 3 节点跨主机/AZ、3 MON、failureDomain: host + size=3。",
+    "footer": "对齐 labs/02-rook-ceph/cluster-gke-ubuntu.yaml 与 evidence/22-rook-ceph-status.txt"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "14o_cos_vs_ubuntu_kernel_matrix.png",
+    "title": "GKE 节点镜像硬核对比：COS_CONTAINERD 缺内核模块失败 vs UBUNTU_CONTAINERD 原生通过",
+    "subtitle": "为什么部署 Rook-Ceph 前必须重建/指定 --image-type=UBUNTU_CONTAINERD，一表避开最隐蔽的挂载报错",
+    "tag": "OS 内核对照",
+    "columns": [
+      {
+        "title": "COS_CONTAINERD (GKE 默认)",
+        "sub": "Container-Optimized OS · 极致裁剪",
+        "accent": "rose",
+        "badge": "Rook-Ceph 必败",
+        "items": [
+          {
+            "k": "内核 rbd / ceph 模块",
+            "v": "已被官方安全策略裁剪剔除，无法执行 modprobe 加载，不支持 RBD/CephFS 内核态挂载"
+          },
+          {
+            "k": "典型报错现象",
+            "v": "Pod 永久卡在 ContainerCreating，Events 报 modprobe: FATAL: Module rbd not found"
+          },
+          {
+            "k": "文件系统与兼容性",
+            "v": "根文件系统高度只读（/var/lib 路径受限），无法手工补装内核头文件或 Ceph 驱动包"
+          },
+          {
+            "k": "适用场景",
+            "v": "仅适合跑纯无状态微服务，或只使用 GCP 托管 GCE PD (standard-rwo) 云盘的集群"
+          }
+        ]
+      },
+      {
+        "title": "UBUNTU_CONTAINERD (本课程统一)",
+        "sub": "Ubuntu 24.04.5 LTS · Kernel 6.8.0-1066-gke",
+        "accent": "emerald",
+        "badge": "原生通过推荐",
+        "recommended": true,
+        "items": [
+          {
+            "k": "内核 rbd / ceph 模块",
+            "v": "原生内置完整 rbd 与 ceph 内核驱动，Rook CSI 挂载块盘与共享文件系统开箱即用"
+          },
+          {
+            "k": "真实实测结果",
+            "v": "3×20GB 裸盘顺利初始化 BlueStore OSD，识别 /dev/disk/by-id/google-rook-osd-{1..3}"
+          },
+          {
+            "k": "运维与排障体验",
+            "v": "可正常写 /var/lib/rook 元数据，排查磁盘签名可使用完整 lsblk / wipefs / sgdisk 工具"
+          },
+          {
+            "k": "课程切换成本",
+            "v": "全课程 standard (2×e2-standard-2 Spot, 4C/16G) 默认选用，切入第 14 册零重建"
+          }
+        ]
+      }
+    ],
+    "note": "创建 GKE 集群时务必在 up_gke.sh 显式锁死 --image-type=UBUNTU_CONTAINERD；若已有 COS 集群须新建 Ubuntu 节点池迁移。",
+    "footer": "对齐 tutorials/14 第 2.1 节与 scripts/up_gke.sh 默认镜像策略"
+  },
+  {
+    "type": "step_guide",
+    "output": "14p_rook_install_csi_enable_step.png",
+    "title": "Rook v1.15.6 安装 + 显式开启 RBD/CephFS CSI + 挂盘 + 验收 HEALTH_OK 四步 SOP",
+    "subtitle": "固化本次上云真实踩坑经验，严格按 1 -> 4 顺序操作，彻底杜绝 403 建盘失败与 PVC Pending",
+    "tag": "安装验收 SOP",
+    "layout": "2x2",
+    "card_height": 252,
+    "steps": [
+      {
+        "num": 1,
+        "title": "Owner 凭证挂载 3×20GB 裸盘",
+        "badge": "防 403 越权",
+        "accent": "slate",
+        "where": "本机 PowerShell (Owner 账号)",
+        "desc": "确认节点为 UBUNTU_CONTAINERD 后创建并挂载 rook-osd-1..3 未格式化裸盘（hppv 两块、s4hn 一块），严禁手动 mkfs。",
+        "cmd": "bash labs/02-rook-ceph/attach_gke_osd_disks.sh",
+        "verify": "探针可见 google-rook-osd-{1,2,3} 且无 part1"
+      },
+      {
+        "num": 2,
+        "title": "Helm 装 Rook 并显式启双 CSI",
+        "badge": "核心避坑",
+        "accent": "rose",
+        "where": "k8s-mgr 管理机终端",
+        "desc": "Rook v1.15.6 Chart 务必显式打开 RBD 与 CephFS 两个 CSI 开关，否则 StorageClass 虽在但 PVC 永久卡 Pending。",
+        "cmd": "helm upgrade --install rook-ceph rook-release/rook-ceph -n rook-ceph --version v1.15.6\n  --create-namespace --set csi.enableRbdDriver=true --set csi.enableCephfsDriver=true --wait",
+        "verify": "kubectl get csidrivers 见 rbd 与 cephfs 两项"
+      },
+      {
+        "num": 3,
+        "title": "部署 CephCluster 与三大存储类",
+        "badge": "Ceph v18.2.4",
+        "accent": "blue",
+        "where": "k8s-mgr 管理机终端",
+        "desc": "应用 cluster-gke-ubuntu.yaml (provider: host, ^sd[b-z]$)，待 Ready 后依次创建 RBD、CephFS 与 RGW 清单。",
+        "cmd": "kubectl apply -f labs/02-rook-ceph/cluster-gke-ubuntu.yaml\nkubectl apply -f labs/02-rook-ceph/{storageclass-rbd,storageclass-cephfs,object-store-rgw}.yaml",
+        "verify": "kubectl get sc 见 block/cephfs/bucket 三类"
+      },
+      {
+        "num": 4,
+        "title": "进 tools 验收 3 OSD 与 HEALTH_OK",
+        "badge": "绿灯放行",
+        "accent": "emerald",
+        "where": "rook-ceph-tools Pod 内",
+        "desc": "检查 3 osds up/in 与 60 GiB RAW；若短暂 HEALTH_WARN，查 ceph health detail 是否默认池 size=3，实验环境调至 size=2。",
+        "cmd": "kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph -s",
+        "verify": "HEALTH_OK 且 shared-cephfs-rwx 状态为 Bound"
+      }
+    ],
+    "note": "也可以先挂完裸盘后直接执行一键脚本 bash scripts/lab_profile.sh up storage（已内置 v1.15.6 双 CSI 开关）。",
+    "footer": "对齐 scripts/lab_profile.sh 第 82-92 行与 tutorials/14 第 3、5.6 节"
+  },
+  {
+    "type": "step_guide",
+    "output": "14q_rook_teardown_clean_disk_step.png",
+    "title": "彻底清理 Rook-Ceph 防 Terminating 卡死与 $ 裸盘漏扣四步 SOP",
+    "subtitle": "严守由上到下逆序卸载铁律，确保零 finalizer 残留、零孤儿 rook-osd-* 计费云盘",
+    "tag": "安全销毁 SOP",
+    "layout": "2x2",
+    "card_height": 252,
+    "steps": [
+      {
+        "num": 1,
+        "title": "先删业务 Pod、PVC 与 OBC",
+        "badge": "解除引用",
+        "accent": "blue",
+        "where": "k8s-mgr 管理机终端",
+        "desc": "最先删除 demo-rwx-pods（含 shared-cephfs-rwx PVC）与 RGW 的 ObjectBucketClaim，防止底层池因活跃挂载拒绝释放。",
+        "cmd": "kubectl delete -f labs/02-rook-ceph/demo-rwx-pods.yaml --ignore-not-found\nkubectl delete -f labs/02-rook-ceph/object-store-rgw.yaml --ignore-not-found",
+        "verify": "kubectl get pvc -A 无 rook-ceph* 占用"
+      },
+      {
+        "num": 2,
+        "title": "删存储类与 CephCluster CR",
+        "badge": "防卡死关键",
+        "accent": "amber",
+        "where": "k8s-mgr 管理机终端",
+        "desc": "依次删除 CephFilesystem、CephBlockPool 及核心 CephCluster，让 Operator 趁还在运行时主动摘除保护性 finalizer。",
+        "cmd": "kubectl delete -f labs/02-rook-ceph/storageclass-{cephfs,rbd}.yaml\nkubectl delete -f labs/02-rook-ceph/cluster-gke-ubuntu.yaml --ignore-not-found",
+        "verify": "kubectl -n rook-ceph get cephcluster 为空"
+      },
+      {
+        "num": 3,
+        "title": "卸载 Helm Release 与命名空间",
+        "badge": "清空控制器",
+        "accent": "violet",
+        "where": "k8s-mgr 管理机终端",
+        "desc": "确认 CR 清空后再执行 helm uninstall 并删 rook-ceph NS；若仍卡 Terminating，先核实零业务数据再按官方文档清 finalizer。",
+        "cmd": "helm uninstall rook-ceph -n rook-ceph && kubectl delete ns rook-ceph --ignore-not-found",
+        "verify": "kubectl get ns rook-ceph 报 NotFound"
+      },
+      {
+        "num": 4,
+        "title": "Owner 解绑并删 3 块裸盘",
+        "badge": "账单归 $0",
+        "accent": "rose",
+        "where": "本机 PowerShell (Owner 账号)",
+        "desc": "节点池缩 0 或停机不会自动删附加裸盘！务必用 Owner 执行脚本 detach 并 delete rook-osd-1..3，杜绝 $2.4/月静置费。",
+        "cmd": "bash labs/02-rook-ceph/detach_gke_osd_disks.sh",
+        "verify": "gcloud compute disks list 无 rook-osd-*"
+      }
+    ],
+    "note": "也可直接调用 bash scripts/lab_profile.sh down storage 自动完成步骤 1-4，随后再核验 GCP 磁盘列表确认零残留。",
+    "footer": "对齐 labs/02-rook-ceph/detach_gke_osd_disks.sh 与 scripts/lab_profile.sh 第 162-172 行"
+  }
+]

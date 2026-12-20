@@ -1,0 +1,375 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "08d_push_ci_vs_pull_gitops_security.png",
+    "title": "Push CI 直连推送 (V1) vs Pull GitOps 声明式拉取 (V2) 安全边界对照",
+    "subtitle": "为什么从 Jenkins 直调 kubectl apply 演进为 Argo CD 主动拉取 Git，是云原生安全分水岭？",
+    "tag": "GitOps 演进",
+    "rows": [
+      {
+        "label": "V1 Push 模式\n高危凭据暴露",
+        "accent": "rose",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "p1",
+            "title": "开发者 git push",
+            "badge": "Jenkinsfile.v1",
+            "body": "触发代码校验 -> 构建镜像\nTrivy 漏洞扫描 -> 推 AR",
+            "accent": "slate",
+            "num": 1
+          },
+          {
+            "id": "p2",
+            "title": "Jenkins 持集群管理员钥匙",
+            "badge": "高危隐患!",
+            "body": "长期存放 kubeconfig / SA Token\n一旦插件爆漏洞，攻击者可直接\n拿钥匙接管整座生产集群!",
+            "accent": "rose",
+            "highlight": true,
+            "num": 2
+          },
+          {
+            "id": "p3",
+            "title": "GKE 集群 (无漂移感知)",
+            "badge": "状态分叉",
+            "body": "半夜人工 kubectl scale 后\nGit 与线上永久不一致\n回滚要翻构建号重跑",
+            "accent": "amber",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "V2 Pull GitOps\n零凭据外泄",
+        "accent": "emerald",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "g1",
+            "title": "Jenkins 纯 CI 流水线",
+            "badge": "零集群凭据!",
+            "body": "go test -> build -> trivy -> push\n彻底删掉 kubectl 命令\n仅用 yq 更新 values.yaml tag",
+            "accent": "sky",
+            "num": 4
+          },
+          {
+            "id": "g2",
+            "title": "Git 唯一事实源 (SSOT)",
+            "badge": "可审计回滚",
+            "body": "外部 GitHub 或集群内 git-server\n每次变更留下 Commit SHA\ngit revert 一键声明式回滚",
+            "accent": "violet",
+            "num": 5
+          },
+          {
+            "id": "g3",
+            "title": "Argo CD 控制器 (集群内)",
+            "badge": "selfHeal 自愈",
+            "body": "只读拉取 Git 渲染 Helm\n秒级发现 OutOfSync 亮黄灯\nDIFF 对比后自动纠偏回稳态",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "p1", "to": "p2", "label": "触发", "accent": "slate" },
+      { "from": "p2", "to": "p3", "label": "kubectl apply", "color": "#dc2626" },
+      { "from": "g1", "to": "g2", "label": "仅提交 Tag", "accent": "sky" },
+      { "from": "g2", "to": "g3", "label": "主动 Pull", "color": "#059669" }
+    ],
+    "note": "线上大促紧急手工扩容前，务必先关闭 Argo CD selfHeal，否则 5 秒后会被自动缩回；止血后再将新副本数补进 Git。",
+    "footer": "对应仓库：jenkins/Jenkinsfile.v1、jenkins/Jenkinsfile.v2 与 argocd/application.yaml"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "08e_helm_values_render_anatomy.png",
+    "title": "Helm values.yaml 核心旋钮与 CI 精确更新避坑解剖",
+    "subtitle": "对照 deploy/helm/kube-forge/values.yaml：为何禁用全局 sed，以及 HPA 与 Argo CD 的协作细节",
+    "tag": "Helm 解剖",
+    "file_label": "deploy/helm/kube-forge/values.yaml (key fields)",
+    "lines": [
+      "replicaCount: 2",
+      "image:",
+      "  repository: us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go",
+      "  tag: \"v2.2.0\"",
+      "serviceAccount:",
+      "  automountServiceAccountToken: false",
+      "env:",
+      "  enableDebugFault: \"false\"",
+      "  redisRequired: \"true\"",
+      "autoscaling:",
+      "  enabled: true",
+      "  minReplicas: 2",
+      "  maxReplicas: 5",
+      "  targetCPUUtilizationPercentage: 70",
+      "ingress:",
+      "  enabled: false",
+      "frontend:",
+      "  replicaCount: 2",
+      "  image:",
+      "    tag: \"v1.0.0\"",
+      "serviceMonitor:",
+      "  releaseLabel: kube-prom-stack"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 4,
+        "title": "双 tag 陷阱：用 yq 替 sed",
+        "text": "第 4 行与第 20 行都叫 tag:！CI 若用全局 sed 会误改前端镜像，务必用 yq -i '.image.tag = strenv(APP_TAG)'。",
+        "accent": "blue"
+      },
+      {
+        "line_start": 5,
+        "line_end": 9,
+        "title": "最小权限与故障开关",
+        "text": "关闭默认 SA Token 挂载防容器被突破后越权；enableDebugFault 仅实验环境开启，生产务必设 \"false\"。",
+        "accent": "violet"
+      },
+      {
+        "line_start": 10,
+        "line_end": 18,
+        "title": "HPA 托管 vs 漂移黄灯",
+        "text": "kubeforge-go 有 HPA 会自动压回 2 副本；frontend 无 HPA，手工 scale 4 立刻亮黄灯 OutOfSync(1)！",
+        "accent": "emerald"
+      },
+      {
+        "line_start": 21,
+        "line_end": 22,
+        "title": "Prometheus 标签暗号",
+        "text": "releaseLabel 必须严格等于 kube-prom-stack，否则第 09 册 Prometheus 无法发现此 ServiceMonitor。",
+        "accent": "amber"
+      }
+    ],
+    "note": "部署前养成先跑 helm lint + helm template 干跑预览的习惯；生产升级必带 --atomic 实现失败自动回滚。",
+    "footer": "完整 Chart 见仓库 deploy/helm/kube-forge/（Chart.yaml version: 0.2.0）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "08f_argocd_sync_evidence_annotated.png",
+    "title": "Argo CD 7 大控制面组件稳态就绪实测标注（K8s 1.36 SSA 安装后）",
+    "subtitle": "真实摘自 evidence/13-argocd.txt（第 1–8 行），逐个认清每个控制面 Pod 的分工与正常重启现象",
+    "tag": "实测证据标注",
+    "term_title": "evidence/13-argocd.txt (lines 1-8)",
+    "evidence": {
+      "file": "13-argocd.txt",
+      "start": 1,
+      "end": 8,
+      "max_chars": 92
+    },
+    "callouts": [
+      {
+        "line_start": 2,
+        "line_end": 2,
+        "title": "核心大脑: application-controller",
+        "text": "StatefulSet 形态，持续对比 Git 期望状态与集群实况，负责驱动 OutOfSync 标记、Sync 下发与 selfHeal 自愈。"
+      },
+      {
+        "line_start": 3,
+        "line_end": 3,
+        "title": "踩坑 #3: 262KB CRD 超限",
+        "text": "applicationsets.argoproj.io 定义超过 262144 字节注解上限，K8s 1.36 安装必须改用 --server-side --force-conflicts。"
+      },
+      {
+        "line_start": 4,
+        "line_end": 4,
+        "title": "dex-server 初始重启属正常",
+        "text": "首次拉起出现 RESTARTS=1 (32s ago) 是常见初始化竞态重启，稳定后保持 1/1 Running 即可放心。"
+      },
+      {
+        "line_start": 6,
+        "line_end": 8,
+        "title": "缓存、渲染与入口三件套",
+        "text": "redis 缓存降低 APIServer 压力；repo-server 拉 Git 调 helm template；server 提供 :443 HTTPS Web UI 与 CLI API。"
+      }
+    ],
+    "note": "集群内轻量实验 git-server 须使用 alpine:3.20 现场装 git-daemon（alpine/git 默认缺 git-daemon 组件！）。",
+    "footer": "实测来源：evidence/13-argocd.txt（Argo CD v3.6.7 on GKE 1.36.6）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "09f_prom_alert_loki_arch.png",
+    "title": "SRE 可观测性双轨架构：Metrics Pull + Logs 低基数 Push",
+    "subtitle": "厘清 Prometheus / Alertmanager / Alloy / Loki / Grafana 五大组件边界，绝不混用索引模型",
+    "tag": "可观测架构",
+    "rows": [
+      {
+        "label": "业务采集源\nkubeforge",
+        "accent": "amber",
+        "height": 134,
+        "nodes": [
+          {
+            "id": "a1",
+            "title": "kubeforge-go Pod ×2",
+            "badge": ":8080/metrics",
+            "body": "暴露 5 个低基数 RED 指标\nstdout 输出 JSON 日志含 request_id",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "a2",
+            "title": "kubeforge-frontend (Nginx)",
+            "badge": "stdout",
+            "body": "生成 X-Request-ID 透传后端\n纯文本访问日志（含 GoogleHC 探针）",
+            "accent": "slate",
+            "num": 2
+          }
+        ]
+      },
+      {
+        "label": "双轨存储\n与告警路由",
+        "accent": "sky",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "m1",
+            "title": "Prometheus (Pull)",
+            "badge": "15s 抓 Pod IP",
+            "body": "ServiceMonitor 标签握手\n执行 PromQL 与 4 条规则\n不直接发邮件/钉钉通知!",
+            "accent": "sky",
+            "num": 3
+          },
+          {
+            "id": "m2",
+            "title": "Alertmanager",
+            "badge": "抑制/静默",
+            "body": "group_by 分组防轰炸\nNoEndpoints 抑制 5xx 告警\nWatchdog 心跳防通道哑火",
+            "accent": "rose",
+            "num": 4
+          },
+          {
+            "id": "l1",
+            "title": "Alloy DaemonSet",
+            "badge": "每节点 1 个",
+            "body": "采集容器 stdout 日志\n仅将枚举 level 提为 Label\n严禁索引 request_id!",
+            "accent": "emerald",
+            "num": 5
+          },
+          {
+            "id": "l2",
+            "title": "Loki SingleBinary",
+            "badge": "5Gi PVC",
+            "body": "TSDB v13 + standard-rwo 盘\n解决只读根文件系统崩溃\n查询期 | json 动态解包",
+            "accent": "violet",
+            "num": 6
+          }
+        ]
+      },
+      {
+        "label": "统一查询\n排障闭环",
+        "accent": "blue",
+        "height": 124,
+        "nodes": [
+          {
+            "id": "g1",
+            "title": "Grafana（limits.memory 已调升至 512Mi 根治 OOM ×4）",
+            "badge": "RED + Loki 同屏",
+            "body": "1) 盯 5xx / P95 曲线尖峰 (PromQL)  ->  2) 切 Explore 选 Loki (LogQL)  ->  3) 锁定 request_id 与 v2.1.0-canary 定位根因",
+            "accent": "blue",
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "a1", "to": "m1", "label": "Pull", "accent": "sky" },
+      { "from": "m1", "to": "m2", "label": "Firing", "color": "#e11d48" },
+      { "from": "a1", "to": "l1", "label": "JSON", "accent": "emerald" },
+      { "from": "a2", "to": "l1", "label": "访问日志", "accent": "slate" },
+      { "from": "l1", "to": "l2", "label": "Push :3100", "accent": "violet" },
+      { "from": "m1", "to": "g1", "label": "PromQL", "accent": "blue" },
+      { "from": "l2", "to": "g1", "label": "LogQL", "accent": "violet" }
+    ],
+    "note": "切记 Loki 高基数爆炸铁律：只有枚举值（namespace/app/version/level）做 Label，唯一 ID 一律放查询期 | json 过滤。",
+    "footer": "对应配置：monitoring/prom-stack-values.yaml、logging/loki-values.yaml 与 logging/alloy-values.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "09g_grafana_oom_256_vs_512_fix.png",
+    "title": "监控日志栈三大真实踩坑复盘：Grafana OOM×4 / Loki 只读盘 / 除零 NaN",
+    "subtitle": "全部来自本次 GKE 1.36 实测环境，按“现象 -> 根因 -> 根治”一次性避开 90% 的坑",
+    "tag": "真实踩坑复盘",
+    "columns": [
+      {
+        "title": "踩坑 #4：Grafana OOM ×4",
+        "sub": "256Mi -> 512Mi 内存调优",
+        "accent": "rose",
+        "badge": "Exit 137",
+        "items": [
+          { "k": "故障现象", "v": "同时加载 RED 大盘与 Loki Explore 时前端 502，Pod 反复 OOMKilled 重启累计 4 次" },
+          { "k": "真实根因", "v": "limits.memory: 256Mi 过紧，Grafana 双数据源查询峰值实际达 200~350Mi" },
+          { "k": "连环损失", "v": "默认未挂 PVC（用 emptyDir SQLite），每次 OOM 重启导致手动导入的看板被清零" },
+          { "k": "根治方案", "v": "requests 调至 192Mi、limits 调至 512Mi；生产推荐用 ConfigMap sidecar 自动加载 JSON" }
+        ]
+      },
+      {
+        "title": "踩坑 #2：Loki 只读盘",
+        "sub": "3.6.x 持久化与 Canary",
+        "accent": "amber",
+        "badge": "CrashLoop",
+        "items": [
+          { "k": "故障现象", "v": "loki-0 启动即崩：mkdir /var/loki: read-only file system" },
+          { "k": "真实根因", "v": "Loki 3.6.x Chart 默认只读根文件系统加固，而关闭 persistence 导致无卷可写" },
+          { "k": "连环小坑", "v": "尝试设 lokiCanary.enabled: false 会被 Helm 校验拦截，提示 Canary 必须开启" },
+          { "k": "根治方案", "v": "开启 singleBinary.persistence.enabled: true，动态绑定 5Gi standard-rwo PVC" }
+        ]
+      },
+      {
+        "title": "高频坑：握手与 NaN",
+        "sub": "ServiceMonitor & PromQL",
+        "accent": "sky",
+        "badge": "无数据",
+        "items": [
+          { "k": "故障现象", "v": "Targets 池找不到 kubeforge，或凌晨零流量时 5xx 告警曲线断裂变 NaN" },
+          { "k": "真实根因", "v": "漏打 release: kube-prom-stack 暗号标签，或 port 误写数字 80 而非命名端口 http" },
+          { "k": "高基数雷区", "v": "把 request_id / user_id 提为 Loki Label 会造成百万级 Stream 瞬间打穿内存" },
+          { "k": "根治方案", "v": "统一标签并写 port: http；5xx 比率分母必套 clamp_min(..., 0.001) 防除零" }
+        ]
+      }
+    ],
+    "note": "下课彻底销毁集群时，务必先删 statefulset loki 解锁再删 pvc --all，否则 5Gi standard-rwo 云盘会变孤儿持续扣费。",
+    "footer": "实测配置固化于：monitoring/prom-stack-values.yaml 与 logging/loki-values.yaml"
+  },
+  {
+    "type": "terminal_board",
+    "output": "09h_prom_rules_evidence_annotated.png",
+    "title": "4 条自定义 SRE 告警规则加载健康验证（Prometheus Rules API）",
+    "subtitle": "真实摘自 evidence/19-prom-rules.txt（第 1–25 行），核对每条规则的级别、防抖与抑制关系",
+    "tag": "实测证据标注",
+    "term_title": "evidence/19-prom-rules.txt (lines 1-25)",
+    "evidence": {
+      "file": "19-prom-rules.txt",
+      "start": 1,
+      "end": 25,
+      "max_chars": 86
+    },
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 8,
+        "title": "PodCrashLooping (critical)",
+        "text": "restarts_total[5m] 速率 > 0 持续 1m 触发；收到告警先查 describe lastState 区分 OOMKilled 与程序崩溃。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 13,
+        "title": "HighErrorRate (warning)",
+        "text": "5xx 比率 > 5% 持续 1m 触发；分母带 clamp_min 防零流量 NaN，被上方 NoEndpoints 抑制防风暴。"
+      },
+      {
+        "line_start": 14,
+        "line_end": 18,
+        "title": "HighMemoryUsage (warning)",
+        "text": "使用 working_set_bytes / limits.memory > 85%（最接近内核 OOM 判定口径），提前预警 Grafana 类事故。"
+      },
+      {
+        "line_start": 19,
+        "line_end": 23,
+        "title": "ServiceNoEndpoints (critical)",
+        "text": "endpoint_address_available == 0 持续 30s 触发，作为根因源告警自动压制同命名空间 HighErrorRate。"
+      }
+    ],
+    "note": "health: ok 证明 PromQL 语法无误；state: inactive 代表当前无故障，故障期间依次流转 inactive -> pending -> firing。",
+    "footer": "实测来源：evidence/19-prom-rules.txt（GET /api/v1/rules 输出，已脱敏）"
+  }
+]

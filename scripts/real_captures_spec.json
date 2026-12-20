@@ -1,0 +1,1024 @@
+[
+  {
+    "input": "docs/images/raw/real_portal/00e_real_portal_home.png",
+    "output": "docs/images/00e_real_portal_home.png",
+    "header_strip": "门户实拍 · KubeForge 在线课程首页总览（sre.shydev.cc.cd）",
+    "annotations": [
+      {"num": 1, "box": [0.35, 0.02, 0.65, 0.08], "label": "5 大顶栏视图切换", "label_pos": [0.35, 0.10]},
+      {"num": 2, "box": [0.66, 0.13, 0.96, 0.43], "label": "核心指标卡片", "label_pos": [0.71, 0.45]},
+      {"num": 3, "box": [0.03, 0.72, 0.97, 0.98], "label": "三条分层学习路线", "label_pos": [0.36, 0.65]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/00f_real_pano_modal.png",
+    "output": "docs/images/00f_real_pano_modal.png",
+    "header_strip": "门户实拍 · 七层全栈交互全景沙盘弹窗（数据流与节点详情）",
+    "annotations": [
+      {"num": 1, "box": [0.04, 0.11, 0.96, 0.19], "label": "6 条动态数据流切换", "label_pos": [0.35, 0.21]},
+      {"num": 2, "box": [0.34, 0.45, 0.50, 0.52], "label": "选中 kubeforge-go 节点", "label_pos": [0.31, 0.38]},
+      {"num": 3, "box": [0.73, 0.25, 0.97, 0.95], "label": "右侧原理与直达入口", "label_pos": [0.74, 0.20]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/00g_real_sticky_reader.png",
+    "output": "docs/images/00g_real_sticky_reader.png",
+    "header_strip": "门户实拍 · 三栏锁定书籍阅读器（左目录 · 中正文 · 右大纲）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.13, 0.21, 0.96], "label": "左侧 24 册目录锁定", "label_pos": [0.02, 0.08]},
+      {"num": 2, "box": [0.22, 0.13, 0.78, 0.96], "label": "中间高可读正文区", "label_pos": [0.43, 0.08]},
+      {"num": 3, "box": [0.80, 0.13, 0.99, 0.96], "label": "右侧进度与本册大纲", "label_pos": [0.81, 0.08]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/10o_real_github_postmortem.png",
+    "output": "docs/images/10o_real_github_postmortem.png",
+    "header_strip": "GitHub 实拍 · 三类核心故障复盘报告（docs/postmortems/01-three-core-faults.md）",
+    "annotations": [
+      {"num": 1, "box": [0.22, 0.17, 0.56, 0.22], "label": "仓库真实复盘路径", "label_pos": [0.22, 0.11]},
+      {"num": 2, "box": [0.23, 0.51, 0.96, 0.62], "label": "故障 001 根因复盘", "label_pos": [0.58, 0.45]},
+      {"num": 3, "box": [0.24, 0.78, 0.96, 0.92], "label": "evidence 真实日志", "label_pos": [0.58, 0.72]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/11p_real_github_repo.png",
+    "output": "docs/images/11p_real_github_repo.png",
+    "header_strip": "GitHub 实拍 · KubeForge 开源仓库主页与 42+ 基线标签",
+    "annotations": [
+      {"num": 1, "box": [0.08, 0.29, 0.28, 0.34], "label": "main 分支与 baseline 标签", "label_pos": [0.08, 0.23]},
+      {"num": 2, "box": [0.08, 0.41, 0.70, 0.96], "label": "分层工程目录全齐", "label_pos": [0.35, 0.35]},
+      {"num": 3, "box": [0.72, 0.67, 0.85, 0.76], "label": "Releases 基线归档", "label_pos": [0.72, 0.61]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/23g_real_interview_filter.png",
+    "output": "docs/images/23g_real_interview_filter.png",
+    "header_strip": "门户实拍 · 256 道结构化面试题库（按技术域精准筛选）",
+    "annotations": [
+      {"num": 1, "box": [0.81, 0.19, 0.98, 0.26], "label": "CNI 与 Ceph 域筛选", "label_pos": [0.76, 0.13]},
+      {"num": 2, "box": [0.01, 0.35, 0.98, 0.65], "label": "含面试官连环追问", "label_pos": [0.40, 0.29]},
+      {"num": 3, "box": [0.89, 0.65, 0.98, 0.70], "label": "一键跳回对应分册", "label_pos": [0.77, 0.71]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/23h_real_interview_mask.png",
+    "output": "docs/images/23h_real_interview_mask.png",
+    "header_strip": "门户实拍 · 面试题库自测遮罩模式（模糊答案防扫视）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.25, 0.10, 0.31], "label": "自测遮罩已开启", "label_pos": [0.12, 0.25]},
+      {"num": 2, "box": [0.02, 0.43, 0.96, 0.54], "label": "答案模糊点击揭晓", "label_pos": [0.38, 0.37]},
+      {"num": 3, "box": [0.02, 0.80, 0.96, 0.91], "label": "追问要点同步隐藏", "label_pos": [0.38, 0.74]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/23i_real_ctrl_k_search.png",
+    "output": "docs/images/23i_real_ctrl_k_search.png",
+    "header_strip": "门户实拍 · Ctrl+K 全局毫秒检索弹窗（跨 24 册正文与 256 题）",
+    "annotations": [
+      {"num": 1, "box": [0.27, 0.13, 0.72, 0.21], "label": "关键词 403 即时检索", "label_pos": [0.39, 0.06]},
+      {"num": 2, "box": [0.27, 0.22, 0.72, 0.52], "label": "命中教程与排障小节", "label_pos": [0.74, 0.33]},
+      {"num": 3, "box": [0.27, 0.53, 0.72, 0.88], "label": "命中高频面试真题", "label_pos": [0.74, 0.66]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/23j_real_sizing_calc.png",
+    "output": "docs/images/23j_real_sizing_calc.png",
+    "header_strip": "门户实拍 · 模块化 lab_profile.sh 规格测算与启停命令生成器",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.14, 0.98, 0.58], "label": "三档规格与休眠图", "label_pos": [0.38, 0.08]},
+      {"num": 2, "box": [0.01, 0.74, 0.54, 0.99], "label": "按需勾选实验 Profile", "label_pos": [0.16, 0.68]},
+      {"num": 3, "box": [0.56, 0.74, 0.98, 0.99], "label": "自动核算 RAM 与 IP 配额", "label_pos": [0.64, 0.68]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/23k_real_arch_flows.png",
+    "output": "docs/images/23k_real_arch_flows.png",
+    "header_strip": "门户实拍 · 系统架构交互沙盘（6 条发光数据流与组件联动）",
+    "annotations": [
+      {"num": 1, "box": [0.02, 0.20, 0.98, 0.29], "label": "切换 6 条核心链路视角", "label_pos": [0.38, 0.14]},
+      {"num": 2, "box": [0.02, 0.42, 0.72, 0.98], "label": "动态高亮流量路径", "label_pos": [0.28, 0.36]},
+      {"num": 3, "box": [0.74, 0.36, 0.98, 0.98], "label": "右侧组件源码与追问", "label_pos": [0.75, 0.31]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_portal/23l_real_resume_star.png",
+    "output": "docs/images/23l_real_resume_star.png",
+    "header_strip": "门户实拍 · 第 23 册面试通关宝典阅读器（STAR 简历与 105 题）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.89, 0.21, 0.99], "label": "第 23 册独立收官手册", "label_pos": [0.02, 0.82]},
+      {"num": 2, "box": [0.22, 0.26, 0.77, 0.60], "label": "真实口径与防雷红线", "label_pos": [0.38, 0.19]},
+      {"num": 3, "box": [0.80, 0.42, 0.99, 0.98], "label": "三档简历与白板大纲", "label_pos": [0.78, 0.36]}
+    ]
+  },
+
+  {
+    "input": "docs/images/raw/real_gcp/00m_real_billing_overview.png",
+    "output": "docs/images/00m_real_billing_overview.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.010, 0.120, 0.115, 0.158, "<BILLING_ACCT>"]],
+    "header_strip": "GCP 控制台实拍 · 结算概览（赠金全额抵扣实付 $0.00）",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.42, 0.49, 0.54], "label": "$13.81 − $13.81 = $0.00", "label_pos": [0.18, 0.35]},
+      {"num": 2, "box": [0.58, 0.28, 0.97, 0.48], "label": "FinOps 智能体支出摘要", "label_pos": [0.65, 0.22]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01g_real_console_home.png",
+    "output": "docs/images/01g_real_console_home.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.258, 0.376, 0.314, 0.412, "<PROJ_NUM>"]],
+    "header_strip": "GCP 控制台实拍 · 项目信息中心（k8s-learn-shy 隔离环境）",
+    "annotations": [
+      {"num": 1, "box": [0.22, 0.01, 0.29, 0.05], "label": "顶部确认当前项目", "label_pos": [0.29, 0.06]},
+      {"num": 2, "box": [0.24, 0.28, 0.45, 0.50], "label": "项目 ID 与编号已脱敏", "label_pos": [0.25, 0.21]},
+      {"num": 3, "box": [0.67, 0.42, 0.88, 0.59], "label": "估算结算周期费用", "label_pos": [0.68, 0.36]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01h_real_billing_linked.png",
+    "output": "docs/images/01h_real_billing_linked.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.415, 0.180, 0.488, 0.206, "<EMAIL>"]],
+    "header_strip": "GCP 控制台实拍 · 项目关联结算账号核验页",
+    "annotations": [
+      {"num": 1, "box": [0.38, 0.11, 0.61, 0.27], "label": "项目已绑定主结算账号", "label_pos": [0.39, 0.30]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01i_real_credits_detail.png",
+    "output": "docs/images/01i_real_credits_detail.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [
+      [0.010, 0.120, 0.115, 0.158, "<BILLING_ACCT>"],
+      [0.594, 0.308, 0.642, 0.336, "<ID>"]
+    ],
+    "header_strip": "GCP 控制台实拍 · 迎新赠金与开发者月度赠金余额明细",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.26, 0.58, 0.30], "label": "迎新赠金 $2,343.97 可用", "label_pos": [0.16, 0.19]},
+      {"num": 2, "box": [0.13, 0.30, 0.58, 0.35], "label": "开发者月度赠金 $783.73", "label_pos": [0.16, 0.37]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01j_real_budget_guard_detail.png",
+    "output": "docs/images/01j_real_budget_guard_detail.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.010, 0.120, 0.115, 0.158, "<BILLING_ACCT>"]],
+    "header_strip": "GCP 控制台实拍 · 200 HKD 月度预算护栏与三级提醒阈值",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.34, 0.68, 0.39], "label": "50% / 80% / 100% 提醒", "label_pos": [0.24, 0.42]},
+      {"num": 2, "box": [0.54, 0.34, 0.62, 0.39], "label": "含 -$8.21 赠金抵扣", "label_pos": [0.52, 0.27]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01k_real_api_library.png",
+    "output": "docs/images/01k_real_api_library.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · API 库检索 Kubernetes Engine API",
+    "annotations": [
+      {"num": 1, "box": [0.38, 0.28, 0.62, 0.34], "label": "搜索核心 API 名称", "label_pos": [0.64, 0.28]},
+      {"num": 2, "box": [0.28, 0.44, 0.43, 0.72], "label": "Kubernetes Engine API", "label_pos": [0.28, 0.38]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01l_real_quotas_us_central1.png",
+    "output": "docs/images/01l_real_quotas_us_central1.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · us-central1 区域配额（N2 CPUs=32 / IPv4=4）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.49, 0.72, 0.53], "label": "外部 IPv4 上限仅 4 个", "label_pos": [0.74, 0.48]},
+      {"num": 2, "box": [0.01, 0.54, 0.72, 0.58], "label": "N2 CPUs=32 独立于 E2", "label_pos": [0.74, 0.54]},
+      {"num": 3, "box": [0.01, 0.64, 0.72, 0.68], "label": "标准磁盘配额 2,048 GB", "label_pos": [0.74, 0.64]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/01p_real_billing_sku_zero.png",
+    "output": "docs/images/01p_real_billing_sku_zero.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.010, 0.120, 0.115, 0.158, "<BILLING_ACCT>"]],
+    "header_strip": "GCP 控制台实拍 · 按 SKU 账单明细（Spot N2 与 E2 全额抵扣）",
+    "annotations": [
+      {"num": 1, "box": [0.15, 0.56, 0.50, 0.66], "label": "实测 E2 与 Spot N2 SKU", "label_pos": [0.52, 0.58]},
+      {"num": 2, "box": [0.14, 0.73, 0.28, 0.84], "label": "净付 HK$0.00 (-HK$13.81)", "label_pos": [0.30, 0.75]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/02h_real_vpc_create_form.png",
+    "output": "docs/images/02h_real_vpc_create_form.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 创建自定义 VPC 网络表单",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.42, 0.26, 0.50], "label": "必选「自定义」子网模式", "label_pos": [0.28, 0.43]},
+      {"num": 2, "box": [0.13, 0.70, 0.40, 0.96], "label": "自定义主子网 CIDR", "label_pos": [0.42, 0.78]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/02i_real_subnet_secondary_cidrs.png",
+    "output": "docs/images/02i_real_subnet_secondary_cidrs.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · k8s-learn-subnet 三段 CIDR 地址池",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.37, 0.55, 0.45], "label": "主网段 10.10.0.0/20 (节点)", "label_pos": [0.57, 0.38]},
+      {"num": 2, "box": [0.13, 0.47, 0.55, 0.55], "label": "次网段 10.20/16 与 10.30/20", "label_pos": [0.57, 0.49]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/02j_real_vpc_firewall_tab.png",
+    "output": "docs/images/02j_real_vpc_firewall_tab.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · VPC 防火墙政策与规则列表",
+    "annotations": [
+      {"num": 1, "box": [0.20, 0.05, 0.35, 0.10], "label": "创建防火墙规则入口", "label_pos": [0.37, 0.06]},
+      {"num": 2, "box": [0.14, 0.87, 0.82, 0.99], "label": "按优先级核验放行规则", "label_pos": [0.42, 0.80]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/02k_real_firewall_iap_ssh.png",
+    "output": "docs/images/02k_real_firewall_iap_ssh.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 创建最小暴露防火墙规则表单（IAP SSH）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.72, 0.38, 0.82], "label": "限定目标网络标记", "label_pos": [0.40, 0.74]},
+      {"num": 2, "box": [0.13, 0.85, 0.38, 0.94], "label": "来源收窄至 IAP 网段", "label_pos": [0.40, 0.86]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/02l_real_vpc_routes_tab.png",
+    "output": "docs/images/02l_real_vpc_routes_tab.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · VPC 路由查询视图",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.47, 0.40, 0.52], "label": "选定网络与区域后查询", "label_pos": [0.42, 0.47]},
+      {"num": 2, "box": [0.14, 0.55, 0.82, 0.65], "label": "查看有效路由与下一跳", "label_pos": [0.40, 0.68]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/02p_real_ext_ip_active_4of4.png",
+    "output": "docs/images/02p_real_ext_ip_active_4of4.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 全栈运行期完整 IP 地址列表（零截断宽屏）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.25, 0.65, 0.72], "label": "k8s-mgr 与双 Worker 内网 IP", "label_pos": [0.66, 0.52]},
+      {"num": 2, "box": [0.13, 0.73, 0.65, 0.98], "label": "外部 IPv4 触及配额上限", "label_pos": [0.66, 0.77]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/03h_real_iam_principals.png",
+    "output": "docs/images/03h_real_iam_principals.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [
+      [0.186, 0.380, 0.240, 0.404, "<PROJ>-"],
+      [0.186, 0.606, 0.270, 0.632, "<OWNER_EMAIL>"],
+      [0.350, 0.606, 0.406, 0.634, "<OWNER>"],
+      [0.186, 0.914, 0.270, 0.940, "<USER_EMAIL>"],
+      [0.648, 0.602, 0.722, 0.992, "<ORG>"]
+    ],
+    "header_strip": "GCP 控制台实拍 · IAM 主体权限清单（已脱敏邮箱与组织名）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.44, 0.63, 0.59], "label": "k8s-mgr-sa 最小权限集合", "label_pos": [0.65, 0.46]},
+      {"num": 2, "box": [0.14, 0.37, 0.63, 0.43], "label": "GKE 默认节点 SA 含 AR 只读", "label_pos": [0.65, 0.36]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/03i_real_sa_create_form.png",
+    "output": "docs/images/03i_real_sa_create_form.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 创建最小权限服务账号表单",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.24, 0.38, 0.38], "label": "填写服务账号 ID 与用途", "label_pos": [0.40, 0.27]},
+      {"num": 2, "box": [0.14, 0.46, 0.38, 0.59], "label": "后续按需授予最小角色", "label_pos": [0.40, 0.49]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/03j_real_iam_grant_drawer.png",
+    "output": "docs/images/03j_real_iam_grant_drawer.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.163, 0.310, 0.220, 0.334, "<PROJ>-"]],
+    "header_strip": "GCP 控制台实拍 · 服务账号列表（全部零长期 JSON 私钥）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.35, 0.82, 0.44], "label": "k8s-mgr-sa 与 WI 演示 GSA", "label_pos": [0.45, 0.47]},
+      {"num": 2, "box": [0.62, 0.30, 0.67, 0.44], "label": "密钥列全部为「没有密钥」", "label_pos": [0.68, 0.25]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/03k_real_wi_sa_permissions.png",
+    "output": "docs/images/03k_real_wi_sa_permissions.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · Workload Identity GSA 权限页（无 JSON 密钥）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.12, 0.28, 0.16], "label": "权限 / 密钥 / 主体页签", "label_pos": [0.30, 0.12]},
+      {"num": 2, "box": [0.13, 0.46, 0.90, 0.52], "label": "仅允许联邦主体模拟扮演", "label_pos": [0.36, 0.55]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/03l_real_policy_troubleshooter.png",
+    "output": "docs/images/03l_real_policy_troubleshooter.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · IAM 政策问题排查工具（排查 403 拒绝根因）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.31, 0.38, 0.37], "label": "填入主体邮箱或 SA", "label_pos": [0.40, 0.32]},
+      {"num": 2, "box": [0.13, 0.46, 0.47, 0.52], "label": "填入目标资源与缺失权限", "label_pos": [0.49, 0.47]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04g_real_create_vm_form.png",
+    "output": "docs/images/04g_real_create_vm_form.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 创建管理机 VM 表单（机型家族与费率预估）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.72, 0.46, 0.86], "label": "E2 与 N2 独立配额家族", "label_pos": [0.16, 0.65]},
+      {"num": 2, "box": [0.48, 0.11, 0.66, 0.38], "label": "右侧实时估算月费", "label_pos": [0.68, 0.18]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04h_real_vm_list_running.png",
+    "output": "docs/images/04h_real_vm_list_running.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 运行中 VM 实例列表（k8s-mgr + 双 GKE 节点）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.28, 0.82, 0.36], "label": "2 台 GKE 托管 Spot 节点", "label_pos": [0.48, 0.21]},
+      {"num": 2, "box": [0.14, 0.36, 0.82, 0.42], "label": "独立管理机 k8s-mgr", "label_pos": [0.48, 0.45]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04i_real_ar_create_repo.png",
+    "output": "docs/images/04i_real_ar_create_repo.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 创建 Artifact Registry Docker 私有仓库",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.19, 0.38, 0.25], "label": "格式选 Docker 标准模式", "label_pos": [0.40, 0.20]},
+      {"num": 2, "box": [0.13, 0.46, 0.38, 0.52], "label": "区域选 us-central1 同区", "label_pos": [0.40, 0.47]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04j_real_ar_go_digests.png",
+    "output": "docs/images/04j_real_ar_go_digests.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · Artifact Registry kubeforge-go 镜像摘要与体积",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.37, 0.57, 0.46], "label": "v2.2.0/v2.1.0/v2.0.0 仅 6.9MB", "label_pos": [0.59, 0.39]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04k_real_ar_nginx_scan.png",
+    "output": "docs/images/04k_real_ar_nginx_scan.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · kubeforge-nginx 镜像版本与按需扫描提示",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.37, 0.57, 0.43], "label": "v1.0.1 / v1.0.0 各 20MB", "label_pos": [0.59, 0.37]},
+      {"num": 2, "box": [0.19, 0.16, 0.62, 0.25], "label": "付费扫描提示 (本地用 Trivy)", "label_pos": [0.64, 0.17]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04o_real_vm_detail_ssh.png",
+    "output": "docs/images/04o_real_vm_detail_ssh.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 管理机 k8s-mgr 详情页与停机/SSH 入口",
+    "annotations": [
+      {"num": 1, "box": [0.21, 0.05, 0.36, 0.10], "label": "顶部关停止损按钮", "label_pos": [0.38, 0.06]},
+      {"num": 2, "box": [0.25, 0.66, 0.60, 0.94], "label": "运行态与 Ubuntu 24.04 镜像", "label_pos": [0.62, 0.72]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/04p_real_ar_cleanup_policy.png",
+    "output": "docs/images/04p_real_ar_cleanup_policy.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · kube-forge 私有仓库全部 3 大核心镜像",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.33, 0.40, 0.42], "label": "Go / Nginx / Operator 三镜像", "label_pos": [0.42, 0.35]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/05i_real_gke_create_wizard.png",
+    "output": "docs/images/05i_real_gke_create_wizard.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · GKE 集群总览（k8s-learn-gke 健康就绪）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.20, 0.66, 0.32], "label": "100% 健康且为最新控制面", "label_pos": [0.25, 0.14]},
+      {"num": 2, "box": [0.14, 0.39, 0.56, 0.43], "label": "k8s-learn-gke 运行态条目", "label_pos": [0.25, 0.46]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/05j_real_gke_nodepool_ubuntu_spot.png",
+    "output": "docs/images/05j_real_gke_nodepool_ubuntu_spot.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · default-pool 详情（n2-standard-4 · Ubuntu · Spot）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.47, 0.44, 0.59], "label": "ubuntu_containerd + n2-standard-4", "label_pos": [0.46, 0.49]},
+      {"num": 2, "box": [0.13, 0.62, 0.44, 0.72], "label": "50GB 标准盘 + Spot 抢占", "label_pos": [0.46, 0.64]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/05k_real_gke_nodes_ready.png",
+    "output": "docs/images/05k_real_gke_nodes_ready.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · GKE 集群双节点 Ready 与全栈内存水位",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.33, 0.80, 0.37], "label": "1.36.6 · 2×n2-standard-4", "label_pos": [0.55, 0.27]},
+      {"num": 2, "box": [0.14, 0.49, 0.80, 0.56], "label": "双节点 11.5G+8.98G/28.4G", "label_pos": [0.55, 0.58]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/05l_real_gke_workloads_all.png",
+    "output": "docs/images/05l_real_gke_workloads_all.png",
+    "crop": [0.0, 0.0, 1.0, 0.48],
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 全栈 7 层工作负载实时运行清单（节选）",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.16, 0.94, 0.39], "label": "Alertmanager 与 Argo CD", "label_pos": [0.55, 0.10]},
+      {"num": 2, "box": [0.19, 0.40, 0.94, 0.72], "label": "Argo CD 与 cert-manager", "label_pos": [0.55, 0.34]},
+      {"num": 3, "box": [0.19, 0.78, 0.94, 0.98], "label": "Rook-Ceph CSI 与 ES", "label_pos": [0.55, 0.72]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/05o_real_gke_nodepool_resize.png",
+    "output": "docs/images/05o_real_gke_nodepool_resize.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · GKE 集群可观测性 CPU 与内存请求曲线",
+    "annotations": [
+      {"num": 1, "box": [0.24, 0.44, 0.58, 0.73], "label": "前 5 命名空间 CPU 曲线", "label_pos": [0.26, 0.38]},
+      {"num": 2, "box": [0.59, 0.44, 0.93, 0.73], "label": "前 5 命名空间内存曲线", "label_pos": [0.61, 0.38]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/05r_real_gke_events_logs.png",
+    "output": "docs/images/05r_real_gke_events_logs.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · GKE 审计日志流（含自定义 Operator 状态调谐）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.35, 0.92, 0.42], "label": "Operator patch SHC status", "label_pos": [0.52, 0.29]},
+      {"num": 2, "box": [0.14, 0.72, 0.92, 0.85], "label": "Istio / Tekton 控制器日志", "label_pos": [0.52, 0.66]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/06j_real_kubeforge_go_detail.png",
+    "output": "docs/images/06j_real_kubeforge_go_detail.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · kubeforge Deployment 详情与实时资源曲线",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.31, 0.96, 0.57], "label": "CPU / 内存实时曲线", "label_pos": [0.46, 0.25]},
+      {"num": 2, "box": [0.14, 0.61, 0.46, 0.77], "label": "v2.2.0 · Helm 托管 · HPA OK", "label_pos": [0.48, 0.65]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/06k_real_kubeforge_go_svc_endpoints.png",
+    "output": "docs/images/06k_real_kubeforge_go_svc_endpoints.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · kubeforge Service ClusterIP 与后端 4 副本",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.66, 0.30, 0.73], "label": "ClusterIP 10.30.11.103", "label_pos": [0.33, 0.67]},
+      {"num": 2, "box": [0.14, 0.88, 0.56, 0.99], "label": "跨双节点服务的 Pod 端点", "label_pos": [0.58, 0.89]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/06l_real_kubeforge_go_hpa.png",
+    "output": "docs/images/06l_real_kubeforge_go_hpa.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · kubeforge Deployment 滚动更新与公网注解",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.33, 0.68, 0.45], "label": "Ingress 注解自动回填 34.67", "label_pos": [0.70, 0.35]},
+      {"num": 2, "box": [0.13, 0.49, 0.44, 0.57], "label": "Rolling Update 25% 步进", "label_pos": [0.46, 0.50]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/06m_real_configmaps_secrets.png",
+    "output": "docs/images/06m_real_configmaps_secrets.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 全集群 ConfigMap 与 Secret 配置清单",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.37, 0.58, 0.73], "label": "Argo CD 与监控配置隔离", "label_pos": [0.60, 0.48]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/07h_real_gke_gateways_vip.png",
+    "output": "docs/images/07h_real_gke_gateways_vip.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 服务与入站流量列表（fault-broken-svc 0/0）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.72, 0.85, 0.75], "label": "靶机 Service 零就绪端点", "label_pos": [0.55, 0.66]},
+      {"num": 2, "box": [0.14, 0.79, 0.85, 0.99], "label": "Harbor 等业务服务正常", "label_pos": [0.55, 0.84]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/07i_real_cloud_lb_neg.png",
+    "output": "docs/images/07i_real_cloud_lb_neg.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 运行期外部网络负载均衡与健康目标池",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.42, 0.62, 0.49], "label": "2 条外部 LB 均健康在线", "label_pos": [0.28, 0.52]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/07j_real_httproute_canary.png",
+    "output": "docs/images/07j_real_httproute_canary.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 负载均衡前端 IP 与转发规则明细",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.42, 0.76, 0.49], "label": "34.67.193.3:80-443 入口", "label_pos": [0.32, 0.52]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/07k_real_healthchecks_green.png",
+    "output": "docs/images/07k_real_healthchecks_green.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 节点健康检查（/healthz :10256）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.23, 0.72, 0.29], "label": "双 LB 共享 /healthz 探针", "label_pos": [0.28, 0.32]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/07l_real_ssl_certificates.png",
+    "output": "docs/images/07l_real_ssl_certificates.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · Certificate Manager SSL 证书管理页",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.19, 0.75, 0.33], "label": "零托管证书残余（教学用 HTTP）", "label_pos": [0.32, 0.36]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/11g_real_disks_only_mgr.png",
+    "output": "docs/images/11g_real_disks_only_mgr.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 销毁后磁盘验真（仅剩 k8s-mgr 30GB）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.20, 0.56, 0.24], "label": "所有 OSD 与 PVC 磁盘已清空", "label_pos": [0.22, 0.28]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/11h_real_lb_zero.png",
+    "output": "docs/images/11h_real_lb_zero.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 销毁后负载均衡验真（0 个残余 LB）",
+    "annotations": [
+      {"num": 1, "box": [0.34, 0.46, 0.62, 0.85], "label": "零孤儿转发规则 ($0/h)", "label_pos": [0.37, 0.39]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/11i_real_ext_ip_zero.png",
+    "output": "docs/images/11i_real_ext_ip_zero.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 销毁后公网 IP 验真（0 外部 IPv4）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.21, 0.64, 0.31], "label": "仅余已停机 k8s-mgr 内网 IP", "label_pos": [0.20, 0.35]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/11j_real_billing_reports_zero.png",
+    "output": "docs/images/11j_real_billing_reports_zero.png",
+    "auto_blur_gcp_avatar": true,
+    "blur_boxes": [[0.010, 0.120, 0.115, 0.158, "<BILLING_ACCT>"]],
+    "header_strip": "GCP 控制台实拍 · 结算报告验真（HK$0.00 实付归零）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.64, 0.29, 0.74], "label": "实付 HK$0.00 (-HK$13.81)", "label_pos": [0.31, 0.66]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/13g_real_gke_vpc_native_cidr.png",
+    "output": "docs/images/13g_real_gke_vpc_native_cidr.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · GKE 集群详情与 Zonal 单可用区配置",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.47, 0.52, 0.75], "label": "Standard · Zonal · 1.36.6", "label_pos": [0.54, 0.56]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_gcp/14m_real_disks_3x20g_rook_osd.png",
+    "output": "docs/images/14m_real_disks_3x20g_rook_osd.png",
+    "auto_blur_gcp_avatar": true,
+    "header_strip": "GCP 控制台实拍 · 全栈期 9 块云盘全貌（含 3×20GB Rook-OSD）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.20, 0.66, 0.34], "label": "2×50GB 节点盘 + k8s-mgr 30GB", "label_pos": [0.40, 0.14]},
+      {"num": 2, "box": [0.14, 0.46, 0.66, 0.61], "label": "3 块 rook-osd-1..3 裸盘", "label_pos": [0.40, 0.64]}
+    ]
+  },
+
+  {
+    "input": "docs/images/raw/real_webui/06i_real_app_ui.png",
+    "output": "docs/images/06i_real_app_ui.png",
+    "header_strip": "集群实拍 · KubeForge 前端应用实时响应页面",
+    "annotations": [
+      {"num": 1, "box": [0.24, 0.09, 0.76, 0.36], "label": "Nginx 托管前端 + /healthz", "label_pos": [0.35, 0.40]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/08h_real_jenkins_home.png",
+    "output": "docs/images/08h_real_jenkins_home.png",
+    "header_strip": "集群实拍 · Jenkins LTS 流水线总览（k8s-mgr:8080）",
+    "annotations": [
+      {"num": 1, "box": [0.25, 0.26, 0.98, 0.34], "label": "kubeforge-v2-gitops #1 成功", "label_pos": [0.42, 0.37]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/08i_real_jenkins_stages.png",
+    "output": "docs/images/08i_real_jenkins_stages.png",
+    "header_strip": "集群实拍 · Jenkins Stage View 5 阶段全绿（13s 交付）",
+    "annotations": [
+      {"num": 1, "box": [0.41, 0.27, 0.87, 0.51], "label": "单测→构建→Trivy→AR→GitOps", "label_pos": [0.43, 0.54]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/08j_real_argocd_apps_grid.png",
+    "output": "docs/images/08j_real_argocd_apps_grid.png",
+    "header_strip": "集群实拍 · Argo CD v3.6.7 应用列表（双应用 Synced Healthy）",
+    "annotations": [
+      {"num": 1, "box": [0.18, 0.19, 0.71, 0.60], "label": "kubeforge-go 与 operator 均健康", "label_pos": [0.28, 0.63]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/08k_real_argocd_tree.png",
+    "output": "docs/images/08k_real_argocd_tree.png",
+    "header_strip": "集群实拍 · Argo CD kubeforge-go 资源树与 NEG 自动同步",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.14, 0.86, 0.31], "label": "Healthy · Synced to main", "label_pos": [0.35, 0.33]},
+      {"num": 2, "box": [0.45, 0.40, 0.91, 0.92], "label": "CM / Secret / SVC / NEG / SA", "label_pos": [0.17, 0.86]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/08l_real_argocd_diff_sync.png",
+    "output": "docs/images/08l_real_argocd_diff_sync.png",
+    "header_strip": "集群实拍 · Argo CD kubeforge-go 资源列表与 ServiceMonitor",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.60, 0.99, 0.75], "label": "HPA 与 ServiceMonitor 已同步", "label_pos": [0.38, 0.53]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/08m_real_argocd_history.png",
+    "output": "docs/images/08m_real_argocd_history.png",
+    "header_strip": "集群实拍 · Argo CD 三层微服务网络拓扑视图",
+    "annotations": [
+      {"num": 1, "box": [0.34, 0.43, 0.83, 0.86], "label": "Frontend → Go → Redis 连通", "label_pos": [0.38, 0.89]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/09j_real_prom_targets.png",
+    "output": "docs/images/09j_real_prom_targets.png",
+    "header_strip": "集群实拍 · Prometheus Targets（ServiceMonitor 8/8 UP）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.25, 0.99, 0.88], "label": "kubeforge-go 全部端点 UP", "label_pos": [0.36, 0.19]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/09k_real_prom_graph.png",
+    "output": "docs/images/09k_real_prom_graph.png",
+    "header_strip": "集群实拍 · Prometheus PromQL 查询 up==1 实时曲线",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.08, 0.99, 0.13], "label": "表达式 up 与 Execute", "label_pos": [0.35, 0.15]},
+      {"num": 2, "box": [0.01, 0.29, 0.99, 0.83], "label": "全目标稳定保持 1.00", "label_pos": [0.38, 0.34]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/09l_real_alertmanager.png",
+    "output": "docs/images/09l_real_alertmanager.png",
+    "header_strip": "集群实拍 · Alertmanager 实时告警分组与路由接收器",
+    "annotations": [
+      {"num": 1, "box": [0.11, 0.39, 0.65, 0.97], "label": "Watchdog 与真实告警分类", "label_pos": [0.67, 0.48]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/09m_real_grafana_datasources.png",
+    "output": "docs/images/09m_real_grafana_datasources.png",
+    "header_strip": "集群实拍 · Grafana 三数据源配置（排查 Loki DNS 命名空间）",
+    "annotations": [
+      {"num": 1, "box": [0.24, 0.42, 0.98, 0.51], "label": "误配 loki.logging 应改 monitoring", "label_pos": [0.32, 0.64]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/09n_real_grafana_loki_logql.png",
+    "output": "docs/images/09n_real_grafana_loki_logql.png",
+    "header_strip": "集群实拍 · Grafana Explore 查询交互界面",
+    "annotations": [
+      {"num": 1, "box": [0.29, 0.06, 0.50, 0.11], "label": "顶栏切换 Prometheus / Loki", "label_pos": [0.52, 0.06]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/10j_real_grafana_5xx_loki_split.png",
+    "output": "docs/images/10j_real_grafana_5xx_loki_split.png",
+    "header_strip": "集群实拍 · Grafana kubeforge 命名空间 CPU 与内存实时监控",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.12, 0.96, 0.25], "label": "CPU 4.49% / 内存 22.5%", "label_pos": [0.38, 0.27]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/12j_real_kuboard_login.png",
+    "output": "docs/images/12j_real_kuboard_login.png",
+    "header_strip": "集群实拍 · Kuboard v3.5.2.9 中文多集群登录入口（:10088）",
+    "annotations": [
+      {"num": 1, "box": [0.62, 0.37, 0.87, 0.67], "label": "管理员登录表单 (仅本地隧道)", "label_pos": [0.59, 0.28]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/12k_real_kuboard_import_443.png",
+    "output": "docs/images/12k_real_kuboard_import_443.png",
+    "header_strip": "集群实拍 · Kuboard 已纳管 GKE 1.36.6 集群信息页",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.13, 0.58, 0.50], "label": "Imported · v1.36.6-gke", "label_pos": [0.60, 0.25]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/12l_real_kuboard_ns_overview.png",
+    "output": "docs/images/12l_real_kuboard_ns_overview.png",
+    "header_strip": "集群实拍 · Kuboard Token 轮换与 API Server 接入管理",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.52, 0.55, 0.72], "label": "过期时点 Update token 续期", "label_pos": [0.18, 0.75]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/14h_real_ceph_overview.png",
+    "output": "docs/images/14h_real_ceph_overview.png",
+    "header_strip": "集群实拍 · Rook-Ceph 全栈 CR 就绪状态（Block / CephFS / RGW）",
+    "annotations": [
+      {"num": 1, "box": [0.03, 0.09, 0.97, 0.38], "label": "四大 CR 全部 Phase Ready", "label_pos": [0.35, 0.42]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/14i_real_ceph_osds_bluestore.png",
+    "output": "docs/images/14i_real_ceph_osds_bluestore.png",
+    "header_strip": "集群实拍 · Rook-Ceph 全部 Pod 与 13 个 StorageClass 实测",
+    "annotations": [
+      {"num": 1, "box": [0.03, 0.09, 0.97, 0.45], "label": "MON/MGR/3 OSD/2 MDS/RGW", "label_pos": [0.62, 0.04]},
+      {"num": 2, "box": [0.03, 0.47, 0.97, 0.75], "label": "rook-ceph-block / fs / bucket", "label_pos": [0.58, 0.78]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/15g_real_rmq_3nodes.png",
+    "output": "docs/images/15g_real_rmq_3nodes.png",
+    "header_strip": "集群实拍 · RabbitMQ 3.13 三节点 HA 集群全绿总览",
+    "annotations": [
+      {"num": 1, "box": [0.02, 0.71, 0.97, 0.90], "label": "3 节点均绿灯在线 (高水位提示)", "label_pos": [0.35, 0.64]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/15h_real_rmq_quorum_queues.png",
+    "output": "docs/images/15h_real_rmq_quorum_queues.png",
+    "header_strip": "集群实拍 · RabbitMQ Quorum 仲裁队列（3 副本同步）",
+    "annotations": [
+      {"num": 1, "box": [0.02, 0.32, 0.91, 0.42], "label": "kubeforge.orders.quorum (+2)", "label_pos": [0.28, 0.45]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/15i_real_rmq_exchanges.png",
+    "output": "docs/images/15i_real_rmq_exchanges.png",
+    "header_strip": "集群实拍 · RabbitMQ 交换机清单（kubeforge.events topic）",
+    "annotations": [
+      {"num": 1, "box": [0.02, 0.54, 0.42, 0.60], "label": "自定义持久化 topic 交换机", "label_pos": [0.44, 0.54]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/15j_real_kafkaui_topics_isr.png",
+    "output": "docs/images/15j_real_kafkaui_topics_isr.png",
+    "header_strip": "集群实拍 · Kafka UI Topics 列表与 ISR 副本同步状态",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.28, 0.99, 0.38], "label": "Out of sync replicas = 0", "label_pos": [0.42, 0.42]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/15k_real_kafkaui_consumer_lag.png",
+    "output": "docs/images/15k_real_kafkaui_consumer_lag.png",
+    "header_strip": "集群实拍 · Kafka UI 消费者组 logstash-elfk（STABLE）",
+    "annotations": [
+      {"num": 1, "box": [0.14, 0.22, 0.98, 0.27], "label": "ELFK 消费组稳定在线", "label_pos": [0.42, 0.31]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/16j_real_argocd_operator_tree.png",
+    "output": "docs/images/16j_real_argocd_operator_tree.png",
+    "header_strip": "集群实拍 · Argo CD kubeforge-operator CRD 资源树全绿",
+    "annotations": [
+      {"num": 1, "box": [0.45, 0.39, 0.67, 0.92], "label": "SHC CRD 与 3 个 CR 实例", "label_pos": [0.69, 0.58]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17h_real_harbor_projects.png",
+    "output": "docs/images/17h_real_harbor_projects.png",
+    "header_strip": "集群实拍 · Harbor 私有镜像仓项目列表（kubeforge 与 library）",
+    "annotations": [
+      {"num": 1, "box": [0.15, 0.31, 0.99, 0.43], "label": "已创建 kubeforge 业务项目", "label_pos": [0.42, 0.46]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17i_real_harbor_trivy_cfg.png",
+    "output": "docs/images/17i_real_harbor_trivy_cfg.png",
+    "header_strip": "集群实拍 · Harbor 项目安全策略（内置 Trivy 扫描器就绪）",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.0, 0.99, 0.04], "label": "Trivy 默认扫描器已安装", "label_pos": [0.42, 0.06]},
+      {"num": 2, "box": [0.16, 0.54, 0.65, 0.69], "label": "阻断漏洞镜像与推送即扫", "label_pos": [0.67, 0.57]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17j_real_harbor_robot.png",
+    "output": "docs/images/17j_real_harbor_robot.png",
+    "header_strip": "集群实拍 · Harbor kubeforge 项目 Robot Accounts 入口",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.32, 0.30, 0.38], "label": "为 CI 创建最小权限机器人", "label_pos": [0.32, 0.33]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17k_real_harbor_replication.png",
+    "output": "docs/images/17k_real_harbor_replication.png",
+    "header_strip": "集群实拍 · Harbor 跨仓复制规则管理页（Replications）",
+    "annotations": [
+      {"num": 1, "box": [0.16, 0.21, 0.44, 0.26], "label": "对接 AR / 灾备仓同步入口", "label_pos": [0.46, 0.21]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17l_real_rancher_home.png",
+    "output": "docs/images/17l_real_rancher_home.png",
+    "header_strip": "集群实拍 · Rancher 多集群平台登录页（:18444）",
+    "annotations": [
+      {"num": 1, "box": [0.13, 0.44, 0.36, 0.62], "label": "Bootstrap 初始管理员入口", "label_pos": [0.13, 0.37]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17m_real_rancher_import_gke.png",
+    "output": "docs/images/17m_real_rancher_import_gke.png",
+    "header_strip": "集群实拍 · Rancher 首页纳管状态（local GKE Active）",
+    "annotations": [
+      {"num": 1, "box": [0.08, 0.45, 0.21, 0.56], "label": "local 集群 Active 在线", "label_pos": [0.08, 0.38]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/17n_real_rancher_fleet_rbac.png",
+    "output": "docs/images/17n_real_rancher_fleet_rbac.png",
+    "header_strip": "集群实拍 · Rancher 集群浏览器（实测内存 72.21% 与事件）",
+    "annotations": [
+      {"num": 1, "box": [0.76, 0.47, 0.96, 0.58], "label": "19.1 / 26.45 GiB (72.2%)", "label_pos": [0.75, 0.40]},
+      {"num": 2, "box": [0.20, 0.91, 0.96, 0.98], "label": "实时捕获 fault-bad-image", "label_pos": [0.42, 0.85]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/18g_real_tekton_pipelineruns.png",
+    "output": "docs/images/18g_real_tekton_pipelineruns.png",
+    "header_strip": "集群实拍 · Tekton Dashboard PipelineRuns（2m7s 全绿通过）",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.39, 0.98, 0.46], "label": "kubeforge-ci-run-1 Succeeded", "label_pos": [0.38, 0.50]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/18h_real_tekton_step_logs.png",
+    "output": "docs/images/18h_real_tekton_step_logs.png",
+    "header_strip": "集群实拍 · Tekton 3 大 TaskRuns 全部 Succeeded",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.39, 0.98, 0.62], "label": "unit-test → kaniko → gitops", "label_pos": [0.40, 0.65]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/18i_real_tekton_pipelines_tasks.png",
+    "output": "docs/images/18i_real_tekton_pipelines_tasks.png",
+    "header_strip": "集群实拍 · Tekton 可复用 Tasks 清单",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.32, 0.98, 0.49], "label": "3 个声明式 CI Task 定义", "label_pos": [0.40, 0.52]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/18j_real_tekton_triggers_ext.png",
+    "output": "docs/images/18j_real_tekton_triggers_ext.png",
+    "header_strip": "集群实拍 · Tekton Pipelines 声明式编排清单",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.31, 0.98, 0.38], "label": "kubeforge-ci-pipeline", "label_pos": [0.40, 0.41]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/19h_real_kiali_mtls_graph.png",
+    "output": "docs/images/19h_real_kiali_mtls_graph.png",
+    "header_strip": "集群实拍 · Kiali 真实排障现场（Prometheus 命名空间 DNS 失配）",
+    "annotations": [
+      {"num": 1, "box": [0.35, 0.48, 0.78, 0.70], "label": "prometheus.istio-system 未找到", "label_pos": [0.34, 0.74]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/19j_real_kiali_istio_valid.png",
+    "output": "docs/images/19j_real_kiali_istio_valid.png",
+    "header_strip": "集群实拍 · Kiali Istio Config 校验（STRICT mTLS / DR / VS 全绿）",
+    "annotations": [
+      {"num": 1, "box": [0.18, 0.36, 0.85, 0.50], "label": "3 份网格配置全部合法通过", "label_pos": [0.36, 0.54]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/19k_real_grafana_istio_mesh.png",
+    "output": "docs/images/19k_real_grafana_istio_mesh.png",
+    "header_strip": "集群实拍 · Grafana kubeforge-mesh 网格实时带宽监控",
+    "annotations": [
+      {"num": 1, "box": [0.19, 0.12, 0.96, 0.46], "label": "25.4 kb/s RX · 40.7 kb/s TX", "label_pos": [0.38, 0.49]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/19l_real_nginx_canary_verify.png",
+    "output": "docs/images/19l_real_nginx_canary_verify.png",
+    "header_strip": "集群实拍 · NGINX Ingress Canary 权重与 Header 灰度实测",
+    "annotations": [
+      {"num": 1, "box": [0.04, 0.23, 0.50, 0.57], "label": "常规请求 ~10% 命中 canary10", "label_pos": [0.53, 0.33]},
+      {"num": 2, "box": [0.04, 0.61, 0.50, 0.81], "label": "X-Canary:always 5/5 命中", "label_pos": [0.53, 0.68]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/20g_real_kibana_dataviews.png",
+    "output": "docs/images/20g_real_kibana_dataviews.png",
+    "header_strip": "集群实拍 · Kibana 8.15.3 数据视图管理入口",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.42, 0.16, 0.60], "label": "索引与 ILM 生命周期菜单", "label_pos": [0.18, 0.46]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/20h_real_kibana_discover_kql.png",
+    "output": "docs/images/20h_real_kibana_discover_kql.png",
+    "header_strip": "集群实拍 · Kibana 8.15.3 分析检索欢迎页（:15601）",
+    "annotations": [
+      {"num": 1, "box": [0.35, 0.56, 0.64, 0.96], "label": "接入数据视图后跑 KQL 检索", "label_pos": [0.66, 0.68]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/20i_real_kibana_devtools_indices.png",
+    "output": "docs/images/20i_real_kibana_devtools_indices.png",
+    "header_strip": "集群实拍 · Kibana Dev Tools Console（直查 Elasticsearch DSL）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.31, 0.50, 0.78], "label": "交互式 ES REST 查询编辑器", "label_pos": [0.52, 0.36]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/20j_real_kibana_ilm.png",
+    "output": "docs/images/20j_real_kibana_ilm.png",
+    "header_strip": "集群实拍 · Kibana Stack Management 8.15.3 总览",
+    "annotations": [
+      {"num": 1, "box": [0.30, 0.45, 0.78, 0.67], "label": "管理索引模板与 ILM 滚动策略", "label_pos": [0.36, 0.38]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/21h_real_skywalking_services.png",
+    "output": "docs/images/21h_real_skywalking_services.png",
+    "header_strip": "集群实拍 · SkyWalking 9.7 服务列表（已自动注册 kubeforge-frontend）",
+    "annotations": [
+      {"num": 1, "box": [0.05, 0.32, 0.98, 0.39], "label": "前端服务 sw8 上报已发现", "label_pos": [0.34, 0.43]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/21i_real_skywalking_topology.png",
+    "output": "docs/images/21i_real_skywalking_topology.png",
+    "header_strip": "集群实拍 · SkyWalking Marketplace 观测域矩阵",
+    "annotations": [
+      {"num": 1, "box": [0.04, 0.07, 0.60, 0.45], "label": "覆盖服务 / 网格 / K8s / MQ", "label_pos": [0.62, 0.24]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/21j_real_skywalking_trace_spans.png",
+    "output": "docs/images/21j_real_skywalking_trace_spans.png",
+    "header_strip": "集群实拍 · SkyWalking 9.7 Dashboard 模板列表",
+    "annotations": [
+      {"num": 1, "box": [0.05, 0.14, 0.97, 0.56], "label": "内置云原生多层观测看板模板", "label_pos": [0.38, 0.60]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/21k_real_hbase_master_status.png",
+    "output": "docs/images/21k_real_hbase_master_status.png",
+    "header_strip": "集群实拍 · tracing 命名空间双 APM Pod 与重启对比实证",
+    "annotations": [
+      {"num": 1, "box": [0.03, 0.10, 0.85, 0.25], "label": "SkyWalking 0 重启 vs PP 20 次", "label_pos": [0.36, 0.28]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/21l_real_hbase_tables.png",
+    "output": "docs/images/21l_real_hbase_tables.png",
+    "header_strip": "集群实拍 · Pinpoint 单 Pod HBase ZK 超时冷启动故障日志",
+    "annotations": [
+      {"num": 1, "box": [0.03, 0.16, 0.78, 0.23], "label": "HBase 连 ZK OperationTimeout", "label_pos": [0.36, 0.25]},
+      {"num": 2, "box": [0.03, 0.57, 0.94, 0.66], "label": "pinpoint-web 2181 拒绝连接", "label_pos": [0.36, 0.50]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/21p_real_grafana_trace_loki.png",
+    "output": "docs/images/21p_real_grafana_trace_loki.png",
+    "header_strip": "集群实拍 · Grafana Loki 真实排障（logging 命名空间 DNS 失配）",
+    "annotations": [
+      {"num": 1, "box": [0.31, 0.30, 0.92, 0.42], "label": "实际在 monitoring 命名空间", "label_pos": [0.38, 0.45]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/22g_real_openwebui_chat.png",
+    "output": "docs/images/22g_real_openwebui_chat.png",
+    "header_strip": "集群实拍 · Open WebUI（已自动识别本地 qwen2.5:0.5b 模型）",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.01, 0.15, 0.07], "label": "Ollama qwen2.5:0.5b 已挂载", "label_pos": [0.17, 0.02]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/22h_real_openwebui_models.png",
+    "output": "docs/images/22h_real_openwebui_models.png",
+    "header_strip": "集群实拍 · Open WebUI Admin Settings 后台管理页",
+    "annotations": [
+      {"num": 1, "box": [0.01, 0.05, 0.24, 0.40], "label": "模型 / 连接 / API Key 管理", "label_pos": [0.26, 0.10]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/22i_real_ai_diagnose_json.png",
+    "output": "docs/images/22i_real_ai_diagnose_json.png",
+    "header_strip": "集群实拍 · POST /api/ai/diagnose 离线规则熔断降级响应",
+    "annotations": [
+      {"num": 1, "box": [0.04, 0.27, 0.95, 0.50], "label": "backend=offline-rules + trace_id", "label_pos": [0.36, 0.54]}
+    ]
+  },
+  {
+    "input": "docs/images/raw/real_webui/22j_real_grafana_llm_metrics.png",
+    "output": "docs/images/22j_real_grafana_llm_metrics.png",
+    "header_strip": "集群实拍 · Grafana ai-llm 命名空间 CPU 与内存监控",
+    "annotations": [
+      {"num": 1, "box": [0.20, 0.52, 0.96, 0.62], "label": "ollama 与 open-webui 配额对比", "label_pos": [0.38, 0.64]}
+    ]
+  }
+]

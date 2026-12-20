@@ -1,0 +1,294 @@
+[
+  {
+    "type": "comparison_matrix",
+    "output": "22b_cpu_ollama_vs_gpu_vllm_keda_arch.png",
+    "title": "双轨 LLM 推理架构对照：实验 CPU Ollama vs 生产 GPU vLLM + KEDA",
+    "subtitle": "两套底座统一暴露 OpenAI 兼容 /v1/chat/completions，kubeforge-go 业务代码零改动平滑升级！",
+    "tag": "第 22 册 · 双轨架构",
+    "columns": [
+      {
+        "title": "开发验证轨：Ollama (实测)",
+        "sub": "零 GPU 预算 · 纯 CPU 可跑通",
+        "accent": "emerald",
+        "badge": "本册真机跑通",
+        "recommended": true,
+        "items": [
+          { "k": "推理引擎", "v": "llama.cpp (GGUF 量化，极低内存)" },
+          { "k": "硬件与模型", "v": "standard 4C/16G CPU 节点即可运行\nqwen2.5:0.5b (仅 397 MB 权重)" },
+          { "k": "存储与副本", "v": "5Gi RWO PVC (standard-rwo)\n单副本 replicas: 1 防 Multi-Attach" },
+          { "k": "扩缩容方式", "v": "静态 1 副本，专注验证接口、\ntrace_id 透传、指标与离线降级" },
+          { "k": "典型局限", "v": "0.5B 参数易产生幻觉 (如图 22a)\n不适合高并发生产直出" }
+        ]
+      },
+      {
+        "title": "生产高并发轨：vLLM + GPU (蓝图)",
+        "sub": "L4 显卡 + CephFS RWX + KEDA",
+        "accent": "blue",
+        "badge": "生产蓝图",
+        "items": [
+          { "k": "推理引擎", "v": "PyTorch + CUDA + PagedAttention\n+ Continuous Batching (吞吐 5-20x)" },
+          { "k": "硬件与模型", "v": "NVIDIA L4 (24GB 显存) + 污点隔离\nQwen2.5-7B-Instruct (~15GB FP16/BF16)" },
+          { "k": "存储与副本", "v": "CephFS ReadWriteMany 只读共享权重\n+ /dev/shm 4Gi Memory (防 NCCL 报错)" },
+          { "k": "扩缩容方式", "v": "KEDA 查 vllm:num_requests_waiting>5\n支持 0 <-> 3 弹性缩容省夜班卡钱" },
+          { "k": "关键探针", "v": "必配 startupProbe (30x10s=300s)\n防加载 15GB 权重期间被误杀重启" }
+        ]
+      },
+      {
+        "title": "统一抽象层：OpenAI 协议",
+        "sub": "解耦业务与推理算力底座",
+        "accent": "violet",
+        "badge": "零代码切换",
+        "items": [
+          { "k": "统一接口", "v": "POST /v1/chat/completions\n(temperature=0.2, stream=false)" },
+          { "k": "切换方式", "v": "仅改环境变量 OLLAMA_URL 与 OLLAMA_MODEL\n无需重新编译 Go 后端镜像!" },
+          { "k": "GPU 共享考点", "v": "L4 不支持 MIG，多小模型共享用\nTime-Slicing 或 MPS (无硬显存隔离)" },
+          { "k": "降本抓手", "v": "Spot GPU + INT4/FP8 量化 + Prefix Cache\n+ 大小模型分级路由" },
+          { "k": "核心红线", "v": "LLM 仅做辅助建议，绝不可成为主链路\n单点故障或拥有集群写权限" }
+        ]
+      }
+    ],
+    "note": "切记：传统 HPA 按 CPU/内存扩缩 LLM 必失灵（vLLM 启动即预占 90% 显存），必须改用 KEDA 按推理排队深度扩缩！"
+  },
+  {
+    "type": "arch_flow",
+    "output": "22c_ai_diagnose_3state_fallback_fsm.png",
+    "title": "/api/ai/diagnose 三态降级状态机：AI 挂了绝不拖垮核心业务！",
+    "subtitle": "对照 app-go/cmd/server/main.go 真实路由与 Prometheus 指标 kubeforge_llm_requests_total",
+    "tag": "第 22 册 · 容灾状态机",
+    "rows": [
+      {
+        "label": "请求入口\n& 配置判断",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "in",
+            "title": "POST /api/ai/diagnose",
+            "badge": "带 trace_id",
+            "body": "解析 pod / reason / events\n继承 W3C traceparent / sw8\n写入响应头 X-Trace-ID",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "chk",
+            "title": "检查 OLLAMA_URL 配置",
+            "badge": "TrimRight '/'",
+            "body": "为空 -> 零延迟离线规则引擎\n非空 -> 走独立 45s 超时 Client\n(绝不拉长主业务 2s 超时!)",
+            "accent": "blue"
+          }
+        ]
+      },
+      {
+        "label": "三大终态\n(全返回 200)",
+        "accent": "emerald",
+        "height": 156,
+        "nodes": [
+          {
+            "id": "s1",
+            "title": "状态 1: 离线规则直出",
+            "badge": "offline_fallback",
+            "body": "触发条件：OLLAMA_URL 为空\nbackend: offline-rules (<1ms)\n覆盖 OOM/ImagePull/CrashLoop",
+            "accent": "slate",
+            "num": 2
+          },
+          {
+            "id": "s2",
+            "title": "状态 2: 私有模型实时响应",
+            "badge": "ollama_ok",
+            "body": "触发条件：HTTP 200 且内容非空\nbackend: ollama (qwen2.5:0.5b)\ntemp=0.2, 支持 ctx 级联取消",
+            "accent": "emerald",
+            "num": 3,
+            "highlight": true
+          },
+          {
+            "id": "s3",
+            "title": "状态 3: 异常软降级兜底",
+            "badge": "fallback_error",
+            "body": "触发条件：超时/5xx/断网/空回复\nbackend: offline-rules-fallback\n保留 ollama_error 诚实暴露故障!",
+            "accent": "amber",
+            "num": 4
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "in", "to": "chk", "label": "路由" },
+      { "from": "chk", "to": "s1", "label": "未配置", "color": "#475569" },
+      { "from": "chk", "to": "s2", "label": "调用成功", "color": "#059669" },
+      { "from": "chk", "to": "s3", "label": "超时/报错", "color": "#d97706" }
+    ],
+    "note": "软降级返回 HTTP 200 保业务可用，同时靠 Prometheus outcome=\"fallback_error\" 指标触发告警，绝不静默掩盖 AI 故障！"
+  },
+  {
+    "type": "terminal_board",
+    "output": "22d_live_ollama_chinese_diagnosis_annotated.png",
+    "title": "实测 evidence/30：Ollama qwen2.5:0.5b 端到端故障诊断 JSON 回显",
+    "subtitle": "真实 GCP 纯 CPU 节点拉取 397MB 权重并成功打通 kubeforge-go -> Ollama -> trace_id 闭环",
+    "tag": "第 22 册 · 证据标注",
+    "term_title": "<user>@k8s-mgr: evidence/30-llm-ollama-aiops.txt (lines 288-307)",
+    "lines": [
+      "NAME            ID              SIZE      MODIFIED",
+      "qwen2.5:0.5b    a8b0c5157701    397 MB    Less than a second ago",
+      "--- Wire OLLAMA_URL into kubeforge-go & test /api/ai/diagnose ---",
+      "deployment.apps/kubeforge-go env updated",
+      "Waiting for deployment \"kubeforge-go\" rollout to finish: 0 out of 2...",
+      "deployment \"kubeforge-go\" successfully rolled out",
+      "{",
+      "  \"backend\": \"ollama\",",
+      "  \"diagnosis\": \"1. [CN check Pod memory vs limit] \\n",
+      "                2. [CN confirm enough CPU/RAM] \\n",
+      "                3. [CN adjust config or add resources]\",",
+      "  \"model\": \"qwen2.5:0.5b\",",
+      "  \"pod\": \"fault-oom-pod\",",
+      "  \"reason\": \"OOMKilled (ExitCode 137)\",",
+      "  \"trace_id\": \"c180028e550a9a3f0d1d00e955e159c8\"",
+      "}"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 2,
+        "title": "397MB 权重秒级持久化",
+        "text": "拉取自官方 Ollama 镜像源（sha256: a8b0c5157701），落盘 5Gi standard-rwo PVC (/root/.ollama)，Pod 重启免重下。"
+      },
+      {
+        "line_start": 7,
+        "line_end": 12,
+        "title": "真实中文诊断原文 (已防乱码转述)",
+        "text": "evidence/30 第 302 行中文原文：「1. 检查 Pod 的内存使用情况，确保其没有超过限制。2. 确认是否有足够的资源（如 CPU 和内存）来运行 Pod。3. 如果可能，尝试调整 Pod 的配置或增加额外的资源以缓解内存问题。」"
+      },
+      {
+        "line_start": 13,
+        "line_end": 16,
+        "title": "全链路 trace_id 完美串联",
+        "text": "同一条诊断请求继承了第 21 册 W3C traceparent，输出 trace_id=c180028e550a9a3f0d1d00e955e159c8，可回 Loki/Kibana 审计！"
+      }
+    ],
+    "note": "注：终端等宽字体无 CJK 字形，左侧 JSON 中文摘要以英文占位，右侧红框 ② 已 100% 逐字引用 evidence/30 中文原文。",
+    "footer": "真实来源：evidence/30-llm-ollama-aiops.txt 第 288-307 行（省略中间 rollout 重复行）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "22e_llm_prometheus_metrics_annotated.png",
+    "title": "实测 evidence/30：LLM Prometheus 计数指标与 Kubernetes 资源就绪态",
+    "subtitle": "将私有化推理服务彻底纳入 SRE 可观测体系：监控命中率、降级率与 5Gi PVC Bound 状态",
+    "tag": "第 22 册 · 指标标注",
+    "term_title": "<user>@k8s-mgr: evidence/30-llm-ollama-aiops.txt (lines 308-322)",
+    "lines": [
+      "--- Check Prometheus counter kubeforge_llm_requests_total ---",
+      "# HELP kubeforge_llm_requests_total SRE AI diagnose LLM requests by outcome.",
+      "# TYPE kubeforge_llm_requests_total counter",
+      "kubeforge_llm_requests_total{outcome=\"ollama_ok\"} 1",
+      "deployment \"open-webui\" successfully rolled out",
+      "NAME                              READY   STATUS    RESTARTS   AGE",
+      "pod/ollama-6b4d4b9584-vk248       1/1     Running   0          2m12s",
+      "pod/open-webui-7d4df8db47-gnhwk   1/1     Running   0          2m12s",
+      "",
+      "NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE",
+      "service/ollama       ClusterIP   10.30.11.135   <none>        11434/TCP  2m13s",
+      "service/open-webui   ClusterIP   10.30.14.126   <none>        8080/TCP   2m12s",
+      "",
+      "NAME                                 STATUS  VOLUME           CAP  MODE  CLASS",
+      "persistentvolumeclaim/ollama-models  Bound   pvc-b7503297...  5Gi  RWO   standard-rwo"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 4,
+        "title": "LLM 结果 Prometheus 计数器",
+        "text": "实测输出 kubeforge_llm_requests_total{outcome=\"ollama_ok\"} 1。线上可对 fallback_error 连续升高配置 Alertmanager 告警。"
+      },
+      {
+        "line_start": 5,
+        "line_end": 8,
+        "title": "双服务 1/1 Running 0 重启",
+        "text": "ollama-6b4d4b9584-vk248 与 open-webui-7d4df8db47-gnhwk 均在 2m12s 内稳启，纯内网 ClusterIP 零公网暴露。"
+      },
+      {
+        "line_start": 10,
+        "line_end": 15,
+        "title": "5Gi 模型盘 Bound (注意清理!)",
+        "text": "pvc/ollama-models 已绑定 standard-rwo 5Gi RWO 云盘。下课务必连 PVC 一起删除 (lab_profile.sh down llm) 防孤儿计费！"
+      }
+    ],
+    "note": "安全警示：WEBUI_AUTH=false 仅允许配合本机 SSH -L 隧道访问，严禁经公网 Ingress 直接暴露！",
+    "footer": "真实来源：evidence/30-llm-ollama-aiops.txt 第 308-322 行（完整终端记录见仓库证据文件）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "22f_aiops_human_approval_guardrail.png",
+    "title": "企业生产 AIOps 六大安全审批红线：绝不让大模型直接按生产红按钮！",
+    "subtitle": "防敏感泄漏、防 Prompt Injection、防 0.5B 幻觉误操作：建议自动、变更受控、权限最小、全程留痕",
+    "tag": "第 22 册 · 安全红线",
+    "rows": [
+      {
+        "label": "受控闭环\n流水线",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "g1",
+            "title": "1. 告警 / Pod 异常",
+            "badge": "只读事件",
+            "body": "OOMKilled / 5xx 飙升\n收集 describe 与 logs",
+            "accent": "slate"
+          },
+          {
+            "id": "g2",
+            "title": "2. DLP 脱敏网关",
+            "badge": "红线 3",
+            "body": "剥离 Bearer Token、密码\nAK/SK、手机号、身份证",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "g3",
+            "title": "3. 私有只读 LLM",
+            "badge": "红线 1",
+            "body": "无 kubeconfig / 零写权限\n区分 system/user 防注入\nRAG 检索真实公司 Runbook",
+            "accent": "blue",
+            "num": 2
+          },
+          {
+            "id": "g4",
+            "title": "4. 白名单与幻觉核验",
+            "badge": "红线 4/5",
+            "body": "校验 NS/命令合法性\n拦截 rm/delete 等高危词\n过滤 0.5B 虚构路径幻觉",
+            "accent": "rose"
+          }
+        ]
+      },
+      {
+        "label": "人类拍板\n& 审计留痕",
+        "accent": "violet",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "g5",
+            "title": "5. Human-in-the-Loop 审批门禁",
+            "badge": "红线 2",
+            "body": "仅生成变更单 / GitOps PR / ChatOps 审批卡\n必须由值班人类 SRE 核对风险后二次点击确认",
+            "accent": "rose",
+            "num": 3,
+            "highlight": true
+          },
+          {
+            "id": "g6",
+            "title": "6. 最小 RBAC 执行器 + 审计",
+            "badge": "红线 6",
+            "body": "批准：按最小权限执行并绑定 trace_id 落盘审计\n驳回：丢弃指令并将幻觉样本回标优化知识库",
+            "accent": "emerald"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "g1", "to": "g2", "label": "输入" },
+      { "from": "g2", "to": "g3", "label": "脱敏" },
+      { "from": "g3", "to": "g4", "label": "建议" },
+      { "from": "g4", "to": "g5", "label": "草案PR", "color": "#e11d48" },
+      { "from": "g5", "to": "g6", "label": "人类批准", "color": "#059669" }
+    ],
+    "note": "面试金句：即使给 AI 配了 70B 旗舰模型，没有 Human-in-the-Loop 门禁与 Prompt Injection 防护也严禁上线自动修集群！"
+  }
+]

@@ -1,0 +1,1065 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "02h_vpc_create_form_webui.png",
+    "title": "GCP Console 创建自定义 VPC「k8s-learn-vpc」表单分区导览",
+    "subtitle": "从零新建 VPC 时的关键单选与开关对照：锁定自定义模式与零默认放行规则，避免 global 自动铺网段",
+    "tag": "控制台导览",
+    "accent": "blue",
+    "theme": "light",
+    "url": "https://console.cloud.google.com/networking/networks/add?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "Google Cloud · VPC 网络",
+    "header_badge": "k8s-learn-shy",
+    "sidebar": [
+      "*VPC 网络",
+      "IP 地址",
+      "防火墙政策",
+      "路由",
+      "Cloud NAT",
+      "VPC 对等互连"
+    ],
+    "breadcrumbs": "VPC 网络  /  创建 VPC 网络  /  k8s-learn-vpc",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "基本信息与子网创建模式",
+        "fields": [
+          {
+            "k": "名称",
+            "v": "k8s-learn-vpc"
+          },
+          {
+            "k": "说明",
+            "v": "Custom VPC for KubeForge GKE learning lab"
+          },
+          {
+            "k": "最大传输单元 (MTU)",
+            "v": "1460 (GCP 默认标准，创建后控制台不可改)"
+          },
+          {
+            "k": "子网创建模式",
+            "v": "自定义 (Custom)  —  拒绝「自动 (Auto)」"
+          },
+          {
+            "k": "防火墙规则",
+            "v": "全部不勾选 (零默认放行，后续按最小权限手建)"
+          },
+          {
+            "k": "动态路由模式",
+            "v": "区域级 (Regional)  —  仅在 us-central1 传播"
+          }
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "高级与 IPv6 设置",
+        "fields": [
+          {
+            "k": "VPC ULA 内部 IPv6",
+            "v": "停用 (本实验全程采用 IPv4 三段 CIDR)"
+          },
+          {
+            "k": "DNS 服务器政策",
+            "v": "默认 Cloud DNS (无需额外自定义)"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "url",
+        "title": "确认当前项目 ID 没选错",
+        "text": "打开创建页先核对 URL 与顶部下拉框里的项目是 k8s-learn-shy，防止把网络误建到其他项目。",
+        "action": "核对 project=k8s-learn-shy"
+      },
+      {
+        "zone": "field:0:0",
+        "title": "VPC 名称全课程复用",
+        "text": "名称填 k8s-learn-vpc（小写字母、数字和连字符），创建后不可直接改名，第 03-22 册全程引用。",
+        "action": "输入 k8s-learn-vpc"
+      },
+      {
+        "zone": "field:0:3",
+        "title": "必选「自定义」子网模式",
+        "text": "若误留「自动」，GCP 会在全球 40+ 区域各撒一个 /20 子网，极易与公司 VPN 或 VPC 对等网段撞车。",
+        "action": "切换单选为「自定义」"
+      },
+      {
+        "zone": "field:0:4",
+        "title": "拒绝预置宽泛放行规则",
+        "text": "创建向导中的 allow-ssh/rdp/icmp 默认全不勾；后续只按网络标签 k8s-mgr 最小暴露 TCP 22 与内网三段。",
+        "action": "保持复选框全部空选"
+      },
+      {
+        "zone": "field:0:5",
+        "title": "选择区域级动态路由",
+        "text": "单区域学习实验选择「区域级 (Regional)」更收敛可控，MTU 保持默认 1460 即可。",
+        "action": "选区域级后点击「创建」"
+      }
+    ],
+    "note": "等价 CLI 命令必须显式带 --subnet-mode=custom 与 --bgp-routing-mode=regional，漏写会默认建成 auto 模式。",
+    "footer": "KubeForge 第 02 册 · 示意图对应第 1.3 与 3.1 节创建自定义 VPC 实操"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "02i_subnet_secondary_cidr_webui.png",
+    "title": "添加主子网与 Pods / Services 次要 IPv4 地址范围页面导览",
+    "subtitle": "在 us-central1 一次配齐三段互不重叠的 VPC-Native 地址池，并开启 Private Google Access",
+    "tag": "子网表单导览",
+    "accent": "sky",
+    "theme": "light",
+    "url": "https://console.cloud.google.com/networking/networks/details/k8s-learn-vpc?pageTab=SUBNETS&hl=zh-cn",
+    "app_name": "Google Cloud · 添加子网",
+    "header_badge": "us-central1",
+    "sidebar": [
+      "VPC 网络",
+      "*子网",
+      "防火墙",
+      "路由",
+      "IP 地址"
+    ],
+    "breadcrumbs": "k8s-learn-vpc  /  子网  /  新建子网 k8s-learn-subnet",
+    "kpis": [
+      {
+        "label": "主网段 (Node/VM)",
+        "value": "10.10.0.0/20",
+        "sub": "4,096 总 IP / 4,092 可用",
+        "accent": "sky"
+      },
+      {
+        "label": "次要范围 1 (gke-pods)",
+        "value": "10.20.0.0/16",
+        "sub": "65,536 IP (最多 256 节点)",
+        "accent": "emerald"
+      },
+      {
+        "label": "次要范围 2 (gke-services)",
+        "value": "10.30.0.0/20",
+        "sub": "4,096 ClusterIP 地址",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "新子网基本信息与主 IPv4 范围",
+        "fields": [
+          {
+            "k": "名称 / 区域",
+            "v": "k8s-learn-subnet   |   us-central1"
+          },
+          {
+            "k": "IP 栈类型",
+            "v": "IPv4 (单一栈)"
+          },
+          {
+            "k": "主要 IPv4 范围",
+            "v": "10.10.0.0/20   (网关自动为 10.10.0.1)"
+          },
+          {
+            "k": "专用 Google 访问通道",
+            "v": "开启 (ON)  —  无公网 IP 也能拉 AR 镜像"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "次要 IPv4 地址范围 (GKE VPC-Native Alias IP 必填)",
+        "btn": "+ 添加次要范围",
+        "headers": [
+          "子网范围名称",
+          "次要 IPv4 范围",
+          "用途",
+          "总 IP 数"
+        ],
+        "rows": [
+          [
+            "gke-pods",
+            "10.20.0.0/16",
+            "Pod 别名 IP (每节点 /24)",
+            "65,536"
+          ],
+          [
+            "gke-services",
+            "10.30.0.0/20",
+            "Service ClusterIP",
+            "4,096"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "kpi:0",
+        "title": "三段 CIDR 绝不能重叠",
+        "text": "主网段只放 k8s-mgr 与 Worker 节点；GCP 会保留头 2 + 尾 2 共 4 个地址，运行 1 台 VM 后显示 4,091 可用。",
+        "action": "核对 10.10 / 10.20 / 10.30"
+      },
+      {
+        "zone": "field:0:2",
+        "title": "填好区域与主网段",
+        "text": "区域必须与第 05 册 GKE 集群同属 us-central1，主网段 10.10.0.0/20 自动以 10.10.0.1 为默认网关。",
+        "action": "填写 10.10.0.0/20"
+      },
+      {
+        "zone": "field:0:3",
+        "title": "必开专用 Google 访问通道",
+        "text": "开启 Private Google Access 后，节点就算没有公网 IPv4，也能走内网直达 Artifact Registry 与日志服务。",
+        "action": "单选切换到「开启」"
+      },
+      {
+        "zone": "row:1:0",
+        "title": "gke-pods 命名须一字不差",
+        "text": "第 1 个次要范围至少给 /18 或本项目 /16，切忌设成 /24（第 1 台节点直接吃光，第 2 台创建失败！）。",
+        "action": "输入 gke-pods 10.20.0.0/16"
+      },
+      {
+        "zone": "row:1:1",
+        "title": "绑定 gke-services 范围",
+        "text": "第 2 个次要范围专供 kube-apiserver 分配 ClusterIP；名称 gke-services 将在建 GKE 时直接引用。",
+        "action": "输入 gke-services 10.30.0.0/20"
+      }
+    ],
+    "note": "若建完后发现漏开了 Private Google Access，无需删重建，执行 subnets update --enable-private-ip-google-access 即可热开。",
+    "footer": "KubeForge 第 02 册 · 示意图对应第 2.3 与 3.1 节三段地址池配置"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "02j_firewall_rules_list_webui.png",
+    "title": "VPC 防火墙规则列表导览：白名单放行与全放开 0.0.0.0/0:22 预警",
+    "subtitle": "按网络 k8s-learn-vpc 过滤查看入站优先级、网络标签、IAP 规则与反面教材红线",
+    "tag": "防火墙列表",
+    "accent": "amber",
+    "theme": "light",
+    "url": "https://console.cloud.google.com/networking/networks/details/k8s-learn-vpc?pageTab=FIREWALL&hl=zh-cn",
+    "app_name": "Google Cloud · 防火墙规则",
+    "header_badge": "network:k8s-learn-vpc",
+    "sidebar": [
+      "VPC 网络",
+      "子网",
+      "*防火墙",
+      "路由",
+      "防火墙政策"
+    ],
+    "breadcrumbs": "k8s-learn-vpc  /  防火墙  (仅显示本 VPC 规则，已排除 default)",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "入站 (INGRESS) 防火墙规则（按优先级数值升序匹配，末尾 65535 隐式全拒）",
+        "btn": "+ 创建防火墙规则",
+        "highlight_row": 3,
+        "headers": [
+          "规则名称",
+          "来源 CIDR 范围",
+          "优先级 | 标签 | 端口",
+          "状态"
+        ],
+        "rows": [
+          [
+            "k8s-learn-allow-iap-ssh",
+            "35.235.240.0/20",
+            "900 | k8s-mgr | tcp:22",
+            "OK 启用"
+          ],
+          [
+            "k8s-learn-allow-internal",
+            "10.10/20,10.20/16,10.30/20",
+            "1000 | 全部 | tcp/udp/icmp",
+            "OK 启用"
+          ],
+          [
+            "gke-k8s-learn-hc (托管)",
+            "130.211/22, 35.191/16",
+            "1000 | node | 80/443/8080",
+            "OK 保留"
+          ],
+          [
+            "[反面] allow-all-ssh-bad",
+            "0.0.0.0/0 (高危!)",
+            "1000 | 无标签 | tcp:22",
+            "Error 禁止"
+          ],
+          [
+            "implicit-deny-ingress",
+            "0.0.0.0/0 (兜底)",
+            "65535 | 全部 | all 拒绝",
+            "默认兜底"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "完整 CIDR 速查（避免表格缩写误读）",
+        "lines": [
+          "内网三段 : 10.10.0.0/20, 10.20.0.0/16, 10.30.0.0/20  (k8s-learn-allow-internal)",
+          "健康检查 : 130.211.0.0/22, 35.191.0.0/16  (Google 探测固定段，误删致 502)"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "从 VPC 详情页看最清爽",
+        "text": "全局「防火墙政策」页会混入旧 default VPC 的 4 条规则；从 k8s-learn-vpc 的「防火墙」标签进只看本项目规则。",
+        "action": "过滤 network:k8s-learn-vpc"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "推荐：优先级 900 IAP 规则",
+        "text": "数字越小越先命中。只放行 Google IAP 固定段 35.235.240.0/20 的 tcp:22 给 k8s-mgr 标签，零公网暴破面。",
+        "action": "确认优先级=900 且带标签"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "三段内网互通规则",
+        "text": "保证节点 kubelet、CoreDNS (UDP 53)、Prometheus 抓取与 Redis (6379) 在 10.10/20/30 三段内畅通。",
+        "action": "核对来源含三段无重叠 CIDR"
+      },
+      {
+        "zone": "row:0:2",
+        "title": "健康检查网段切勿手删",
+        "text": "第 07 册建 LB 后自动出现的 130.211.0.0/22 与 35.191.0.0/16 是 Google 探测段，误删会全站 502。",
+        "action": "保持启用，不要删除"
+      },
+      {
+        "zone": "row:0:3",
+        "title": "红线预警：拒用无标签全放开",
+        "text": "不加 --target-tags 且来源填 0.0.0.0/0:22 会把集群里所有节点暴露给全网扫描；实验期若临时开也必绑标签。",
+        "action": "禁用或删掉无标签全开规则"
+      }
+    ],
+    "note": "GCP 防火墙是有状态 (Stateful) 白名单：放行入站后响应包自动放行，任何未命中规则的流量最终会被 65535 静默丢弃。",
+    "footer": "KubeForge 第 02 册 · 示意列表中「[反面]」仅作安全对比，项目实际不创建该高危规则"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "02k_iap_ssh_tunnel_rule_webui.png",
+    "title": "IAP TCP 转发防火墙规则配置页导览（35.235.240.0/20 -> TCP 22）",
+    "subtitle": "零公网 IP 安全登录 k8s-mgr 管理机的核心配置：精准来源网段 + 网络标签双保险",
+    "tag": "IAP 安全配置",
+    "accent": "emerald",
+    "theme": "light",
+    "url": "https://console.cloud.google.com/net-security/firewall-manager/firewall-policies/add?project=k8s-learn-shy",
+    "app_name": "Google Cloud · 创建防火墙规则",
+    "header_badge": "零公网 IP 方案",
+    "sidebar": [
+      "VPC 网络",
+      "子网",
+      "*防火墙",
+      "IAP 身份代理",
+      "IAM 权限"
+    ],
+    "breadcrumbs": "防火墙  /  创建防火墙规则  /  k8s-learn-allow-iap-ssh",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "k8s-learn-allow-iap-ssh 核心参数配置",
+        "fields": [
+          {
+            "k": "名称 / 网络",
+            "v": "k8s-learn-allow-iap-ssh   |   k8s-learn-vpc"
+          },
+          {
+            "k": "优先级 / 方向",
+            "v": "900  (高于 1000)   |   入站 (INGRESS)"
+          },
+          {
+            "k": "匹配时操作",
+            "v": "允许 (ALLOW)"
+          },
+          {
+            "k": "目标 (Targets)",
+            "v": "指定的目标标签   ->   k8s-mgr"
+          },
+          {
+            "k": "来源 IPv4 范围",
+            "v": "35.235.240.0/20   (Google IAP 官方固定段)"
+          },
+          {
+            "k": "指定协议和端口",
+            "v": "TCP: 22   (仅放行 SSH，不开放 8080/10088)"
+          }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "前置 API、IAM 授权与登录验证命令",
+        "lines": [
+          "1) 启用 API : gcloud services enable iap.googleapis.com --project=k8s-learn-shy",
+          "2) 所需角色 : roles/iap.tunnelResourceAccessor  (仅授给运维账号)",
+          "3) 加密登录 : gcloud compute ssh k8s-mgr --zone=us-central1-a --tunnel-through-iap"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "field:0:1",
+        "title": "优先级设为 900",
+        "text": "数值越小越优先匹配；配合后续停用或删除 0.0.0.0/0 的 k8s-learn-allow-mgr-ssh，收敛全部公网 SSH。",
+        "action": "优先级输入框填 900"
+      },
+      {
+        "zone": "field:0:3",
+        "title": "精确绑定标签 k8s-mgr",
+        "text": "只有打了 k8s-mgr 标签的管理机才吃这条规则；GKE Worker 节点无此标签，连 IAP 也不暴露 22 端口。",
+        "action": "目标选「指定的目标标签」"
+      },
+      {
+        "zone": "field:0:4",
+        "title": "锁定 35.235.240.0/20",
+        "text": "这是 Google Identity-Aware Proxy 官方 TCP 转发出口网段（4,096 IP），必须一字不差填写。",
+        "action": "填入 35.235.240.0/20"
+      },
+      {
+        "zone": "field:0:5",
+        "title": "仅放行 tcp:22",
+        "text": "切勿在此处放行 10088/13000/18443 等控制台端口，所有管理 UI 统一走 SSH -L 隧道内透传。",
+        "action": "勾选 TCP 并填写 22"
+      },
+      {
+        "zone": "panel:1",
+        "title": "身份 + 网络双层校验",
+        "text": "没开 iap.googleapis.com 或缺 roles/iap.tunnelResourceAccessor 时，登录会直接报 Permission denied。",
+        "action": "授权后跑 --tunnel-through-iap"
+      }
+    ],
+    "note": "配合移除 k8s-mgr 公网 IPv4，不仅彻底告别公网 SSH 暴力扫描，还可省下约 $0.005/小时的公网 IP 占用费。",
+    "footer": "KubeForge 第 02 册 · 示意图对应第 4.3 与 4.4 节生产进阶零公网 IP SSH 方案"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "02l_cloud_routes_table_webui.png",
+    "title": "VPC 路由表页面导览：默认出网网关与 VPC-Native Alias 路由",
+    "subtitle": "直观理解数据包如何离开子网访问公网，以及 GKE 启动后为何能零 VXLAN 直达每个 Pod IP",
+    "tag": "路由表导览",
+    "accent": "violet",
+    "theme": "light",
+    "url": "https://console.cloud.google.com/networking/networks/details/k8s-learn-vpc?pageTab=ROUTES&hl=zh-cn",
+    "app_name": "Google Cloud · VPC 路由",
+    "header_badge": "区域级路由",
+    "sidebar": [
+      "VPC 网络",
+      "子网",
+      "防火墙",
+      "*路由",
+      "Cloud NAT"
+    ],
+    "breadcrumbs": "k8s-learn-vpc  /  路由  /  生效路由表 (us-central1)",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "生效路由条目（优先级数值越小越优先，按最长前缀匹配选路）",
+        "headers": [
+          "路由名称",
+          "目标 IP 范围",
+          "下一跳 (Next Hop)",
+          "优先级 / 说明"
+        ],
+        "rows": [
+          [
+            "default-route-subnet",
+            "10.10.0.0/20",
+            "本地子网 (虚拟网络)",
+            "0 · OK 最高优先"
+          ],
+          [
+            "gke-alias-pods",
+            "10.20.0.0/16",
+            "VPC-Native Alias IP",
+            "0 · OK Pod 直达"
+          ],
+          [
+            "gke-alias-services",
+            "10.30.0.0/20",
+            "ClusterIP 虚拟段",
+            "0 · OK Svc 映射"
+          ],
+          [
+            "default-route-internet",
+            "0.0.0.0/0",
+            "default-internet-gateway",
+            "1000 · OK 默认出网"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "CLI 等价核验命令（第 05 册建完 GKE 后可对比新增条目）",
+        "lines": [
+          "gcloud compute routes list --project=k8s-learn-shy --filter=\"network~k8s-learn-vpc\"",
+          "  --format=\"table(name,destRange,nextHopGateway.basename(),priority)\""
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "row:0:0",
+        "title": "本子网直连路由（优先级 0）",
+        "text": "同在 10.10.0.0/20 里的 k8s-mgr (10.10.0.2) 与 Worker (10.10.0.4/.5) 互访直接走云内虚拟交换。",
+        "action": "核对 PRIORITY 为 0"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "VPC-Native Pod 别名路由",
+        "text": "第 05 册拉起 GKE 后，VPC 路由表直接认识 10.20.0.0/16 每个节点切出的 /24 段，跨节点直达免二次封包。",
+        "action": "建集群后复查此条路由"
+      },
+      {
+        "zone": "row:0:2",
+        "title": "Service ClusterIP 段",
+        "text": "10.30.0.0/20 专供 K8s 服务发现，不占用任何物理网卡；配合 kube-proxy / Dataplane 转发到后端 Pod。",
+        "action": "确认不与公司网段冲突"
+      },
+      {
+        "zone": "row:0:3",
+        "title": "默认出网网关路由",
+        "text": "未命中内网网段的所有流量（如拉 Docker Hub）经 0.0.0.0/0 走向 default-internet-gateway（优先 1000）。",
+        "action": "私有节点场景改走 Cloud NAT"
+      }
+    ],
+    "note": "传统 Routes-based 集群每台节点要占 1 条静态路由配额；VPC-Native 直接用 Alias IP 彻底规避配额上限。",
+    "footer": "KubeForge 第 02 册 · 示意对应第 6.1 节 gcloud compute routes list 判读"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "02m_7port_ssh_tunnel_topology.png",
+    "title": "本机浏览器 <-> 7 端口 SSH -L 隧道 <-> k8s-mgr <-> 集群 Service 安全拓扑",
+    "subtitle": "云防火墙仅放行受控 TCP:22（或 IAP 35.235.240.0/20），7 大运维后台全部绑定 127.0.0.1 零公网暴露",
+    "tag": "隧道安全拓扑",
+    "ingress_bar": "公网零暴露管理面：所有 Web UI 均通过 ssh -N -L 加密隧道转发   |   避坑：Chrome 默认封禁 10080 (ERR_UNSAFE_PORT)，Kuboard 统一改用 10088",
+    "columns": [
+      {
+        "title": "本机 Windows / Mac",
+        "role": "浏览器 + PowerShell 终端 A",
+        "spec": "访问地址统一为 127.0.0.1:<端口>",
+        "accent": "sky",
+        "badge": "零暴露客户端",
+        "groups": [
+          {
+            "label": "tunnel_helper.ps1 默认 7 个安全端口",
+            "accent": "sky",
+            "pods": [
+              {
+                "name": "127.0.0.1:10088",
+                "meta": "Kuboard v3 中文面板 (避 10080)",
+                "accent": "blue"
+              },
+              {
+                "name": "127.0.0.1:8080",
+                "meta": "Jenkins LTS CI 流水线",
+                "accent": "blue"
+              },
+              {
+                "name": "127.0.0.1:13000",
+                "meta": "Grafana RED 监控看板",
+                "accent": "cyan"
+              },
+              {
+                "name": "127.0.0.1:18080",
+                "meta": "kubeforge-go API (port 80)",
+                "accent": "emerald"
+              },
+              {
+                "name": "127.0.0.1:18443",
+                "meta": "Argo CD v3.6.7 GitOps",
+                "accent": "sky"
+              },
+              {
+                "name": "127.0.0.1:19090",
+                "meta": "Prometheus 指标查询",
+                "accent": "amber"
+              },
+              {
+                "name": "127.0.0.1:19093",
+                "meta": "Alertmanager 告警面板",
+                "accent": "rose"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "加密通道 + 管理机 k8s-mgr",
+        "role": "VPC 防火墙仅放行 TCP:22",
+        "spec": "10.10.0.2 | 标签 k8s-mgr | IAP 35.235.240.0/20",
+        "accent": "emerald",
+        "badge": "唯一跳板入口",
+        "groups": [
+          {
+            "label": "SSH -L 隧道解包 (ServerAliveInterval=30)",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "sshd (:22) + IAP 校验",
+                "meta": "优先 900 只放 35.235.240.0/20",
+                "accent": "emerald"
+              },
+              {
+                "name": "Kuboard 容器 (Docker)",
+                "meta": "127.0.0.1:10088 -> :80/tcp",
+                "accent": "sky"
+              },
+              {
+                "name": "Harbor / Rancher (Docker)",
+                "meta": "按册按需启 :18085 / :18444",
+                "accent": "violet"
+              },
+              {
+                "name": "kubectl port-forward 代理",
+                "meta": "监听 127.0.0.1:13000/18443/19090/19097",
+                "accent": "blue"
+              }
+            ]
+          },
+          {
+            "label": "安全红线提示",
+            "accent": "rose",
+            "pods": [
+              {
+                "name": "终端 A 加 -N 常驻别关",
+                "meta": "光标停住代表隧道正在搬运流量",
+                "accent": "amber"
+              },
+              {
+                "name": "严禁绑 0.0.0.0 到公网防火墙",
+                "meta": "10 分钟内就会遭全球扫描器爆破",
+                "accent": "rose"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "GKE 集群内网 Service",
+        "role": "10.30.0.0/20 -> Pod 10.20.0.0/16",
+        "spec": "VPC 内网规则 k8s-learn-allow-internal",
+        "accent": "blue",
+        "badge": "内网直达",
+        "groups": [
+          {
+            "label": "通过 API Server / 内网转发可达",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "kube-apiserver (:443)",
+                "meta": "Kuboard Token 显式 :443 接入",
+                "accent": "slate"
+              },
+              {
+                "name": "svc/kubeforge-go :80",
+                "meta": "-> :18080 | grafana :80 -> :13000",
+                "accent": "emerald"
+              },
+              {
+                "name": "svc/argocd-server :443",
+                "meta": "-> :18443 | prom :9090 / am :9093",
+                "accent": "sky"
+              },
+              {
+                "name": "可选扩展 (-WithOptionalPorts)",
+                "meta": "Harbor:18085 Rancher:18444 Tekton:19097",
+                "accent": "violet"
+              },
+              {
+                "name": "中间件/存储/AI 可选端口",
+                "meta": "RMQ:15672 Ceph:17000 Ollama:11434",
+                "accent": "amber"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "bottom_compare": "数据路径：本机浏览器 -> SSH -L 加密隧道 (TCP:22/IAP) -> k8s-mgr -> 127.0.0.1 绑定端口 / GKE Service (全程零公网暴露)",
+    "note": "连接报 ERR_CONNECTION_REFUSED 先查终端 A 是否关闭或进程是否监听 127.0.0.1；报 timed out 优先查防火墙、标签与最新临时 IP。",
+    "footer": "KubeForge 第 02 册 · 7 端口安全映射（10088/13000/18085/18443/18444/19090/19097）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "02n_default_vs_custom_vpc_matrix.png",
+    "title": "默认 default 自动模式 VPC vs 自定义 k8s-learn-vpc 三段隔离对比矩阵",
+    "subtitle": "为什么生产环境与 SRE 面试绝不允许把 GKE 直接建在 GCP 自带的 default 网络里？",
+    "tag": "选型对照矩阵",
+    "columns": [
+      {
+        "title": "default 自动模式 VPC",
+        "sub": "GCP 新建项目自带 · 反面教材",
+        "accent": "rose",
+        "badge": "生产禁用",
+        "items": [
+          {
+            "k": "子网铺设范围",
+            "v": "自动在全球 40+ 区域各创建一个 /20 子网（如 10.128.0.0/20 起），不可按需精简"
+          },
+          {
+            "k": "防火墙默认策略",
+            "v": "预置 4 条宽泛规则，直接放行全网 0.0.0.0/0 的 22/3389/ICMP，攻击面极大"
+          },
+          {
+            "k": "CIDR 冲突与互联风险",
+            "v": "对接公司办公网 VPN、VPC Peering 或 Cloud SQL 私网时极易发生网段重叠报错"
+          },
+          {
+            "k": "GKE Alias IP 规划",
+            "v": "无预先隔离的 Pods / Services 次要地址池，混用易导致扩容无可用 IP"
+          }
+        ]
+      },
+      {
+        "title": "k8s-learn-vpc 自定义",
+        "sub": "本项目方案 · 三段无重叠 CIDR",
+        "accent": "emerald",
+        "badge": "本项目采用",
+        "recommended": true,
+        "items": [
+          {
+            "k": "子网铺设范围",
+            "v": "仅在需要的 us-central1 建 1 个 k8s-learn-subnet (10.10.0.0/20)，清晰收敛"
+          },
+          {
+            "k": "防火墙默认策略",
+            "v": "零默认入站放行；按需手建内网三段互通、标签 k8s-mgr 的 SSH 或 IAP (35.235.240.0/20)"
+          },
+          {
+            "k": "CIDR 冲突与互联风险",
+            "v": "锁定 10.10/20（节点）、10.20/16（Pod）、10.30/20（Service），完全避开常见 10.128 默认段"
+          },
+          {
+            "k": "GKE Alias IP 规划",
+            "v": "内置 gke-pods (65,536 IP，撑 256 节点) 与 gke-services (4,096 IP)，VPC 直连免 VXLAN"
+          }
+        ]
+      },
+      {
+        "title": "企业生产延伸架构",
+        "sub": "多环境 / 零公网节点 / IPAM",
+        "accent": "blue",
+        "badge": "进阶参考",
+        "items": [
+          {
+            "k": "子网铺设范围",
+            "v": "按 dev/staging/prod 统一 IPAM 切段；启用区域代理时额外留 10.11.0.0/23 专用子网"
+          },
+          {
+            "k": "防火墙默认策略",
+            "v": "VPC 分层防火墙政策 + Cloud Armor WAF + 集群内 Calico NetworkPolicy 纵深防御"
+          },
+          {
+            "k": "CIDR 冲突与互联风险",
+            "v": "Shared VPC 集中治理，Peering 前核对所有主/次要/代理子网零交集"
+          },
+          {
+            "k": "私网出站能力",
+            "v": "私有 GKE 节点无公网 IP + Private Google Access + Cloud Router/NAT 按需出公网"
+          }
+        ]
+      }
+    ],
+    "note": "在面试里主动讲清「自定义模式 + 三段无重叠 CIDR + 零默认放行 + IAP 35.235.240.0/20」，能直接拉开与 demo 选手的差距。",
+    "footer": "KubeForge 第 02 册 · 对齐第 1.2 节与第 7 节架构取舍"
+  },
+  {
+    "type": "step_guide",
+    "output": "02o_vpc_verify_step_guide.png",
+    "title": "建完 VPC / 子网 / 防火墙后的 gcloud 验证与连通性测试 4 步 SOP",
+    "subtitle": "不要假设命令没报错就一定配对了：按「地址池 -> 防火墙与标签 -> 路由表 -> 端到端探测」逐项验收",
+    "tag": "验收 SOP 2x2",
+    "layout": "2x2",
+    "card_height": 262,
+    "steps": [
+      {
+        "num": 1,
+        "title": "核验 VPC 模式与三段 CIDR",
+        "badge": "本机 PowerShell",
+        "accent": "sky",
+        "where": "VPC 详情页 / 本机终端",
+        "desc": "确认子网创建模式为 CUSTOM、主范围 10.10.0.0/20、次要范围 gke-pods/gke-services 拼写无误且开启 PGA。",
+        "cmd": "gcloud compute networks subnets describe k8s-learn-subnet --region=us-central1 --project=k8s-learn-shy",
+        "verify": "privateIpGoogleAccess: true 且含两段次要范围"
+      },
+      {
+        "num": 2,
+        "title": "核验防火墙规则与 VM 标签",
+        "badge": "本机 PowerShell",
+        "accent": "amber",
+        "where": "防火墙页 / 实例标签",
+        "desc": "仅过滤 k8s-learn-vpc，检查 DISABLED 均为 False、SSH 规则绑定 k8s-mgr 标签，并确认管理机确实已打标签。",
+        "cmd": "gcloud compute firewall-rules list --filter=\"network~k8s-learn-vpc\" --project=k8s-learn-shy",
+        "verify": "DISABLED=False；instances describe 输出 k8s-mgr"
+      },
+      {
+        "num": 3,
+        "title": "核验 VPC 路由与默认网关",
+        "badge": "本机 PowerShell",
+        "accent": "violet",
+        "where": "k8s-learn-vpc -> 路由",
+        "desc": "检查 0.0.0.0/0 指向 default-internet-gateway (优先 1000)、10.10.0.0/20 直连路由优先 0；建 GKE 后多出 Alias 路由。",
+        "cmd": "gcloud compute routes list --filter=\"network~k8s-learn-vpc\" --project=k8s-learn-shy",
+        "verify": "含 0.0.0.0/0 出网与 10.10.0.0/20 直连路由"
+      },
+      {
+        "num": 4,
+        "title": "管理机三斧头连通性实测",
+        "badge": "k8s-mgr 终端 B",
+        "accent": "emerald",
+        "where": "SSH 登录管理机后执行",
+        "desc": "ss 查监听是否仅绑 127.0.0.1；nc 测 VPC 内网端口；curl 测 Kuboard 10088 返回 303 重定向。",
+        "cmd": "ss -tlnp | grep 10088 ; curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:10088/",
+        "verify": "LISTEN 127.0.0.1:10088 · nc succeeded! · 303"
+      }
+    ],
+    "note": "排障秒分诊：Connection timed out = 防火墙/标签/旧 IP；Connection refused = 网络已通但进程没听端口；ERR_UNSAFE_PORT = 把 10080 换 10088。",
+    "footer": "KubeForge 第 02 册 · 对应第 6.1 与 6.2 节验收与排障三斧头"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "02p_external_ip_quota_webui.png",
+    "title": "外部 IP 地址列表页导览：静态 vs 临时 IP、闲置收费预警与配额检查",
+    "subtitle": "防隐性账单必看页面：区分运行中实例临时公网 IP、保留静态 IP 与关机后仍持续计费的闲置风险",
+    "tag": "IP 与防扣费",
+    "accent": "rose",
+    "theme": "light",
+    "url": "https://console.cloud.google.com/networking/addresses/list?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "Google Cloud · IP 地址",
+    "header_badge": "防隐性扣费",
+    "sidebar": [
+      "VPC 网络",
+      "子网",
+      "*IP 地址",
+      "防火墙",
+      "IAM 与配额"
+    ],
+    "breadcrumbs": "VPC 网络  /  IP 地址  /  外部 IP 地址",
+    "kpis": [
+      {
+        "label": "运行中实例公网 IPv4",
+        "value": "~$0.005/h",
+        "sub": "改用 IAP 可降为 $0",
+        "accent": "amber"
+      },
+      {
+        "label": "闲置静态 IP 预警",
+        "value": "持续计费!",
+        "sub": "VM 关机/销毁不自动释放",
+        "accent": "rose"
+      },
+      {
+        "label": "推荐实验默认类型",
+        "value": "临时 (Ephemeral)",
+        "sub": "随停机/删 LB 自动回收",
+        "accent": "emerald"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "外部 IP 地址与绑定状态核查表（示例）",
+        "headers": [
+          "名称",
+          "外部地址",
+          "类型 / 区域",
+          "绑定资源",
+          "风险状态"
+        ],
+        "highlight_row": 2,
+        "rows": [
+          [
+            "k8s-mgr-nat",
+            "<MGR_EXTERNAL_IP>",
+            "临时 · central1-a",
+            "k8s-mgr (停机释放)",
+            "OK 低风险"
+          ],
+          [
+            "gke-node-ip",
+            "<NODE_EXTERNAL_IP>",
+            "临时 · central1-a",
+            "Spot Worker (按需)",
+            "OK 低风险"
+          ],
+          [
+            "demo-unused-ip",
+            "<STATIC_IP>",
+            "静态 · us-central1",
+            "无 (未绑定!)",
+            "Error 闲置扣费"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "kpi:1",
+        "title": "警惕「未绑定静态 IP」",
+        "text": "临时 IP 随 VM 关机或 LB 删除自动回收；但手动预留的静态 IP 就算机器停了或删了，依然会按小时扣费！",
+        "action": "筛选「使用者 = 无」逐条清理"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "临时 IP 每次重启会变化",
+        "text": "k8s-mgr 用临时 IP 时 stop/start 后地址会变；用 scripts/tunnel_helper.ps1 自动拉最新 IP，省心不踩坑。",
+        "action": "不要把临时 IP 写死到脚本"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "配额上限排查视角",
+        "text": "若拉起多节点或 LoadBalancer 报 quota exceeded，在「IAM 与管理 -> 配额」查 In-use IP addresses (区域配额)。",
+        "action": "删除无用 LB 释放占用配额"
+      },
+      {
+        "zone": "row:0:2",
+        "title": "一键释放闲置静态 IP",
+        "text": "验收时只要看到「类型=静态」且「绑定资源=无」，立刻选中释放（或 CLI: addresses delete），彻底止损。",
+        "action": "勾选后点击「释放静态地址」"
+      }
+    ],
+    "note": "配合第 4.4 节 IAP 方案移除 k8s-mgr 公网 IPv4，既归零公网 22 端口扫描面，又能省下约 $0.005/小时的 IPv4 费用。",
+    "footer": "KubeForge 第 02 册 · 示意图对应第 4.4 与第 7 节公网 IP 成本与安全取舍"
+  },
+  {
+    "type": "arch_flow",
+    "output": "02q_packet_path_internet_to_pod.png",
+    "title": "公网 HTTP/HTTPS 请求穿过 Cloud LB -> 防火墙 -> VPC 路由 -> Node -> Pod 全路径",
+    "subtitle": "GKE VPC-Native + 容器原生负载均衡 (NEG) 数据包逐跳解剖，顺便看清为何绝不能删 Google 健康检查段",
+    "tag": "全路径数据流",
+    "row_gap": 62,
+    "rows": [
+      {
+        "label": "第 1 跳\n公网入口",
+        "accent": "sky",
+        "height": 124,
+        "gap_x": 110,
+        "nodes": [
+          {
+            "id": "client",
+            "title": "公网浏览器 / API 客户端",
+            "badge": "Internet",
+            "body": "发起 HTTPS :443 请求\n目标为 Cloud LB 全球任意播 VIP",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "cloud_lb",
+            "title": "Google Cloud L7 LB (NEG)",
+            "badge": "容器原生负载均衡",
+            "body": "终结 TLS 并识别 URL 路由规则\n经 NEG 直接定位后端 Pod IP:端口",
+            "accent": "blue",
+            "highlight": true,
+            "num": 2
+          }
+        ]
+      },
+      {
+        "label": "第 2 跳\n防火墙准入",
+        "accent": "amber",
+        "height": 128,
+        "gap_x": 110,
+        "nodes": [
+          {
+            "id": "hc_probe",
+            "title": "Google 健康检查探测器",
+            "badge": "切勿手删!",
+            "body": "固定段：130.211.0.0/22\n与 35.191.0.0/16 定时探测\n若误删全站瞬间 502 Bad Gateway",
+            "accent": "rose"
+          },
+          {
+            "id": "vpc_fw",
+            "title": "VPC 入站防火墙规则校验",
+            "badge": "Stateful 白名单",
+            "body": "放行探测段 + LB 到后端端口\n(如 tcp:80/443/8080)\n其余未命中入站被 65535 静默丢弃",
+            "accent": "amber",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "第 3 跳\nAlias 路由",
+        "accent": "violet",
+        "height": 124,
+        "gap_x": 110,
+        "nodes": [
+          {
+            "id": "svc_note",
+            "title": "旁注：gke-services 段",
+            "badge": "10.30.0.0/20",
+            "body": "ClusterIP 仅供集群内部服务发现\nNEG 模式下公网流量可绕过\nkube-proxy 直接落到 Pod!",
+            "accent": "slate"
+          },
+          {
+            "id": "vpc_route",
+            "title": "VPC Alias IP 路由表",
+            "badge": "零 VXLAN 封包",
+            "body": "原生识别 10.20.0.0/16 次要网段\n查出目标 Pod 归属哪台 Node /24",
+            "accent": "violet",
+            "num": 4
+          }
+        ]
+      },
+      {
+        "label": "第 4 跳\n直达 Pod",
+        "accent": "emerald",
+        "height": 128,
+        "gap_x": 110,
+        "nodes": [
+          {
+            "id": "pod_app",
+            "title": "目标业务 Pod 容器",
+            "badge": "10.20.0.13:8080",
+            "body": "处理 HTTP 请求并生成响应\n依靠防火墙有状态连接追踪\n响应包自动原路返回 LB -> 用户",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 6
+          },
+          {
+            "id": "node_nic",
+            "title": "GKE Worker 节点网卡",
+            "badge": "10.10.0.4 / .5",
+            "body": "主网段 /20 宿主机接收 Alias 包\n按本机路由直投目标 Pod veth 网卡\n少一跳 NodePort 二次转发延迟",
+            "accent": "emerald",
+            "num": 5
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "client",
+        "to": "cloud_lb",
+        "label": "HTTPS :443",
+        "accent": "sky"
+      },
+      {
+        "from": "cloud_lb",
+        "to": "vpc_fw",
+        "label": "NEG 目标",
+        "accent": "blue"
+      },
+      {
+        "from": "hc_probe",
+        "to": "vpc_fw",
+        "label": "探测必放行",
+        "color": "#e11d48"
+      },
+      {
+        "from": "vpc_fw",
+        "to": "vpc_route",
+        "label": "放行入站",
+        "accent": "amber"
+      },
+      {
+        "from": "vpc_route",
+        "to": "node_nic",
+        "label": "查 10.20/16",
+        "accent": "violet"
+      },
+      {
+        "from": "node_nic",
+        "to": "pod_app",
+        "label": "免封包直达",
+        "accent": "emerald"
+      }
+    ],
+    "note": "VPC 防火墙管「云网卡/LB」级南北向流量，K8s NetworkPolicy 管「Pod 到 Pod」级东西向流量；两层叠加才是生产级纵深防御。",
+    "footer": "KubeForge 第 02 册 · 衔接第 06 册 NetworkPolicy 与第 07 册 GCE Ingress / Gateway API"
+  }
+]

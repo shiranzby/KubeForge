@@ -1,0 +1,722 @@
+[
+  {
+    "input": "docs/images/raw/01_billing_overview.png",
+    "output": "docs/images/01_billing_overview_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          472,
+          218,
+          808,
+          258
+        ],
+        "arrow_from": [
+          640,
+          180
+        ],
+        "arrow_to": [
+          640,
+          218
+        ],
+        "label_pos": [
+          445,
+          134
+        ],
+        "label": "结算账号：付费模式 + 赠金自动抵扣"
+      },
+      {
+        "num": "2",
+        "box": [
+          385,
+          622,
+          1465,
+          782
+        ],
+        "arrow_from": [
+          960,
+          560
+        ],
+        "arrow_to": [
+          960,
+          622
+        ],
+        "label_pos": [
+          700,
+          514
+        ],
+        "label": "本月费用 $5.21 - 节省 $5.21 = 实付 $0.00"
+      },
+      {
+        "num": "3",
+        "box": [
+          10,
+          466,
+          290,
+          778
+        ],
+        "arrow_from": [
+          350,
+          580
+        ],
+        "arrow_to": [
+          290,
+          580
+        ],
+        "label_pos": [
+          356,
+          558
+        ],
+        "label": "左侧菜单：报告(SKU)/奖励(赠金)/预算"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/01b_billing_credits.png",
+    "output": "docs/images/01b_billing_credits_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          248,
+          114,
+          390,
+          160
+        ],
+        "arrow_from": [
+          445,
+          200
+        ],
+        "arrow_to": [
+          365,
+          160
+        ],
+        "label_pos": [
+          400,
+          210
+        ],
+        "label": "顶部项目选择器：确认在 k8s-learn"
+      },
+      {
+        "num": "2",
+        "box": [
+          352,
+          468,
+          1550,
+          514
+        ],
+        "arrow_from": [
+          1050,
+          396
+        ],
+        "arrow_to": [
+          1050,
+          468
+        ],
+        "label_pos": [
+          800,
+          350
+        ],
+        "label": "迎新赠金：HK$2,351.09（100% 可用）"
+      },
+      {
+        "num": "3",
+        "box": [
+          352,
+          520,
+          1550,
+          576
+        ],
+        "arrow_from": [
+          1050,
+          646
+        ],
+        "arrow_to": [
+          1050,
+          576
+        ],
+        "label_pos": [
+          770,
+          652
+        ],
+        "label": "开发者月度赠金：HK$783.73（100% 可用）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/02_billing_budgets.png",
+    "output": "docs/images/02_billing_budgets_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          538,
+          218,
+          638,
+          258
+        ],
+        "arrow_from": [
+          712,
+          238
+        ],
+        "arrow_to": [
+          638,
+          238
+        ],
+        "label_pos": [
+          718,
+          218
+        ],
+        "label": "手动创建预算/支出上限按钮"
+      },
+      {
+        "num": "2",
+        "box": [
+          355,
+          588,
+          1558,
+          652
+        ],
+        "arrow_from": [
+          960,
+          728
+        ],
+        "arrow_to": [
+          960,
+          652
+        ],
+        "label_pos": [
+          685,
+          734
+        ],
+        "label": "k8s-learn-budget-guard：200 HKD/月（50%/80%/100% 提醒）"
+      },
+      {
+        "num": "3",
+        "box": [
+          10,
+          735,
+          290,
+          778
+        ],
+        "arrow_from": [
+          352,
+          756
+        ],
+        "arrow_to": [
+          290,
+          756
+        ],
+        "label_pos": [
+          358,
+          736
+        ],
+        "label": "「预算和上限」入口"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/03_vpc_network.png",
+    "output": "docs/images/03_vpc_network_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          525,
+          336,
+          622,
+          378
+        ],
+        "arrow_from": [
+          574,
+          274
+        ],
+        "arrow_to": [
+          574,
+          336
+        ],
+        "label_pos": [
+          365,
+          228
+        ],
+        "label": "子网页：10.10.0.0/20 + Pod/Svc 网段"
+      },
+      {
+        "num": "2",
+        "box": [
+          826,
+          336,
+          942,
+          378
+        ],
+        "arrow_from": [
+          884,
+          274
+        ],
+        "arrow_to": [
+          884,
+          336
+        ],
+        "label_pos": [
+          785,
+          228
+        ],
+        "label": "防火墙页：管理 SSH(22) 与内网规则"
+      },
+      {
+        "num": "3",
+        "box": [
+          365,
+          680,
+          540,
+          742
+        ],
+        "arrow_from": [
+          635,
+          711
+        ],
+        "arrow_to": [
+          540,
+          711
+        ],
+        "label_pos": [
+          642,
+          691
+        ],
+        "label": "自定义子网模式（GKE 网络隔离最佳实践）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/04_artifact_registry.png",
+    "output": "docs/images/04_artifact_registry_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          974,
+          218,
+          1106,
+          258
+        ],
+        "arrow_from": [
+          1175,
+          238
+        ],
+        "arrow_to": [
+          1106,
+          238
+        ],
+        "label_pos": [
+          1182,
+          218
+        ],
+        "label": "一键复制仓库地址"
+      },
+      {
+        "num": "2",
+        "box": [
+          355,
+          558,
+          1080,
+          636
+        ],
+        "arrow_from": [
+          725,
+          712
+        ],
+        "arrow_to": [
+          725,
+          636
+        ],
+        "label_pos": [
+          470,
+          718
+        ],
+        "label": "已推送 OCI 镜像：kubeforge-go & kubeforge-nginx"
+      },
+      {
+        "num": "3",
+        "box": [
+          20,
+          173,
+          725,
+          200
+        ],
+        "arrow_from": [
+          785,
+          186
+        ],
+        "arrow_to": [
+          725,
+          186
+        ],
+        "label_pos": [
+          792,
+          166
+        ],
+        "label": "核对项目 k8s-learn-shy / us-central1 / kube-forge"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/05_gce_instances.png",
+    "output": "docs/images/05_gce_instances_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          385,
+          492,
+          1090,
+          610
+        ],
+        "arrow_from": [
+          735,
+          440
+        ],
+        "arrow_to": [
+          735,
+          492
+        ],
+        "label_pos": [
+          465,
+          392
+        ],
+        "label": "GKE 自动托管的 2 台 Spot 节点（删集群后消失）"
+      },
+      {
+        "num": "2",
+        "box": [
+          385,
+          614,
+          900,
+          650
+        ],
+        "arrow_from": [
+          540,
+          722
+        ],
+        "arrow_to": [
+          540,
+          650
+        ],
+        "label_pos": [
+          355,
+          728
+        ],
+        "label": "管理节点 k8s-mgr（练完可停止省钱）"
+      },
+      {
+        "num": "3",
+        "box": [
+          912,
+          614,
+          1004,
+          650
+        ],
+        "arrow_from": [
+          958,
+          795
+        ],
+        "arrow_to": [
+          958,
+          650
+        ],
+        "label_pos": [
+          800,
+          800
+        ],
+        "label": "网页一键 SSH 登录 k8s-mgr"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/06_gke_clusters.png",
+    "output": "docs/images/06_gke_clusters_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          602,
+          218,
+          700,
+          258
+        ],
+        "arrow_from": [
+          651,
+          174
+        ],
+        "arrow_to": [
+          651,
+          218
+        ],
+        "label_pos": [
+          575,
+          130
+        ],
+        "label": "新建 GKE 集群"
+      },
+      {
+        "num": "2",
+        "box": [
+          922,
+          218,
+          1052,
+          258
+        ],
+        "arrow_from": [
+          1115,
+          238
+        ],
+        "arrow_to": [
+          1052,
+          238
+        ],
+        "label_pos": [
+          1122,
+          218
+        ],
+        "label": "复制 kubectl 连接命令"
+      },
+      {
+        "num": "3",
+        "box": [
+          385,
+          634,
+          1540,
+          702
+        ],
+        "arrow_from": [
+          760,
+          770
+        ],
+        "arrow_to": [
+          760,
+          702
+        ],
+        "label_pos": [
+          455,
+          776
+        ],
+        "label": "k8s-learn-gke（us-central1-a 单区免控制面费，点名称进详情/删除）"
+      },
+      {
+        "num": "4",
+        "box": [
+          1152,
+          378,
+          1450,
+          515
+        ],
+        "arrow_from": [
+          1300,
+          330
+        ],
+        "arrow_to": [
+          1300,
+          378
+        ],
+        "label_pos": [
+          1155,
+          286
+        ],
+        "label": "控制面健康与费用摘要"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/07_gke_workloads.png",
+    "output": "docs/images/07_gke_workloads_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          368,
+          280,
+          902,
+          326
+        ],
+        "arrow_from": [
+          955,
+          303
+        ],
+        "arrow_to": [
+          902,
+          303
+        ],
+        "label_pos": [
+          962,
+          283
+        ],
+        "label": "按命名空间筛选：kubeforge / argocd / monitoring / logging"
+      },
+      {
+        "num": "2",
+        "box": [
+          385,
+          478,
+          1465,
+          868
+        ],
+        "arrow_from": [
+          1185,
+          424
+        ],
+        "arrow_to": [
+          1185,
+          478
+        ],
+        "label_pos": [
+          925,
+          376
+        ],
+        "label": "全部绿灯 OK：Alertmanager / Alloy / Argo CD 运行态"
+      },
+      {
+        "num": "3",
+        "box": [
+          10,
+          480,
+          290,
+          524
+        ],
+        "arrow_from": [
+          345,
+          502
+        ],
+        "arrow_to": [
+          290,
+          502
+        ],
+        "label_pos": [
+          12,
+          425
+        ],
+        "label": "左侧「工作负载」视图"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/08_gke_gateways_services.png",
+    "output": "docs/images/08_gke_gateways_services_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          368,
+          335,
+          920,
+          378
+        ],
+        "arrow_from": [
+          1005,
+          356
+        ],
+        "arrow_to": [
+          920,
+          356
+        ],
+        "label_pos": [
+          1012,
+          336
+        ],
+        "label": "切换查看 Gateway API（网关/路由）与 Ingress"
+      },
+      {
+        "num": "2",
+        "box": [
+          385,
+          560,
+          1515,
+          985
+        ],
+        "arrow_from": [
+          1190,
+          505
+        ],
+        "arrow_to": [
+          1190,
+          560
+        ],
+        "label_pos": [
+          905,
+          458
+        ],
+        "label": "Service ClusterIP 与健康端点（排查空 EndpointSlice 必看）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09_cleanup_verified.png",
+    "output": "docs/images/09_cleanup_verified_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          388,
+          492,
+          620,
+          532
+        ],
+        "arrow_from": [
+          504,
+          608
+        ],
+        "arrow_to": [
+          504,
+          532
+        ],
+        "label_pos": [
+          350,
+          614
+        ],
+        "label": "GKE 节点已销毁；k8s-mgr 已停止（0 计算/公网 IP 费）"
+      },
+      {
+        "num": "2",
+        "box": [
+          1112,
+          492,
+          1160,
+          532
+        ],
+        "arrow_from": [
+          1136,
+          686
+        ],
+        "arrow_to": [
+          1136,
+          532
+        ],
+        "label_pos": [
+          790,
+          692
+        ],
+        "label": "下次继续学习：点此菜单 →「启动」(Start)"
+      },
+      {
+        "num": "3",
+        "box": [
+          10,
+          860,
+          290,
+          902
+        ],
+        "arrow_from": [
+          352,
+          881
+        ],
+        "arrow_to": [
+          290,
+          881
+        ],
+        "label_pos": [
+          358,
+          861
+        ],
+        "label": "可点「磁盘」核查：无任何残留 PVC 云盘"
+      }
+    ]
+  }
+]

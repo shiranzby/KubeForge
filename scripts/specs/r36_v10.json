@@ -1,0 +1,649 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "10i_triage_events_dashboard_webui.png",
+    "title": "故障演练第一站：工作负载 Events 与 Exit Code 识别导览",
+    "subtitle": "在 Kuboard 命名空间事件页快速分辨 ImagePullBackOff、OOMKilled (137)、Exit 1 崩溃与 0/1 未就绪",
+    "tag": "Events 识别",
+    "url": "http://127.0.0.1:10088/k8s/namespace/kubeforge/events",
+    "app_name": "Kuboard v3 · Events & Status",
+    "header_badge": "ns: kubeforge",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "名称空间概览",
+      "工作负载",
+      "*事件 (Events)",
+      "服务与路由",
+      "配置与密钥",
+      "存储声明"
+    ],
+    "breadcrumbs": "k8s-learn-gke  /  kubeforge  /  故障事件与退出码速查台",
+    "kpis": [
+      { "label": "拉取失败退避", "value": "ImagePull", "sub": "RESTARTS 始终为 0", "accent": "amber" },
+      { "label": "内存超限强杀", "value": "Exit 137", "sub": "128+9 (SIGKILL)", "accent": "rose" },
+      { "label": "程序报错退出", "value": "Exit 1 / 2", "sub": "需看 --previous 日志", "accent": "violet" },
+      { "label": "优雅摘流保护", "value": "Running 0/1", "sub": "/readyz 返 503", "accent": "sky" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "典型故障工作负载与 Events 关键字段对照",
+        "btn": "仅看 Warning",
+        "headers": ["对象名", "状态 / 退出码", "RESTARTS", "底层铁证关键字", "根因方向"],
+        "highlight_row": 1,
+        "rows": [
+          ["fault-bad-image", "ImagePullBackOff", "0", "NotFound / 403", "Tag错或SA缺权限"],
+          ["fault-oom-pod", "OOMKilled (137)", "0 (Never)", "SIGKILL 破 limit", "调大内存或GOMEMLIMIT"],
+          ["demo-app-crash", "CrashLoopBackOff", "4 (Exit 1)", "panic / config err", "查上一容器崩溃日志"],
+          ["kubeforge-go", "Running 0/1", "0", "Readiness failed", "Redis断连优雅摘流"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "CLI 双重核验命令（与控制台 Events 1:1 对照）",
+        "lines": [
+          "kubectl -n kubeforge get events --sort-by='.lastTimestamp' | tail -n 15",
+          "kubectl -n kubeforge describe pod <pod> | tail -n 25",
+          "kubectl -n kubeforge get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState}'"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "先聚合全命名空间事件",
+        "text": "不确定哪个服务故障时，直接点左侧「事件」，一次性汇聚所有 Warning 告警，先做范围隔离。",
+        "action": "筛选 Warning 级事件"
+      },
+      {
+        "num": 2,
+        "zone": "kpi",
+        "title": "用 Exit Code 四分流",
+        "text": "RESTARTS=0 的 ImagePull 与 0/1 未就绪绝不能和崩溃混淆；137 是内核强杀，1/2 是程序异常退出。",
+        "action": "先判状态再查日志"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "认准 137 铁证别看错",
+        "text": "OOMKilled 被 SIGKILL 直接拉闸，stdout 常无报错；必须查 lastState 确认 exitCode=137。",
+        "action": "点行看 OOM 退出原因"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "严禁直接 delete pod",
+        "text": "盲目重启会毁掉第一现场与 Events 上下文；先用 describe 与 jsonpath 留证再止血。",
+        "action": "保存 describe 输出"
+      }
+    ],
+    "note": "看懂 Events 的底层 reason（如 NotFound / 403 / OOMKilled / Readiness failed），比盯表面状态快 10 倍。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/10 第 2.1 节与演练 1-2）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "10j_grafana_spike_correlate_webui.png",
+    "title": "Grafana RED 5xx 尖峰联动 Loki 错误日志定位故障导览",
+    "subtitle": "注入 error_pct=80 后观察 [2m] 窗口约 38% 尖峰，并用 request_id 在 Loki 秒级串起报错请求",
+    "tag": "指标日志联动",
+    "url": "http://127.0.0.1:13000/explore?left=Loki",
+    "app_name": "Grafana · RED + Loki Explore",
+    "header_badge": "error_pct=80 演练",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "Home",
+      "Dashboards",
+      "*Explore (Loki)",
+      "Alerting",
+      "Connections"
+    ],
+    "breadcrumbs": "Dashboards  /  KubeForge SRE RED & Logs  ->  Loki Explore",
+    "kpis": [
+      { "label": "注入故障比例", "value": "80% (HTTP 500)", "sub": "/debug/fault 开关", "accent": "rose" },
+      { "label": "2m 滚动峰值", "value": "~38%", "sub": "混入 200 请求摊平", "accent": "amber" },
+      { "label": "关联日志流", "value": "status=success", "sub": "匹配 2 条错误流", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "Prometheus 面板：HTTP 5xx Error Ratio (%) [2m 滚动窗口]",
+        "query": "100 * sum(rate(kubeforge_http_requests_total{status=~\"5..\"}[2m])) / clamp_min(sum(rate(kubeforge_http_requests_total[2m])), 0.001)",
+        "bars": [
+          { "k": "17:31", "v": 1, "accent": "emerald" },
+          { "k": "17:32", "v": 2, "accent": "emerald" },
+          { "k": "17:33", "v": 24, "accent": "amber" },
+          { "k": "17:34", "v": 38, "accent": "rose" },
+          { "k": "17:35", "v": 22, "accent": "amber" },
+          { "k": "17:36", "v": 3, "accent": "sky" },
+          { "k": "17:37", "v": 0, "accent": "emerald" },
+          { "k": "17:38", "v": 0, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "17:33 注入 error_pct=80 -> 尖峰直冲 ~38% (分母含正常 / 与 /debug/fault 请求)",
+          "17:35 复位 error_pct=0  -> 滑过 2m 滚动窗口后曲线砸回 0% 基线"
+        ]
+      },
+      {
+        "kind": "query",
+        "title": "Loki Explore：低基数筛选后按 request_id 精确下钻单条报错",
+        "query": "{namespace=\"kubeforge\"} | json | request_id=\"714b6249704fcc46\"",
+        "result_lines": [
+          "{\"level\":\"info\",\"path\":\"/api/items\",\"status\":200,\"request_id\":\"d09a9715422549b7\",\"version\":\"v2.0.0\"}",
+          "ERR {\"level\":\"error\",\"path\":\"/api/items\",\"status\":500,\"request_id\":\"714b6249704fcc46\",\"latency_ms\":0}",
+          "ERR {\"level\":\"error\",\"path\":\"/api/items\",\"status\":500,\"request_id\":\"3241877dceb2022b\",\"latency_ms\":0}",
+          "{\"level\":\"info\",\"path\":\"/debug/fault\",\"status\":200,\"request_id\":\"d9ac28673f5cfe78\"}"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:1",
+        "title": "为什么峰值不是 80%?",
+        "text": "PromQL 用 [2m] 滚动窗口，同窗内的健康 GET / 和控制请求摊平了均值；看到 38% 实际瞬时报错可能远更高。",
+        "action": "核对 PromQL rate 窗口"
+      },
+      {
+        "num": 2,
+        "zone": "query:0",
+        "title": "盯紧尖峰时间窗",
+        "text": "先在 RED 面板框选 17:33-17:35 红峰时段，再切到 Explore 保持同一时间范围查询日志。",
+        "action": "拖选尖峰同步时间"
+      },
+      {
+        "num": 3,
+        "zone": "query:1",
+        "title": "低基数 + | json 解包",
+        "text": "先用 namespace/level 低基数标签收窄，再用 | json 匹配高基数 request_id，保护 Loki 索引不膨胀。",
+        "action": "执行 LogQL 查 request_id"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "演练后立刻复位开关",
+        "text": "抓到单条 500 堆栈和 version 后，立即 POST error_pct=0 并确认曲线重新贴回 0% 基线。",
+        "action": "POST error_pct=0 复位"
+      }
+    ],
+    "note": "Metric 负责「哪分钟炸了、影响面多大」，Loki 日志与 request_id 负责「哪条请求、哪个版本炸了」。",
+    "footer": "示意图 · 界面分区导览（对应实拍 10c 尖峰图与 evidence/17-v2-json-logs.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "10k_kuboard_fault_pod_logs_webui.png",
+    "title": "Kuboard 故障 Pod「上一容器日志 Previous Logs」定位导览",
+    "subtitle": "在容器反复重启进入 CrashLoopBackOff 时，切换上一实例日志留住崩溃前遗言与退出码",
+    "tag": "Previous Logs",
+    "url": "http://127.0.0.1:10088/k8s/namespace/kubeforge/pod/logs",
+    "app_name": "Kuboard v3 · Pod 日志控制台",
+    "header_badge": "容器重启取证",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "容器组概览",
+      "运行时 / Events",
+      "*日志 (Logs)",
+      "终端 (Exec)",
+      "YAML 配置"
+    ],
+    "breadcrumbs": "kubeforge  /  故障 Pod 详情  /  容器日志 (Current vs Previous)",
+    "kpis": [
+      { "label": "重启计数", "value": "RESTARTS: 4", "sub": "如 Grafana 256Mi 旧态", "accent": "rose" },
+      { "label": "上次终止原因", "value": "OOMKilled", "sub": "exitCode = 137", "accent": "rose" },
+      { "label": "日志查看范围", "value": "Previous 实例", "sub": "等价 --previous", "accent": "blue" }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "日志过滤参数栏（避开只看当前空日志的新手坑）",
+        "fields": [
+          { "k": "目标容器", "v": "grafana / oom-worker / app", "btn": "切换" },
+          { "k": "容器实例", "v": "上一容器 (Previous) -- 勾选查看崩溃前最后输出!", "btn": "刷新" },
+          { "k": "尾行与时间", "v": "tail=50 | 含精确 UTC 时间戳 (timestamps=true)" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "两类典型崩溃日志对比（无遗言 vs 有堆栈）",
+        "lines": [
+          "# 情况 A: OOMKilled (Exit 137) -> 内核 SIGKILL 强杀，常无 panic 行!",
+          "  state: terminated | reason: OOMKilled | exitCode: 137",
+          "# 情况 B: 程序报错 (Exit 1) -> 上一容器日志直出根因:",
+          "  level=error msg=\"mkdir /var/loki: read-only file system\"",
+          "# 等价 CLI: kubectl -n <ns> logs <pod> -c <container> --previous --tail=50"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "进入 Pod 日志页签",
+        "text": "当容器反复重启时，新容器刚起几毫秒往往没输出，直接在列表点进 Pod 切到「日志」视图。",
+        "action": "点击左侧 日志 菜单"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "必切 Previous 上一容器",
+        "text": "这是最重要的排障动作：勾选上一容器等价 --previous，才能看到刚刚崩溃那一轮的临终输出。",
+        "action": "切换到 Previous 实例"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:1",
+        "title": "无报错先怀疑 137",
+        "text": "若 Previous 日志也干净得像没发生过，立刻结合 lastState 看是否 OOMKilled（如 Grafana 256Mi->512Mi）。",
+        "action": "核对 lastState.reason"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "多容器 Pod 指定 -c",
+        "text": "如 Loki/Alloy 或带 sidecar 的 Pod，CLI 必须带 -c <容器名>；Kuboard 在上方下拉框切换即可。",
+        "action": "复制 --previous 命令留档"
+      }
+    ],
+    "note": "看到重启先留上一容器日志 + lastState，不要手快删 Pod！删除重建后历史容器日志永久丢失。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/10 演练 2 与演练 6 崩溃取证）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "10l_endpoints_empty_webui.png",
+    "title": "Service Endpoints: <none> 标签错配图形化核对导览",
+    "subtitle": "直观拆解「Service 有 ClusterIP 且 Pod 全绿，却报 502 空端点黑洞」的 selector 核对流程",
+    "tag": "空端点核对",
+    "url": "http://127.0.0.1:10088/k8s/namespace/kubeforge/services",
+    "app_name": "Kuboard v3 · Service 端点检查",
+    "header_badge": "fault-broken-svc",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "工作负载",
+      "*服务与路由",
+      "EndpointSlice",
+      "应用告警",
+      "网络策略"
+    ],
+    "breadcrumbs": "kubeforge  /  服务  /  fault-broken-svc  /  选择器与端点比对",
+    "kpis": [
+      { "label": "Service ClusterIP", "value": "10.30.14.124", "sub": "看似正常极易迷惑新手", "accent": "sky" },
+      { "label": "关联 Endpoints", "value": "<none> (0/0)", "sub": "EndpointSlice 为 <unset>", "accent": "rose" },
+      { "label": "触发监控告警", "value": "FIRING", "sub": "NoEndpoints 抑制 5xx", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "逐字核对：Service Selector vs 目标 Pod 真实标签",
+        "fields": [
+          { "k": "Service selector", "v": "app = wrong-selector-label   <-- 拼写错配!", "btn": "Patch 修复" },
+          { "k": "Pod --show-labels", "v": "app = kubeforge-go   (2 个 Ready Pod 在线)" },
+          { "k": "端口映射核对", "v": "Service port: 80  ->  targetPort: 8080 (需等于容器端口)" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "修复前后 EndpointSlice 对比（K8s 1.21+ 替代老 Endpoints）",
+        "btn": "刷新端点",
+        "headers": ["阶段", "EndpointSlice 状态", "PORTS", "ENDPOINTS (Pod IP)", "流量结果"],
+        "highlight_row": 0,
+        "rows": [
+          ["修复前", "fault-broken-svc-p7qvs", "<unset>", "<unset> (0 个)", "Failed 502 黑洞"],
+          ["修复后", "selector=kubeforge-go", "8080", "10.20.x.x x2 Ready", "OK 正常转发"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "别被 ClusterIP 迷惑",
+        "text": "Service 拿到 10.30.x.x 虚拟 IP 只说明对象创建成功，不代表后端有任何活 Pod 能接流量。",
+        "action": "必查 Endpoints 非空"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:0",
+        "title": "逐字母比对 Selector",
+        "text": "哪怕多一个字母或少一个横杠，匹配到的 Pod 都是 0 个；把 wrong-selector-label 改成 kubeforge-go。",
+        "action": "patch 修正 selector"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:2",
+        "title": "顺手核对 targetPort",
+        "text": "若端点已有 IP 但仍不通，再核对 targetPort (8080) 是否真等于容器实际监听端口。",
+        "action": "核对容器 port 8080"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "验收出现 10.20.x.x IP",
+        "text": "修复后 EndpointSlice 立即挂上 2 个健康 Pod IP，Alertmanager 抑制规则同步解除。",
+        "action": "复查 get endpointslices"
+      }
+    ],
+    "note": "KubeForgeServiceNoEndpoints 告警触发后会自动抑制下游 HighErrorRate 症状告警，防止告警风暴。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/10 演练 3 与 evidence/10-fault-svc.txt）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "10m_8faults_injection_matrix.png",
+    "title": "8 大混沌故障现象与铁证速查矩阵（排查 + 根治一站对照）",
+    "subtitle": "汇总镜像拉取 403、OOM 137、探针死锁、Selector 错配、DNS、NetPol、PVC 与配额 8 类高频故障",
+    "tag": "8 大故障矩阵",
+    "columns": [
+      {
+        "title": "拉取 403 & 137 OOM",
+        "sub": "发布与内存硬上限类",
+        "accent": "rose",
+        "badge": "必修 G5",
+        "items": [
+          { "k": "1. 镜像拉取 403 / NotFound", "v": "现象：ImagePullBackOff，RESTARTS=0\n铁证：describe 见 403 或 code=NotFound\n修复：补 AR Reader 权限或改正确 Tag" },
+          { "k": "2. OOMKilled (Exit 137)", "v": "现象：反复重启但无 panic 日志\n铁证：lastState 见 OOMKilled / 137\n修复：调大 limit (如 Grafana 256->512Mi) 或 GOMEMLIMIT" }
+        ]
+      },
+      {
+        "title": "探针死锁 & 空端点",
+        "sub": "健康检查与路由类",
+        "accent": "amber",
+        "badge": "高频",
+        "items": [
+          { "k": "3. 探针死锁 (Liveness 误绑)", "v": "现象：Redis 一抖全集群 Pod 连环重启\n铁证：Events 现 Liveness probe failed\n修复：Redis 移至 /readyz，/healthz 仅测进程" },
+          { "k": "4. Selector 错配 (空端点)", "v": "现象：Pod 全绿、Svc 有 IP 却报 502\n铁证：EndpointSlice 显示 <unset>\n修复：对齐 Service selector 与 Pod label" }
+        ]
+      },
+      {
+        "title": "DNS & NetPol 拦截",
+        "sub": "服务发现与网络隔离类",
+        "accent": "sky",
+        "badge": "链路层",
+        "items": [
+          { "k": "5. CoreDNS / 解析失败", "v": "现象：调用 svc.ns 报 no such host\n铁证：nslookup 超时 / CoreDNS 异常\n修复：查 kube-dns 端点与 NetPol 放行 UDP/TCP 53" },
+          { "k": "6. NetworkPolicy 误拦截", "v": "现象：跨 Pod 请求 i/o timeout 不通\n铁证：Pod 正常但 curl 超时，对端无日志\n修复：核对 Ingress/Egress 标签与 6379/53 端口" }
+        ]
+      },
+      {
+        "title": "PVC 只读 & 配额限制",
+        "sub": "存储与调度边界类",
+        "accent": "violet",
+        "badge": "有状态",
+        "items": [
+          { "k": "7. PVC 只读 / 未绑定", "v": "现象：CrashLoop 或 Pending 挂载失败\n铁证：mkdir read-only fs 或 WaitForFirstConsumer\n修复：如 Loki 启用 5Gi standard-rwo 动态 PVC" },
+          { "k": "8. 配额 / 调度 Pending", "v": "现象：新 Pod 长期 Pending 起不来\n铁证：Events 见 FailedScheduling / exceeded quota\n修复：核对单节点剩余 requests 与 ResourceQuota" }
+        ]
+      }
+    ],
+    "note": "全部 8 类故障均遵守「先保留第一现场取铁证 -> 先止血恢复 -> 再改 Git/配置根治」三步铁律。",
+    "footer": "对齐 tutorials/10 第 2-3 章与 G5/G7 闸门（另附 Argo CD --server-side 与 Kuboard 10088 实录）"
+  },
+  {
+    "type": "step_guide",
+    "output": "10n_oom_vs_crashloop_step_guide.png",
+    "title": "OOMKilled (137) vs CrashLoopBackOff 四步取证与止血 SOP",
+    "subtitle": "对照 Grafana 256Mi->512Mi 真实 OOM 与 Loki 只读崩溃案例，不再把内核强杀当程序 Bug 查",
+    "tag": "137 vs Crash",
+    "layout": "2x2",
+    "card_height": 244,
+    "steps": [
+      {
+        "num": 1,
+        "title": "看状态与退出码（秒级分流）",
+        "badge": "0-20s",
+        "where": "k8s-mgr 终端 / Kuboard 详情",
+        "desc": "先查 lastState.terminated 的 reason 和 exitCode：137 代表 128+9 (SIGKILL) 内存超限；1/2 代表程序主动异常退出。",
+        "cmd": "kubectl -n <ns> get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState}'",
+        "verify": "明确是 OOMKilled(137) 还是 Error(1/2)",
+        "accent": "rose"
+      },
+      {
+        "num": 2,
+        "title": "保留现场抓 --previous 日志",
+        "badge": "20-60s",
+        "where": "CLI 或 Kuboard Previous 视图",
+        "desc": "OOMKilled 被内核瞬杀常无 panic 遗言；Exit 1 则会在 --previous 日志直接打印报错（如只读文件系统/配置错）。",
+        "cmd": "kubectl -n <ns> logs <pod> --previous --tail=50",
+        "verify": "确认有无应用报错或最后分配行为",
+        "accent": "amber"
+      },
+      {
+        "num": 3,
+        "title": "区分节点驱逐与 CPU 节流",
+        "badge": "60-120s",
+        "where": "describe Events / Prometheus",
+        "desc": "Status=Evicted 是整节点压力驱逐；不重启仅 P99 变慢是 CPU 节流；只有单容器破 limits.memory 才是 OOMKilled。",
+        "cmd": "kubectl -n <ns> describe pod <pod> | grep -E 'Reason:|Limit|Evicted'",
+        "verify": "排除节点磁盘/内存压力与 CFS 限流",
+        "accent": "sky"
+      },
+      {
+        "num": 4,
+        "title": "针对性止血与长效防复发",
+        "badge": "恢复根治",
+        "where": "Helm values.yaml / GitOps 仓",
+        "desc": "OOM 场景调大 limits（如 Grafana 256Mi->512Mi）并为 Go 配 GOMEMLIMIT；Exit 1 场景修配置或挂载 PVC 并回滚坏版。",
+        "cmd": "kubectl -n <ns> rollout undo deploy/<app>  # 紧急止血",
+        "verify": "RESTARTS 不再增长，工作集低于 85% limit",
+        "accent": "emerald"
+      }
+    ],
+    "note": "Go 微服务建议设 GOMEMLIMIT 约为 limits.memory 的 80%（如 64Mi 配 52MiB），让 GC 提前回收避开内核强杀。",
+    "footer": "KubeForge · 演练 2 OOMKilled (137) 与 CrashLoopBackOff 标准处置流程"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "10o_postmortem_9sections_webui.png",
+    "title": "SRE 无指责复盘报告（Blameless Postmortem 9 段式）填写导览",
+    "subtitle": "以 Grafana 256Mi OOMKilled 重启 4 次真实事故为范例，把故障经验沉淀为可面试的制度防呆清单",
+    "tag": "9 段式复盘",
+    "url": "https://github.com/org/k8s-learn-gcp/blob/main/docs/postmortems/01-grafana-oom.md",
+    "app_name": "Postmortem · 9 段式无指责复盘模板",
+    "header_badge": "Blameless 文化",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "1. 摘要 Summary",
+      "2. 影响范围",
+      "3. MTTD / MTTR",
+      "4. 精确时间线",
+      "5. 关键证据链",
+      "*6. 5-Why 根因",
+      "7. 止血 vs 根治",
+      "8. 做得好/运气",
+      "9. Action Items"
+    ],
+    "breadcrumbs": "docs  /  postmortems  /  Postmortem-0XX（不写「张三手滑」，只追流程与门禁缺口！）",
+    "kpis": [
+      { "label": "影响分级", "value": "Lab / P2", "sub": "区分演练与真实踩坑", "accent": "violet" },
+      { "label": "MTTD 发现耗时", "value": "< 2 min", "sub": "告警/曲线/红框发现", "accent": "sky" },
+      { "label": "MTTR 恢复耗时", "value": "< 5 min", "sub": "止血优先于彻查", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "前 5 段核心字段速填示例（Grafana 256Mi -> 512Mi OOM 真实踩坑）",
+        "fields": [
+          { "k": "1-2. 摘要与影响", "v": "并发查 Loki 时 Grafana 内存冲破 256Mi，重启 4 次且报 502" },
+          { "k": "3. 检测方式", "v": "Grafana 断连 + kubectl get pods 见 RESTARTS=4 / 137" },
+          { "k": "4-5. 时间线与铁证", "v": "附 UTC 时间表 + describe lastState + 脱敏日志与 diff" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "6-9 段：5-Why 追制度根因 + 可验证 Action Items 闭环",
+        "btn": "导出 PR 评审",
+        "headers": ["段落", "核心写法要求", "Grafana OOM 填写示范", "验收标准"],
+        "highlight_row": 2,
+        "rows": [
+          ["6. 5-Why", "从现象一路追到流程防呆", "256Mi 缺基线压测与工作集预警", "落到门禁/默认配置"],
+          ["7. 止血/根治", "区分临时恢复与永久改 Git", "临时刷新 -> 永久调至 512Mi 入仓", "Helm values 已提交"],
+          ["8. 运气/反思", "诚实写出哪些靠运气避险", "仅人肉看盘，缺真飞书 Webhook", "补齐自动化通知"],
+          ["9. Action Items", "必含负责人+日期+验收证据", "AI-1 加内存超 85% 告警规则", "OK rules API state=ok"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "sidebar",
+        "title": "9 段结构缺一不可",
+        "text": "左侧 1-9 段从「发生了什么」一路收口到「下次怎么自动拦住」，严禁省略证据链与时间线。",
+        "action": "复制模板至 postmortems/"
+      },
+      {
+        "num": 2,
+        "zone": "kpi",
+        "title": "量化 MTTD 与 MTTR",
+        "text": "没有耗时数字就无法评估改进效果；把发现耗时（MTTD）和恢复耗时（MTTR）如实写入报告。",
+        "action": "标注统一 UTC/北京时间"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:2",
+        "title": "证据链必须脱敏",
+        "text": "只粘贴关键几行 describe、脱敏 JSON 日志（含 request_id）与配置 diff，严禁贴 Token/密码。",
+        "action": "贴脱敏截图与 diff"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:3",
+        "title": "行动项必须可验证",
+        "text": "每条 Action Item 都要写明 PR 链接、规则 API 检查或截图等客观验收标准，防止写成空头口号。",
+        "action": "绑定负责人与截止日"
+      }
+    ],
+    "note": "写给团队和面试官看的复盘永远对事不对人：追查「为什么错误配置能进集群」，而非指责谁敲错了命令。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/10 第五章无指责复盘 9 段式模板）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "10p_chaos_drill_safety_flow.png",
+    "title": "混沌演练爆炸半径护栏：隔离副本 → 注入 → 计时定位 → 恢复验收闭环",
+    "subtitle": "消防演习不是真放火！严格限制故障影响在独立演练对象内，每次结束用脚本验真零残留",
+    "tag": "演练护栏闭环",
+    "rows": [
+      {
+        "label": "护栏前置\n(控半径)",
+        "accent": "sky",
+        "height": 152,
+        "nodes": [
+          { "id": "s1", "title": "1. 隔离演练命名空间/副本", "badge": "最小半径", "body": "锁定 -n kubeforge\n新建独立 fault-* 对象\n严禁误伤 monitoring/argocd", "accent": "sky", "num": 1 },
+          { "id": "s2", "title": "2. 拍健康基线快照", "badge": "先存基线", "body": "get deploy,pods,svc,es\n确认节点 Ready 且无告警\n记录正常副本与 ClusterIP", "accent": "blue", "num": 2 },
+          { "id": "s3", "title": "3. 受控注入单一故障", "badge": "一次一变量", "body": "每次只注入 1 个故障\n如 nonexistent-tag-999 或\nerror_pct=80 (勿叠加混测)", "accent": "amber", "num": 3 }
+        ]
+      },
+      {
+        "label": "定位收敛\n(保现场)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          { "id": "t1", "title": "4. 计时取证留铁证", "badge": "5 分钟目标", "body": "禁止先 delete pod\n同步截 Kuboard/Grafana\n留 describe / logs / request_id", "accent": "rose", "num": 4 },
+          { "id": "t2", "title": "5. 清理与开关复位", "badge": "双保险", "body": "删除 fault-* 测试对象\nPOST error_pct=0, ready=true\n恢复 Redis 副本为 1", "accent": "violet", "num": 5 },
+          { "id": "t3", "title": "6. ops-doctor 自动验真", "badge": "exit_code=0", "body": "查非 Running Pod / 重启数\n查缺 memory limit 与空端点\n全绿后写 9 段式复盘归档", "accent": "emerald", "highlight": true, "num": 6 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "s1", "to": "s2", "label": "已隔离", "accent": "sky" },
+      { "from": "s2", "to": "s3", "label": "基线绿", "accent": "blue" },
+      { "from": "s3", "to": "t1", "label": "触发告警", "color": "#d97706" },
+      { "from": "t1", "to": "t2", "label": "已取证", "accent": "rose" },
+      { "from": "t2", "to": "t3", "label": "复原检查", "accent": "emerald" }
+    ],
+    "note": "开 Argo CD selfHeal 时手工改副本会被自动拉回；生产环境还应配 maxUnavailable: 0 保护老副本不中断。",
+    "footer": "对齐 tutorials/10 第一章安全声明与第四章 ops-doctor.sh 只读巡检"
+  },
+  {
+    "type": "arch_flow",
+    "output": "10q_probe_deadlock_anatomy_flow.png",
+    "title": "livenessProbe 误绑下游 Redis 级联雪崩 vs readinessProbe 优雅摘流对比",
+    "subtitle": "厨房没米应该挂「暂停接单」牌子等待补货，绝不是开除所有厨师反复重招制造重启风暴！",
+    "tag": "探针隔离原理",
+    "rows": [
+      {
+        "label": "反面教材\n(误绑死锁)",
+        "accent": "rose",
+        "height": 152,
+        "nodes": [
+          { "id": "w1", "title": "下游 Redis 抖动/宕机", "badge": "单点依赖", "body": "kubeforge-redis replicas=0\n短时网络抖动或主从切换\nPing() 返回连接超时", "accent": "amber", "num": 1 },
+          { "id": "w2", "title": "livenessProbe 误检 Redis", "badge": "错误耦合", "body": "/healthz 错误调用 Ping()\n连不上返回 HTTP 500\n连续失败达 failureThreshold", "accent": "rose", "highlight": true, "num": 2 },
+          { "id": "w3", "title": "kubelet 强杀全部业务 Pod", "badge": "雪崩放大", "body": "所有 Go Pod 同时 Restart\n新进程仍连不上 Redis\n陷入无限重启 + 压垮恢复", "accent": "rose", "num": 3 }
+        ]
+      },
+      {
+        "label": "正确示范\n(三探针隔离)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          { "id": "r1", "title": "/healthz 仅测进程存活", "badge": "Liveness", "body": "绝不耦合 Redis/DB 外部依赖\n进程响应即返 200 ok\n保住 RESTARTS 始终为 0", "accent": "sky", "num": 4 },
+          { "id": "r2", "title": "/readyz 检测到 Redis 断连", "badge": "Readiness", "body": "REDIS_REQUIRED=true 时\nPing() 失败立刻返 503\n指标 error +1 且不杀进程", "accent": "amber", "num": 5 },
+          { "id": "r3", "title": "K8s 与云 LB 优雅摘流", "badge": "0 重启自愈", "body": "Pod 保持 0/1 Running\nEndpointSlice & NEG 摘除\nRedis 恢复后秒级自动挂回", "accent": "emerald", "highlight": true, "num": 6 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "w1", "to": "w2", "label": "Ping 失败", "accent": "rose" },
+      { "from": "w2", "to": "w3", "label": "级联强杀", "accent": "rose" },
+      { "from": "r1", "to": "r2", "label": "职责解耦", "accent": "sky" },
+      { "from": "r2", "to": "r3", "label": "返 503", "accent": "emerald" }
+    ],
+    "note": "GKE HealthCheckPolicy 同步直连 /readyz:8080；摘流后测试单 Pod 可直接 port-forward pod/<name> 绕过 Service。",
+    "footer": "对齐 tutorials/10 演练 5 · app-go/cmd/server/main.go 第 216-238 行"
+  },
+  {
+    "type": "step_guide",
+    "output": "10r_mttr_3min_command_step.png",
+    "title": "线上告警响起后前 180 秒黄金排障 4 条命令速查卡",
+    "subtitle": "收到「打不开 / 502 / 5xx 飙高」别慌！按 0→30→75→130→180 秒顺序跑完这 4 条锁定 90% 根因",
+    "tag": "黄金 180 秒",
+    "layout": "2x2",
+    "card_height": 244,
+    "steps": [
+      {
+        "num": 1,
+        "title": "第 0-30 秒：拉出全量状态大盘",
+        "badge": "范围隔离",
+        "where": "k8s-mgr 终端 B",
+        "desc": "先判断是单个 Pod 红灯还是全命名空间瘫痪，同时一眼确认 Pod 的 READY、STATUS、RESTARTS 与所在节点 IP。",
+        "cmd": "kubectl -n kubeforge get deploy,pods,svc,endpointslices -o wide",
+        "verify": "圈定异常对象并完成状态分流",
+        "accent": "blue"
+      },
+      {
+        "num": 2,
+        "title": "第 30-75 秒：深挖 Events 底层铁证",
+        "badge": "留第一现场",
+        "where": "k8s-mgr 终端 B",
+        "desc": "重点看 FailedScheduling、NotFound/403、Readiness failed 等底层关键字，不要只停留在表面状态词。",
+        "cmd": "kubectl -n kubeforge describe pod <pod> | tail -n 25",
+        "verify": "找到首条 Warning 事件与时间点",
+        "accent": "amber"
+      },
+      {
+        "num": 3,
+        "title": "第 75-130 秒：抓临终日志与退出码",
+        "badge": "防毁现场",
+        "where": "k8s-mgr 终端 B",
+        "desc": "只要出现重启就必加 --previous；若上一容器无报错堆栈，立刻查 lastState 是否 OOMKilled (Exit 137)。",
+        "cmd": "kubectl -n kubeforge logs <pod> --previous --tail=50",
+        "verify": "明确程序崩溃(1)或内存强杀(137)",
+        "accent": "rose"
+      },
+      {
+        "num": 4,
+        "title": "第 130-180 秒：核验端点切片与链路",
+        "badge": "查黑洞",
+        "where": "k8s-mgr 终端 B",
+        "desc": "Pod 全绿却 502 时，立即查 EndpointSlice 是否 <unset>；若 IP 正常，再下钻 NetPol、NEG 与 Loki request_id。",
+        "cmd": "kubectl -n kubeforge get endpointslices -l kubernetes.io/service-name=<svc>",
+        "verify": "确认后端出现健康 10.20.x.x Pod IP",
+        "accent": "emerald"
+      }
+    ],
+    "note": "前 180 秒绝不执行 kubectl delete pod！先用这 4 条命令锁住证据链，再决定回滚、摘流或扩容。",
+    "footer": "KubeForge · SRE 值班与面试口述标准 180 秒排障动作（对齐第 10 册第二节）"
+  }
+]

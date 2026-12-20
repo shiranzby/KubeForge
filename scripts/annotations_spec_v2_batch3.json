@@ -1,0 +1,1540 @@
+[
+  {
+    "input": "docs/images/raw/06a_kubeforge_live_web.png",
+    "output": "docs/images/06a_kubeforge_live_web_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          445,
+          48,
+          1155,
+          315
+        ],
+        "arrow_from": [
+          800,
+          385
+        ],
+        "arrow_to": [
+          800,
+          318
+        ],
+        "label_pos": [
+          540,
+          390
+        ],
+        "label": "Tier 1 Nginx 前端（UID 101 非 root，反代 /api/ 到 Go API）"
+      },
+      {
+        "num": "2",
+        "box": [
+          542,
+          214,
+          755,
+          244
+        ],
+        "arrow_from": [
+          430,
+          229
+        ],
+        "arrow_to": [
+          540,
+          229
+        ],
+        "label_pos": [
+          85,
+          209
+        ],
+        "label": "展示当前镜像版本与 Git SHA"
+      },
+      {
+        "num": "3",
+        "box": [
+          642,
+          250,
+          712,
+          276
+        ],
+        "arrow_from": [
+          1175,
+          263
+        ],
+        "arrow_to": [
+          714,
+          263
+        ],
+        "label_pos": [
+          1180,
+          243
+        ],
+        "label": "探针端点 /healthz（与 /readyz 分离）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09a_prometheus_targets.png",
+    "output": "docs/images/09a_prometheus_targets_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          235,
+          82,
+          472,
+          118
+        ],
+        "arrow_from": [
+          540,
+          100
+        ],
+        "arrow_to": [
+          474,
+          100
+        ],
+        "label_pos": [
+          545,
+          80
+        ],
+        "label": "按命名空间/关键词筛选 Target"
+      },
+      {
+        "num": "2",
+        "box": [
+          25,
+          240,
+          1575,
+          472
+        ],
+        "arrow_from": [
+          1080,
+          200
+        ],
+        "arrow_to": [
+          1080,
+          238
+        ],
+        "label_pos": [
+          800,
+          155
+        ],
+        "label": "ServiceMonitor 自动发现 kubeforge-go（2 / 2 up！）"
+      },
+      {
+        "num": "3",
+        "box": [
+          1465,
+          330,
+          1525,
+          365
+        ],
+        "arrow_from": [
+          1345,
+          348
+        ],
+        "arrow_to": [
+          1462,
+          348
+        ],
+        "label_pos": [
+          1165,
+          328
+        ],
+        "label": "绿灯 UP = 抓取成功"
+      },
+      {
+        "num": "4",
+        "box": [
+          35,
+          330,
+          260,
+          365
+        ],
+        "arrow_from": [
+          150,
+          480
+        ],
+        "arrow_to": [
+          150,
+          367
+        ],
+        "label_pos": [
+          45,
+          484
+        ],
+        "label": "直接抓 Pod IP:8080/metrics"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09c_alertmanager_firing_silence.png",
+    "output": "docs/images/09c_alertmanager_firing_silence_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1240,
+          18,
+          1358,
+          56
+        ],
+        "arrow_from": [
+          1135,
+          37
+        ],
+        "arrow_to": [
+          1238,
+          37
+        ],
+        "label_pos": [
+          855,
+          17
+        ],
+        "label": "点 New Silence 创建维护期静默"
+      },
+      {
+        "num": "2",
+        "box": [
+          242,
+          132,
+          412,
+          178
+        ],
+        "arrow_from": [
+          520,
+          155
+        ],
+        "arrow_to": [
+          414,
+          155
+        ],
+        "label_pos": [
+          525,
+          135
+        ],
+        "label": "Filter 过滤 / Group 按标签分组"
+      },
+      {
+        "num": "3",
+        "box": [
+          250,
+          355,
+          955,
+          495
+        ],
+        "arrow_from": [
+          1040,
+          375
+        ],
+        "arrow_to": [
+          958,
+          375
+        ],
+        "label_pos": [
+          1045,
+          355
+        ],
+        "label": "真实触发告警：KubeCPUOvercommit (warning)"
+      },
+      {
+        "num": "4",
+        "box": [
+          495,
+          420,
+          565,
+          448
+        ],
+        "arrow_from": [
+          985,
+          445
+        ],
+        "arrow_to": [
+          568,
+          434
+        ],
+        "label_pos": [
+          1045,
+          432
+        ],
+        "label": "点 Info 看描述 / Silence 一键静音"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/03c_kuboard_rbac_view.png",
+    "output": "docs/images/03c_kuboard_rbac_view_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          12,
+          305,
+          240,
+          505
+        ],
+        "arrow_from": [
+          325,
+          405
+        ],
+        "arrow_to": [
+          242,
+          405
+        ],
+        "label_pos": [
+          330,
+          385
+        ],
+        "label": "Kuboard 双阶段授权：用户组 / 可访问时段 / RBAC 绑定"
+      },
+      {
+        "num": "2",
+        "box": [
+          1380,
+          12,
+          1585,
+          62
+        ],
+        "arrow_from": [
+          1350,
+          37
+        ],
+        "arrow_to": [
+          1378,
+          37
+        ],
+        "label_pos": [
+          1005,
+          17
+        ],
+        "label": "当前会话绑定 kuboard-admin 身份"
+      },
+      {
+        "num": "3",
+        "box": [
+          262,
+          125,
+          1425,
+          212
+        ],
+        "arrow_from": [
+          840,
+          275
+        ],
+        "arrow_to": [
+          840,
+          214
+        ],
+        "label_pos": [
+          610,
+          280
+        ],
+        "label": "授权后即可视化管理 kubeforge 命名空间全量服务"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/08b_argocd_synced_topology.png",
+    "output": "docs/images/08b_argocd_synced_topology_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          242,
+          102,
+          718,
+          228
+        ],
+        "arrow_from": [
+          480,
+          270
+        ],
+        "arrow_to": [
+          480,
+          230
+        ],
+        "label_pos": [
+          360,
+          274
+        ],
+        "label": "绿灯 Healthy + Synced (commit e196dc3)"
+      },
+      {
+        "num": "2",
+        "box": [
+          650,
+          560,
+          1308,
+          696
+        ],
+        "arrow_from": [
+          1355,
+          530
+        ],
+        "arrow_to": [
+          1260,
+          560
+        ],
+        "label_pos": [
+          1100,
+          488
+        ],
+        "label": "自动关联 GKE 原生 SNEG（容器直连负载均衡！）"
+      },
+      {
+        "num": "3",
+        "box": [
+          12,
+          628,
+          228,
+          706
+        ],
+        "arrow_from": [
+          280,
+          668
+        ],
+        "arrow_to": [
+          230,
+          668
+        ],
+        "label_pos": [
+          285,
+          648
+        ],
+        "label": "Synced 15 / OutOfSync 0"
+      },
+      {
+        "num": "4",
+        "box": [
+          1365,
+          845,
+          1595,
+          985
+        ],
+        "arrow_from": [
+          1180,
+          815
+        ],
+        "arrow_to": [
+          1363,
+          895
+        ],
+        "label_pos": [
+          960,
+          775
+        ],
+        "label": "稳态 2 个 Pod 运行中"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/08c_argocd_outofsync_drift.png",
+    "output": "docs/images/08c_argocd_outofsync_drift_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          392,
+          102,
+          725,
+          228
+        ],
+        "arrow_from": [
+          560,
+          270
+        ],
+        "arrow_to": [
+          560,
+          230
+        ],
+        "label_pos": [
+          380,
+          274
+        ],
+        "label": "黄灯 OutOfSync！检测到与 Git 期望不一致"
+      },
+      {
+        "num": "2",
+        "box": [
+          345,
+          56,
+          415,
+          96
+        ],
+        "arrow_from": [
+          380,
+          12
+        ],
+        "arrow_to": [
+          380,
+          54
+        ],
+        "label_pos": [
+          430,
+          10
+        ],
+        "label": "点 DIFF 逐行看差异 / SYNC 一键拉回"
+      },
+      {
+        "num": "3",
+        "box": [
+          12,
+          668,
+          228,
+          706
+        ],
+        "arrow_from": [
+          280,
+          687
+        ],
+        "arrow_to": [
+          230,
+          687
+        ],
+        "label_pos": [
+          285,
+          668
+        ],
+        "label": "1 个资源发生配置漂移（OutOfSync 1）"
+      },
+      {
+        "num": "4",
+        "box": [
+          1365,
+          708,
+          1595,
+          995
+        ],
+        "arrow_from": [
+          1170,
+          780
+        ],
+        "arrow_to": [
+          1363,
+          780
+        ],
+        "label_pos": [
+          855,
+          760
+        ],
+        "label": "手工 scale 后变 4 个 Pod（与 Git 的 2 冲突！）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09b_prometheus_graph_alerts.png",
+    "output": "docs/images/09b_prometheus_graph_alerts_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          12,
+          78,
+          1480,
+          122
+        ],
+        "arrow_from": [
+          680,
+          165
+        ],
+        "arrow_to": [
+          680,
+          124
+        ],
+        "label_pos": [
+          480,
+          168
+        ],
+        "label": "PromQL：sum by (route, status) (rate(kubeforge_http_requests_total[5m]))"
+      },
+      {
+        "num": "2",
+        "box": [
+          1490,
+          78,
+          1585,
+          122
+        ],
+        "arrow_from": [
+          1390,
+          165
+        ],
+        "arrow_to": [
+          1535,
+          124
+        ],
+        "label_pos": [
+          1260,
+          168
+        ],
+        "label": "点击 Execute 执行查询"
+      },
+      {
+        "num": "3",
+        "box": [
+          885,
+          325,
+          1140,
+          775
+        ],
+        "arrow_from": [
+          1260,
+          450
+        ],
+        "arrow_to": [
+          1142,
+          450
+        ],
+        "label_pos": [
+          1265,
+          420
+        ],
+        "label": "实测故障注入尖峰：200 + 500 + /debug/fault"
+      },
+      {
+        "num": "4",
+        "box": [
+          48,
+          838,
+          360,
+          922
+        ],
+        "arrow_from": [
+          460,
+          880
+        ],
+        "arrow_to": [
+          362,
+          880
+        ],
+        "label_pos": [
+          465,
+          860
+        ],
+        "label": "图例：绿=200、青=500、深红=/debug/fault"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09d_grafana_red_dashboard.png",
+    "output": "docs/images/09d_grafana_red_dashboard_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          332,
+          112,
+          905,
+          405
+        ],
+        "arrow_from": [
+          620,
+          62
+        ],
+        "arrow_to": [
+          620,
+          110
+        ],
+        "label_pos": [
+          440,
+          18
+        ],
+        "label": "R (Rate)：按路由与状态码统计实时 QPS"
+      },
+      {
+        "num": "2",
+        "box": [
+          918,
+          112,
+          1525,
+          405
+        ],
+        "arrow_from": [
+          1220,
+          62
+        ],
+        "arrow_to": [
+          1220,
+          110
+        ],
+        "label_pos": [
+          1010,
+          18
+        ],
+        "label": "E (Errors)：HTTP 5xx 错误率尖峰 (~38%) 与自愈"
+      },
+      {
+        "num": "3",
+        "box": [
+          332,
+          418,
+          905,
+          712
+        ],
+        "arrow_from": [
+          620,
+          468
+        ],
+        "arrow_to": [
+          490,
+          468
+        ],
+        "label_pos": [
+          625,
+          448
+        ],
+        "label": "D (Duration)：P95 延迟 (4.8ms → 6.2ms)"
+      },
+      {
+        "num": "4",
+        "box": [
+          730,
+          725,
+          1525,
+          955
+        ],
+        "arrow_from": [
+          980,
+          675
+        ],
+        "arrow_to": [
+          980,
+          723
+        ],
+        "label_pos": [
+          945,
+          632
+        ],
+        "label": "Metric 与 Log 同屏联动：直出 Loki JSON Error 日志"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/09e_grafana_loki_explore.png",
+    "output": "docs/images/09e_grafana_loki_explore_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          445,
+          60,
+          712,
+          98
+        ],
+        "arrow_from": [
+          780,
+          79
+        ],
+        "arrow_to": [
+          714,
+          79
+        ],
+        "label_pos": [
+          785,
+          59
+        ],
+        "label": "数据源切换为 Loki"
+      },
+      {
+        "num": "2",
+        "box": [
+          535,
+          192,
+          1575,
+          228
+        ],
+        "arrow_from": [
+          920,
+          152
+        ],
+        "arrow_to": [
+          920,
+          190
+        ],
+        "label_pos": [
+          690,
+          112
+        ],
+        "label": "LogQL 低基数过滤 + | json 动态解析字段"
+      },
+      {
+        "num": "3",
+        "box": [
+          512,
+          330,
+          1575,
+          528
+        ],
+        "arrow_from": [
+          760,
+          385
+        ],
+        "arrow_to": [
+          760,
+          332
+        ],
+        "label_pos": [
+          590,
+          388
+        ],
+        "label": "按级别分色日志量直方图 (error=37, info=425)"
+      },
+      {
+        "num": "4",
+        "box": [
+          732,
+          642,
+          1280,
+          882
+        ],
+        "arrow_from": [
+          1345,
+          760
+        ],
+        "arrow_to": [
+          1282,
+          760
+        ],
+        "label_pos": [
+          1350,
+          720
+        ],
+        "label": "精准捕获 request_id 与 version"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/10a_fault_pods_ui.png",
+    "output": "docs/images/10a_fault_pods_ui_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          262,
+          125,
+          496,
+          212
+        ],
+        "arrow_from": [
+          380,
+          290
+        ],
+        "arrow_to": [
+          380,
+          214
+        ],
+        "label_pos": [
+          275,
+          295
+        ],
+        "label": "红框告警：fault-bad-image 当前 0 / 计划 1（点进排障！）"
+      },
+      {
+        "num": "2",
+        "box": [
+          500,
+          125,
+          1425,
+          212
+        ],
+        "arrow_from": [
+          960,
+          290
+        ],
+        "arrow_to": [
+          960,
+          214
+        ],
+        "label_pos": [
+          770,
+          295
+        ],
+        "label": "健康对照：frontend / go / canary / redis 全部达标"
+      },
+      {
+        "num": "3",
+        "box": [
+          12,
+          650,
+          180,
+          700
+        ],
+        "arrow_from": [
+          275,
+          675
+        ],
+        "arrow_to": [
+          182,
+          675
+        ],
+        "label_pos": [
+          280,
+          655
+        ],
+        "label": "左侧「事件」汇总全命名空间异常"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/10b_fault_events_describe.png",
+    "output": "docs/images/10b_fault_events_describe_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1035,
+          218,
+          1585,
+          425
+        ],
+        "arrow_from": [
+          1300,
+          162
+        ],
+        "arrow_to": [
+          1300,
+          216
+        ],
+        "label_pos": [
+          1010,
+          118
+        ],
+        "label": "核心铁证：ImagePullBackOff (110次) / ErrImagePull"
+      },
+      {
+        "num": "2",
+        "box": [
+          665,
+          275,
+          1015,
+          340
+        ],
+        "arrow_from": [
+          840,
+          415
+        ],
+        "arrow_to": [
+          840,
+          342
+        ],
+        "label_pos": [
+          680,
+          420
+        ],
+        "label": "橙色 Not Ready Pod（10.20.0.29）"
+      },
+      {
+        "num": "3",
+        "box": [
+          1035,
+          608,
+          1585,
+          920
+        ],
+        "arrow_from": [
+          720,
+          760
+        ],
+        "arrow_to": [
+          1032,
+          760
+        ],
+        "label_pos": [
+          380,
+          740
+        ],
+        "label": "ContainersNotReady：容器状态 waiting"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/10c_fault_grafana_5xx_spike.png",
+    "output": "docs/images/10c_fault_grafana_5xx_spike_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1075,
+          628,
+          1148,
+          926
+        ],
+        "arrow_from": [
+          830,
+          560
+        ],
+        "arrow_to": [
+          1073,
+          632
+        ],
+        "label_pos": [
+          500,
+          520
+        ],
+        "label": "注入 error_pct=80 后 5xx 飙升至 ~38%！"
+      },
+      {
+        "num": "2",
+        "box": [
+          1125,
+          900,
+          1295,
+          945
+        ],
+        "arrow_from": [
+          940,
+          845
+        ],
+        "arrow_to": [
+          1122,
+          912
+        ],
+        "label_pos": [
+          590,
+          815
+        ],
+        "label": "复位 error_pct=0 后瞬时归零恢复"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12b_kuboard_add_cluster.png",
+    "output": "docs/images/12b_kuboard_add_cluster_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          295,
+          160,
+          1308,
+          198
+        ],
+        "arrow_from": [
+          1360,
+          179
+        ],
+        "arrow_to": [
+          1310,
+          179
+        ],
+        "label_pos": [
+          1365,
+          159
+        ],
+        "label": "填集群名 k8s-learn-gke"
+      },
+      {
+        "num": "2",
+        "box": [
+          180,
+          278,
+          305,
+          315
+        ],
+        "arrow_from": [
+          85,
+          296
+        ],
+        "arrow_to": [
+          178,
+          296
+        ],
+        "label_pos": [
+          10,
+          232
+        ],
+        "label": "GKE 必选 Token！"
+      },
+      {
+        "num": "3",
+        "box": [
+          432,
+          698,
+          1405,
+          734
+        ],
+        "arrow_from": [
+          920,
+          650
+        ],
+        "arrow_to": [
+          920,
+          696
+        ],
+        "label_pos": [
+          700,
+          608
+        ],
+        "label": "必须带端口 :443（https://IP:443）"
+      },
+      {
+        "num": "4",
+        "box": [
+          432,
+          742,
+          1405,
+          875
+        ],
+        "arrow_from": [
+          850,
+          918
+        ],
+        "arrow_to": [
+          850,
+          877
+        ],
+        "label_pos": [
+          550,
+          922
+        ],
+        "label": "粘贴 kuboard-admin-token JWT（此处已脱敏）"
+      },
+      {
+        "num": "5",
+        "box": [
+          1342,
+          950,
+          1420,
+          988
+        ],
+        "arrow_from": [
+          1230,
+          969
+        ],
+        "arrow_to": [
+          1340,
+          969
+        ],
+        "label_pos": [
+          1025,
+          949
+        ],
+        "label": "点「确定」导入集群"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12b3_kuboard_select_identity.png",
+    "output": "docs/images/12b3_kuboard_select_identity_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          370,
+          282,
+          668,
+          318
+        ],
+        "arrow_from": [
+          745,
+          300
+        ],
+        "arrow_to": [
+          670,
+          300
+        ],
+        "label_pos": [
+          750,
+          280
+        ],
+        "label": "管理员 SA（全权学习演练）"
+      },
+      {
+        "num": "2",
+        "box": [
+          370,
+          330,
+          668,
+          366
+        ],
+        "arrow_from": [
+          745,
+          348
+        ],
+        "arrow_to": [
+          670,
+          348
+        ],
+        "label_pos": [
+          750,
+          328
+        ],
+        "label": "只读 SA（防误删，给实习生用！）"
+      },
+      {
+        "num": "3",
+        "box": [
+          360,
+          665,
+          608,
+          706
+        ],
+        "arrow_from": [
+          485,
+          755
+        ],
+        "arrow_to": [
+          485,
+          708
+        ],
+        "label_pos": [
+          350,
+          760
+        ],
+        "label": "选身份后点「集群概要」进入"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12c_kuboard_cluster_overview.png",
+    "output": "docs/images/12c_kuboard_cluster_overview_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1100,
+          12,
+          1380,
+          62
+        ],
+        "arrow_from": [
+          980,
+          37
+        ],
+        "arrow_to": [
+          1098,
+          37
+        ],
+        "label_pos": [
+          685,
+          17
+        ],
+        "label": "K8s v1.36.6 + Kuboard v3.5.2.9"
+      },
+      {
+        "num": "2",
+        "box": [
+          415,
+          120,
+          1230,
+          286
+        ],
+        "arrow_from": [
+          820,
+          75
+        ],
+        "arrow_to": [
+          820,
+          118
+        ],
+        "label_pos": [
+          635,
+          35
+        ],
+        "label": "命名空间卡片列表（点 kubeforge 进入）"
+      },
+      {
+        "num": "3",
+        "box": [
+          265,
+          370,
+          912,
+          682
+        ],
+        "arrow_from": [
+          590,
+          745
+        ],
+        "arrow_to": [
+          590,
+          684
+        ],
+        "label_pos": [
+          350,
+          750
+        ],
+        "label": "2/2 节点就绪 · CPU 29.3% · 内存 72.8% (8.56/11.77 GiB)"
+      },
+      {
+        "num": "4",
+        "box": [
+          12,
+          520,
+          240,
+          560
+        ],
+        "arrow_from": [
+          250,
+          820
+        ],
+        "arrow_to": [
+          130,
+          562
+        ],
+        "label_pos": [
+          15,
+          825
+        ],
+        "label": "点此快速切换 kubeforge / argocd / monitoring"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12d_kuboard_kubeforge_workloads.png",
+    "output": "docs/images/12d_kuboard_kubeforge_workloads_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          262,
+          125,
+          496,
+          212
+        ],
+        "arrow_from": [
+          380,
+          275
+        ],
+        "arrow_to": [
+          380,
+          214
+        ],
+        "label_pos": [
+          265,
+          280
+        ],
+        "label": "故障对照：fault-bad-image (0/1 红灯)"
+      },
+      {
+        "num": "2",
+        "box": [
+          500,
+          125,
+          956,
+          212
+        ],
+        "arrow_from": [
+          725,
+          275
+        ],
+        "arrow_to": [
+          725,
+          214
+        ],
+        "label_pos": [
+          595,
+          280
+        ],
+        "label": "Tier 1 Nginx (2/2) + Tier 2 Go API (2/2)"
+      },
+      {
+        "num": "3",
+        "box": [
+          960,
+          125,
+          1425,
+          212
+        ],
+        "arrow_from": [
+          1190,
+          275
+        ],
+        "arrow_to": [
+          1190,
+          214
+        ],
+        "label_pos": [
+          1015,
+          280
+        ],
+        "label": "Canary 灰度 (1/1) + Tier 3 Redis (1/1)"
+      },
+      {
+        "num": "4",
+        "box": [
+          12,
+          455,
+          240,
+          560
+        ],
+        "arrow_from": [
+          310,
+          505
+        ],
+        "arrow_to": [
+          242,
+          505
+        ],
+        "label_pos": [
+          315,
+          485
+        ],
+        "label": "可视化编辑 ConfigMap / Secret / PVC / NetPol"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12e_kuboard_scale_and_yaml.png",
+    "output": "docs/images/12e_kuboard_scale_and_yaml_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          374,
+          70,
+          916,
+          108
+        ],
+        "arrow_from": [
+          645,
+          25
+        ],
+        "arrow_to": [
+          645,
+          68
+        ],
+        "label_pos": [
+          445,
+          2
+        ],
+        "label": "一键编辑 / 改 YAML / 换镜像 / 伸缩 / 进日志终端！"
+      },
+      {
+        "num": "2",
+        "box": [
+          408,
+          172,
+          640,
+          206
+        ],
+        "arrow_from": [
+          365,
+          232
+        ],
+        "arrow_to": [
+          485,
+          206
+        ],
+        "label_pos": [
+          265,
+          236
+        ],
+        "label": "点左右箭头实时扩缩容 (2/2)"
+      },
+      {
+        "num": "3",
+        "box": [
+          665,
+          275,
+          1015,
+          405
+        ],
+        "arrow_from": [
+          840,
+          465
+        ],
+        "arrow_to": [
+          840,
+          407
+        ],
+        "label_pos": [
+          685,
+          470
+        ],
+        "label": "2 个 Ready Pod（显示 Pod IP 与宿主节点）"
+      },
+      {
+        "num": "4",
+        "box": [
+          1035,
+          218,
+          1585,
+          455
+        ],
+        "arrow_from": [
+          1280,
+          505
+        ],
+        "arrow_to": [
+          1280,
+          457
+        ],
+        "label_pos": [
+          1045,
+          510
+        ],
+        "label": "Events 事件流（探针抖动实时可见）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12f_kuboard_logs_web_terminal.png",
+    "output": "docs/images/12f_kuboard_logs_web_terminal_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1055,
+          290,
+          1158,
+          330
+        ],
+        "arrow_from": [
+          930,
+          420
+        ],
+        "arrow_to": [
+          1106,
+          332
+        ],
+        "label_pos": [
+          765,
+          424
+        ],
+        "label": "在线文件浏览器"
+      },
+      {
+        "num": "2",
+        "box": [
+          1158,
+          290,
+          1308,
+          330
+        ],
+        "arrow_from": [
+          1230,
+          420
+        ],
+        "arrow_to": [
+          1230,
+          332
+        ],
+        "label_pos": [
+          1085,
+          424
+        ],
+        "label": "实时追踪 / 下载容器日志"
+      },
+      {
+        "num": "3",
+        "box": [
+          1308,
+          290,
+          1396,
+          330
+        ],
+        "arrow_from": [
+          1420,
+          420
+        ],
+        "arrow_to": [
+          1352,
+          332
+        ],
+        "label_pos": [
+          1305,
+          424
+        ],
+        "label": "一键打开浏览器 Web 终端！"
+      }
+    ]
+  }
+]

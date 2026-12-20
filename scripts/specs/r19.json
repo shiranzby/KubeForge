@@ -1,0 +1,569 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "15b_statefulset_headless_pvc_anatomy.png",
+    "title": "StatefulSet + Headless Service + 独立 PVC 组网解剖",
+    "subtitle": "为什么无状态业务用 Deployment，而 RabbitMQ / Kafka 必须依靠“双 Service + 固定域名 + 专属磁盘”？",
+    "tag": "Vol 15 · 有状态底座",
+    "row_gap": 52,
+    "rows": [
+      {
+        "label": "双 Service\n职责分离",
+        "accent": "blue",
+        "height": 140,
+        "nodes": [
+          { "id": "svc_c", "title": "ClusterIP Service (入口)", "badge": "负载均衡", "body": "rabbitmq (10.30.4.243:5672)\n面向外部业务客户端统一接入", "accent": "blue", "num": 1 },
+          { "id": "svc_h", "title": "Headless Service (None)", "badge": "固定 A 记录", "body": "publishNotReadyAddresses: true\n冷启动未 Ready 也先发布 DNS 防死锁", "accent": "emerald", "highlight": true, "num": 2 }
+        ]
+      },
+      {
+        "label": "有状态副本\n固定身份",
+        "accent": "amber",
+        "height": 150,
+        "nodes": [
+          { "id": "p0", "title": "rabbitmq-0", "badge": "Ordinal 0", "body": "rabbitmq-0.rabbitmq-headless...\n节点重启/漂移后主机名永不变\nErlang Cookie + :25672 互联", "accent": "amber", "num": 3 },
+          { "id": "p1", "title": "rabbitmq-1", "badge": "Ordinal 1", "body": "rabbitmq-1.rabbitmq-headless...\npeer_discovery_k8s 读 endpoints\n自动发现兄弟节点组成 3 节点集群", "accent": "amber" },
+          { "id": "p2", "title": "rabbitmq-2", "badge": "Ordinal 2", "body": "rabbitmq-2.rabbitmq-headless...\n滚动更新默认按倒序 2 -> 1 -> 0\n可设 partition 实现灰度更新", "accent": "amber" }
+        ]
+      },
+      {
+        "label": "专属存储\n数据不混",
+        "accent": "violet",
+        "height": 130,
+        "nodes": [
+          { "id": "v0", "title": "data-rabbitmq-0", "badge": "RWO PVC", "body": "rook-ceph-block / standard-rwo\n删 StatefulSet 默认保留防丢数", "accent": "violet" },
+          { "id": "v1", "title": "data-rabbitmq-1", "badge": "RWO PVC", "body": "Pod 重建自动重新绑定同一块盘\n创建后不可原地改容量或 SC", "accent": "violet" },
+          { "id": "v2", "title": "data-rabbitmq-2", "badge": "RWO PVC", "body": "实验期可用 emptyDir 轻量化\n生产必换 volumeClaimTemplates", "accent": "violet" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "svc_c", "to": "p0", "label": "业务流量" },
+      { "from": "svc_h", "to": "p1", "label": "DNS 互认" },
+      { "from": "p0", "to": "v0" },
+      { "from": "p1", "to": "v1" },
+      { "from": "p2", "to": "v2" }
+    ],
+    "note": "Deployment 副本互换无所谓；StatefulSet 靠固定序号 + Headless DNS + 绑定 PVC 维系集群身份。",
+    "footer": "对应清单：labs/03-middleware/rabbitmq-statefulset.yaml & zookeeper-kafka-statefulset.yaml"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "15c_rabbitmq_probe_timeout_pitfall_annotated.png",
+    "title": "RabbitMQ 真实踩坑：exec 探针超 1s 无限重启与 OrderedReady 卡死",
+    "subtitle": "对照报错配置与修复后的轻量 TCP 探针，同时避开内存水位按宿主机估算导致 OOM 的隐藏大坑",
+    "tag": "Vol 15 · 探针复盘",
+    "file_label": "rabbitmq-statefulset.yaml (broken vs fixed)",
+    "lines": [
+      "# [BROKEN] Under 500m CPU, cold Erlang VM takes 1.2-3s > default 1s timeout!",
+      "# livenessProbe:",
+      "#   exec: { command: [\"rabbitmq-diagnostics\", \"-q\", \"ping\"] }",
+      "#   timeoutSeconds: 1    # 3 consecutive failures -> SIGKILL / CrashLoopBackOff",
+      "",
+      "# [FIXED] Use millisecond TCP probe on AMQP 5672 + longer timeoutSeconds",
+      "spec:",
+      "  podManagementPolicy: OrderedReady",
+      "  template:",
+      "    spec:",
+      "      containers:",
+      "        - name: rabbitmq",
+      "          readinessProbe:",
+      "            tcpSocket: { port: amqp }",
+      "            initialDelaySeconds: 20",
+      "            periodSeconds: 10",
+      "            timeoutSeconds: 3",
+      "          livenessProbe:",
+      "            tcpSocket: { port: amqp }",
+      "            initialDelaySeconds: 45",
+      "            periodSeconds: 20",
+      "            timeoutSeconds: 3",
+      "# [MEMORY] Avoid relative=0.6 reading host RAM instead of cgroup limit!",
+      "# vm_memory_high_watermark.absolute = 350MiB   # 60-70% of 512Mi limit",
+      "# [UNBLOCK] Delete stuck pod-0 once to break OrderedReady deadlock:",
+      "# kubectl -n middleware delete pod rabbitmq-0"
+    ],
+    "callouts": [
+      {
+        "line_start": 2,
+        "line_end": 4,
+        "accent": "rose",
+        "title": "exec 超 1s 重启风暴",
+        "text": "rabbitmq-diagnostics 每次临时启动 Erlang VM，在 500m 限额下必超 K8s 默认 1s 超时，引发无限重启。"
+      },
+      {
+        "line_start": 13,
+        "line_end": 22,
+        "accent": "emerald",
+        "title": "改用 tcpSocket 5672",
+        "text": "毫秒级校验监听存活，不拉起子 VM。若必须用 exec 请只放 startup/readiness 且设 timeoutSeconds >= 10。"
+      },
+      {
+        "line_start": 23,
+        "line_end": 24,
+        "accent": "amber",
+        "title": "内存绝对水位线",
+        "text": "relative=0.6 会按宿主机总内存估算（32G 算成 19G，8G 仍算成 4.8G），远超 512Mi limits，生产必改 absolute。"
+      },
+      {
+        "line_start": 25,
+        "line_end": 26,
+        "accent": "blue",
+        "title": "打破 OrderedReady 卡死",
+        "text": "旧 pod-0 未 Ready 时控制器拒绝自动滚动更新，手动 delete pod rabbitmq-0 即可用新模板秒级重建。"
+      }
+    ],
+    "note": "改完 StatefulSet 模板发现 pod-0 没变，先检查 podManagementPolicy 是否卡在 OrderedReady！",
+    "footer": "对应真实清单：labs/03-middleware/rabbitmq-statefulset.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "15d_kafka_zk_vs_kraft_architecture.png",
+    "title": "Kafka 架构演进对照：经典 ZooKeeper 模式 vs 现代 KRaft 模式",
+    "subtitle": "为什么 Kafka 4.0 彻底移除 ZooKeeper？对照两份仓库真实清单一眼看懂角色合并与切换优势",
+    "tag": "Vol 15 · 架构演进",
+    "columns": [
+      {
+        "title": "经典 ZooKeeper + Kafka",
+        "sub": "confluentinc/cp-kafka:7.7.1",
+        "accent": "amber",
+        "badge": "存量兼容",
+        "items": [
+          { "k": "额外协调组件", "v": "必须另部署 3 节点 ZooKeeper 集群\n监听 2181 (client) / 2888 / 3888" },
+          { "k": "元数据与选主", "v": "Broker 启动连 ZK 注册并竞选 Controller\nController 宕机需全量重拉元数据" },
+          { "k": "节点标识与端口", "v": "使用 KAFKA_BROKER_ID (0/1/2)\n数据面统一端口 9092" },
+          { "k": "适用场景与演进", "v": "存量老系统极多（如 Pinpoint HBase）\n注意 Kafka 4.0 已正式移除 ZK" }
+        ]
+      },
+      {
+        "title": "现代 KRaft 模式",
+        "sub": "apache/kafka:3.8.1 (去 ZK)",
+        "accent": "emerald",
+        "badge": "新项目首选",
+        "recommended": true,
+        "items": [
+          { "k": "额外协调组件", "v": "零 ZooKeeper！内置 Raft 日志\nMetadata 存 __cluster_metadata 主题" },
+          { "k": "元数据与选主", "v": "Controller 热备 Raft 强一致同步\n故障切换毫秒~秒级，支持百万分区" },
+          { "k": "节点标识与端口", "v": "统一改名 KAFKA_NODE_ID + CLUSTER_ID\n新增 9093 CONTROLLER 内部投票端口" },
+          { "k": "角色拆分建议", "v": "实验可合并 broker,controller\n生产环境务必将两种角色独立部署" }
+        ]
+      }
+    ],
+    "note": "本册主实验保留 ZK+Kafka 以衔接第 21 册 Pinpoint，同时提供 kafka-kraft-single.yaml 对照验证。",
+    "footer": "对照清单：labs/03-middleware/zookeeper-kafka-statefulset.yaml & kafka-kraft-single.yaml"
+  },
+  {
+    "type": "terminal_board",
+    "output": "15e_kafka_port_collision_fix_annotated.png",
+    "title": "Kafka 真实踩坑：同名 Service 注入 KAFKA_PORT 冲突与修复",
+    "subtitle": "对照 evidence/23 真实 Service IP 10.30.8.5，看穿 K8s 历史 Docker Link 机制引发的 CrashLoop",
+    "tag": "Vol 15 · 真坑复盘",
+    "term_title": "evidence/23-rabbitmq-kafka-zk.txt + 冲突根因诊断",
+    "lines": [
+      "--- Middleware Pods & Services (evidence/23 L1-L17 真实快照) ---",
+      "pod/kafka-0              1/1  Running  0  84s  10.20.1.21  ...-s4hn",
+      "pod/kafka-1              1/1  Running  0  61s  10.20.0.23  ...-hppv",
+      "pod/kafka-2              1/1  Running  0  33s  10.20.1.24  ...-s4hn",
+      "pod/rabbitmq-0           1/1  Running  0  85s  10.20.1.22  ...-s4hn",
+      "pod/zookeeper-0          1/1  Running  0  10m  10.20.0.21  ...-hppv",
+      "service/kafka            ClusterIP  10.30.8.5     9092/TCP",
+      "service/kafka-headless   ClusterIP  None          9092/TCP",
+      "service/zookeeper        ClusterIP  10.30.4.88    2181/TCP",
+      "",
+      "# [崩溃根因] 同 NS 存在 service/kafka，kubelet 自动注入以下变量:",
+      "# KAFKA_PORT=tcp://10.30.8.5:9092         <-- Confluent 误解析为 port!",
+      "# KAFKA_PORT_9092_TCP=tcp://10.30.8.5:9092",
+      "",
+      "# [双解法] 方案 A (仓库采用): 启动脚本首行清除 + exec 接管 PID 1",
+      "unset KAFKA_PORT",
+      "export KAFKA_BROKER_ID=\"${POD_NAME##*-}\"",
+      "export KAFKA_ADVERTISED_LISTENERS=\"PLAINTEXT://${POD_NAME}.kafka-headless...:9092\"",
+      "exec /etc/confluent/docker/run",
+      "# [双解法] 方案 B (现代全局): Pod spec 设置 enableServiceLinks: false"
+    ],
+    "callouts": [
+      {
+        "line_start": 7,
+        "line_end": 7,
+        "title": "同名 Service 触发注入",
+        "text": "只要命名空间内存在叫 kafka 的 ClusterIP Service（实测 10.30.8.5），kubelet 默认向新 Pod 注入 KAFKA_PORT。"
+      },
+      {
+        "line_start": 11,
+        "line_end": 13,
+        "title": "变量撞车秒崩退出",
+        "text": "cp-kafka 启动脚本将所有 KAFKA_* 环境变量映射为 server.properties 配置，遇到 tcp:// 立刻报错 CrashLoopBackOff。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 20,
+        "title": "unset 或关 ServiceLinks",
+        "text": "推荐现代写法 enableServiceLinks: false 全局禁用；并用 exec 替换 shell 确保 JVM 成 PID 1 正常接收 SIGTERM。"
+      }
+    ],
+    "note": "切记 ADVERTISED_LISTENERS 必须写 Pod 专属 Headless 域名，不可写 ClusterIP 或 localhost！",
+    "footer": "Pods/Svc 摘自 evidence/23-rabbitmq-kafka-zk.txt；修复见 zookeeper-kafka-statefulset.yaml"
+  },
+  {
+    "type": "terminal_board",
+    "output": "15f_kafka_topic_partitions_isr_annotated.png",
+    "title": "Kafka Topic 分区、Leader 分布与 ISR 高可用实测验证",
+    "subtitle": "真实创建 kubeforge-logs（3 分区 2 副本）并闭环完成 Producer 写入与 Consumer 消费验收",
+    "tag": "Vol 15 · 实测证据",
+    "term_title": "evidence/23-rabbitmq-kafka-zk.txt · L104-L111",
+    "evidence": {
+      "file": "23-rabbitmq-kafka-zk.txt",
+      "start": 104,
+      "end": 111,
+      "max_chars": 95
+    },
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 3,
+        "title": "3 分区 2 副本拓扑",
+        "text": "kubeforge-logs 切分 3 个 Partition 并行吞吐，每个分区保留 2 份副本容忍任意单台 Broker 宕机。"
+      },
+      {
+        "line_start": 4,
+        "line_end": 6,
+        "title": "Leader 均匀 + ISR 完整",
+        "text": "Leader 完美分散于 Broker 0 / 2 / 1；每行 Replicas 与 Isr 集合完全一致，证明同步零滞后零丢失。"
+      },
+      {
+        "line_start": 7,
+        "line_end": 8,
+        "title": "端到端收发闭环",
+        "text": "成功消费 JSON 日志 {\"msg\":\"hello-kafka-zk\"}（1 messages），为第 20 册 ELFK 日志削峰铺好管道。"
+      }
+    ],
+    "note": "生产防丢数三件套：生产者 acks=all + Broker RF>=3 & min.insync.replicas>=2 + 消费者手动提交 Offset。",
+    "footer": "输出摘自 evidence/23-rabbitmq-kafka-zk.txt 第 104-111 行（真实采集，无伪造）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "16b_operator_informer_reconcile_loop.png",
+    "title": "KubeForge Operator 控制循环（Level-Triggered Reconcile Loop）",
+    "subtitle": "对照教学版 15s Ticker 轮询与生产版 SharedInformer + WorkQueue，一图吃透云原生控制器本质",
+    "tag": "Vol 16 · 控制原理",
+    "row_gap": 52,
+    "rows": [
+      {
+        "label": "API 与存储\n单向事实源",
+        "accent": "blue",
+        "height": 135,
+        "nodes": [
+          { "id": "dev", "title": "SRE / 开发者", "badge": "声明期望", "body": "kubectl apply -f sample-shc.yaml\n只写 .spec，不碰 .status", "accent": "slate", "num": 1 },
+          { "id": "api", "title": "kube-apiserver (:443)", "badge": "OpenAPI 校验", "body": "校验 required / minimum / default\n持久化 CRD 实例至 etcd", "accent": "blue", "highlight": true, "num": 2 }
+        ]
+      },
+      {
+        "label": "调谐引擎\n纯 Go 零依赖",
+        "accent": "emerald",
+        "height": 155,
+        "nodes": [
+          { "id": "list", "title": "1. List CRs (教学版)", "badge": "In-Cluster CA", "body": "GET .../servicehealthchecks\n生产升级: List-Watch +\nSharedInformer + WorkQueue", "accent": "emerald", "num": 3 },
+          { "id": "eval", "title": "2. evaluateProbe()", "badge": "超时 5s", "body": "HTTP GET 目标 targetUrl\n匹配 -> Healthy / Fail=0\n异常或 DNS 错 -> Degraded / Fail++", "accent": "amber", "num": 4 },
+          { "id": "patch", "title": "3. PATCH /status", "badge": "merge-patch", "body": "仅更新 /status 子资源\n不改 .spec，Generation 保持 1\n15s Ticker 循环或 SIGTERM 退出", "accent": "violet", "highlight": true, "num": 5 }
+        ]
+      },
+      {
+        "label": "被探测目标\n真实业务",
+        "accent": "sky",
+        "height": 125,
+        "nodes": [
+          { "id": "t1", "title": "kubeforge-go/readyz", "badge": "Healthy 200", "body": "双副本 Service 自动摘除坏 Pod", "accent": "emerald" },
+          { "id": "t2", "title": "kubeforge-frontend/", "badge": "Healthy 200", "body": "Nginx 前端静态入口正常", "accent": "emerald" },
+          { "id": "t3", "title": "fault-broken-svc/", "badge": "Degraded 0", "body": "CoreDNS 解析失败 no such host", "accent": "rose" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "dev", "to": "api", "label": "apply CR" },
+      { "from": "api", "to": "list", "label": "Bearer JWT" },
+      { "from": "list", "to": "eval", "label": "3 个 CR" },
+      { "from": "eval", "to": "patch", "label": "shcStatus" },
+      { "from": "eval", "to": "t1" },
+      { "from": "eval", "to": "t2" },
+      { "from": "eval", "to": "t3" }
+    ],
+    "note": "水平触发设计确保 Pod 被 Spot 抢占重启后，下一轮 reconcileOnce() 立即读取全量状态自愈。",
+    "footer": "对应源码：operator/main.go（227 行纯 Go 标准库，零外部依赖）"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "16c_crd_yaml_openapiv3_anatomy.png",
+    "title": "CRD 图纸逐行解剖：OpenAPI v3 校验、status 子资源与展示列",
+    "subtitle": "教 kube-apiserver 认识新资源 ServiceHealthCheck，并把 kubectl get shc 变成专业巡检大屏",
+    "tag": "Vol 16 · CRD 解剖",
+    "file_label": "operator/crd-servicehealthcheck.yaml",
+    "lines": [
+      "apiVersion: apiextensions.k8s.io/v1",
+      "kind: CustomResourceDefinition",
+      "metadata:",
+      "  name: servicehealthchecks.ops.kubeforge.io",
+      "spec:",
+      "  group: ops.kubeforge.io",
+      "  scope: Namespaced",
+      "  names:",
+      "    plural: servicehealthchecks",
+      "    kind: ServiceHealthCheck",
+      "    shortNames: [shc]",
+      "  versions:",
+      "    - name: v1alpha1",
+      "      served: true",
+      "      storage: true",
+      "      subresources:",
+      "        status: {}",
+      "      schema:",
+      "        openAPIV3Schema:",
+      "          type: object",
+      "          properties:",
+      "            spec:",
+      "              type: object",
+      "              required: [targetUrl]",
+      "              properties:",
+      "                intervalSeconds: { type: integer, minimum: 5, default: 15 }",
+      "                expectStatus: { type: integer, minimum: 100, maximum: 599, default: 200 }",
+      "      additionalPrinterColumns:",
+      "        - { name: Phase, type: string, jsonPath: .status.phase }",
+      "        - { name: HTTP, type: integer, jsonPath: .status.httpStatus }"
+    ],
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 4,
+        "accent": "rose",
+        "title": "命名铁律 <plural>.<group>",
+        "text": "metadata.name 必须严格等于复数名拼上 API 组，否则 API Server 会直接拒绝注册 CRD。"
+      },
+      {
+        "line_start": 11,
+        "line_end": 11,
+        "accent": "sky",
+        "title": "shortNames 简称",
+        "text": "注册 shc 简称后直接敲 kubectl get shc，省去手打 18 个字母。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 17,
+        "accent": "emerald",
+        "title": "status 子资源读写分离",
+        "text": "开启后更新 /status 不递增 Generation，且可独立授予 Operator 写 status 却禁改 spec 的 RBAC。"
+      },
+      {
+        "line_start": 24,
+        "line_end": 27,
+        "accent": "amber",
+        "title": "OpenAPI v3 强约束",
+        "text": "缺 targetUrl 或填 intervalSeconds: 1 会在 API Server 入口直接被拦下，杜绝探活风暴入库。"
+      },
+      {
+        "line_start": 28,
+        "line_end": 30,
+        "accent": "violet",
+        "title": "自定义打印列",
+        "text": "没有 additionalPrinterColumns 时只显示 NAME/AGE；配置后直出 Target/Phase/HTTP/Failures。"
+      }
+    ],
+    "note": "必须先 apply CRD 并等待 condition=Established，再提交 sample-shc.yaml 实例！",
+    "footer": "完整清单见 operator/crd-servicehealthcheck.yaml（69 行）"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "16d_status_subresource_rbac_split.png",
+    "title": "最小权限 RBAC 拆解：为什么 Operator 只读主资源、只写 /status？",
+    "subtitle": "教科书级双规则 Role 设计，配合单命名空间约束与非 root 容器，把爆炸半径压到极限",
+    "tag": "Vol 16 · 安全边界",
+    "file_label": "operator/deploy-operator.yaml",
+    "lines": [
+      "apiVersion: v1",
+      "kind: ServiceAccount",
+      "metadata:",
+      "  name: shc-operator-sa",
+      "  namespace: kubeforge",
+      "---",
+      "apiVersion: rbac.authorization.k8s.io/v1",
+      "kind: Role",
+      "metadata:",
+      "  name: shc-operator-role",
+      "  namespace: kubeforge",
+      "rules:",
+      "  - apiGroups: [\"ops.kubeforge.io\"]",
+      "    resources: [\"servicehealthchecks\"]",
+      "    verbs: [\"get\", \"list\", \"watch\"]",
+      "  - apiGroups: [\"ops.kubeforge.io\"]",
+      "    resources: [\"servicehealthchecks/status\"]",
+      "    verbs: [\"get\", \"patch\", \"update\"]",
+      "---",
+      "spec:",
+      "  replicas: 1",
+      "  template:",
+      "    spec:",
+      "      serviceAccountName: shc-operator-sa",
+      "      containers:",
+      "        - name: operator",
+      "          image: .../kubeforge-operator:v1.0.0",
+      "          resources:",
+      "            requests: { cpu: 10m, memory: 16Mi }",
+      "            limits:   { cpu: 100m, memory: 64Mi }"
+    ],
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 5,
+        "accent": "sky",
+        "title": "专属身份不复用 default",
+        "text": "对比业务微服务关闭 automountToken，只有控制器 Pod 挂载专属 SA Token 与集群 CA 证书。"
+      },
+      {
+        "line_start": 13,
+        "line_end": 15,
+        "accent": "emerald",
+        "title": "规则 1：CR 主资源只读",
+        "text": "仅允许 get/list/watch，严禁 create/update/delete——就算被入侵也改不动 .spec 或误删 CR。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 18,
+        "accent": "rose",
+        "title": "规则 2：仅放开 /status 写权",
+        "text": "精确限定到 servicehealthchecks/status，且用 Role 而非 ClusterRole 锁死在 kubeforge 命名空间。"
+      },
+      {
+        "line_start": 21,
+        "line_end": 30,
+        "accent": "amber",
+        "title": "单副本与极低开销",
+        "text": "纯 Go 静态二进制仅占 16Mi/64Mi 内存；若需多副本 HA 必须增加 Lease Leader Election 选主锁。"
+      }
+    ],
+    "note": "上线后用 kubectl auth can-i delete shc --as=...:shc-operator-sa 反向验证返回 no！",
+    "footer": "完整清单见 operator/deploy-operator.yaml（64 行）"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "16e_go_reconciler_code_walkthrough.png",
+    "title": "零依赖纯 Go Reconciler 核心代码走读（main.go 精华片段）",
+    "subtitle": "剥掉 Kubebuilder 黑盒外衣，看清底层 HTTPS merge-patch 与纯函数单元测试是如何配合的",
+    "tag": "Vol 16 · Go 源码",
+    "file_label": "operator/main.go (core reconciler snippet)",
+    "lines": [
+      "func evaluateProbe(ctx context.Context, client *http.Client,",
+      "    spec shcSpec, prevFailures int) shcStatus {",
+      "  req, err := http.NewRequestWithContext(ctx, \"GET\", spec.TargetURL, nil)",
+      "  resp, err := client.Do(req)",
+      "  if err != nil {",
+      "    return shcStatus{Phase: \"Degraded\", HTTPStatus: 0,",
+      "      ConsecutiveFailures: prevFailures + 1, Message: err.Error()}",
+      "  }",
+      "  defer resp.Body.Close()",
+      "  if resp.StatusCode == expect {",
+      "    return shcStatus{Phase: \"Healthy\", HTTPStatus: resp.StatusCode,",
+      "      ConsecutiveFailures: 0}",
+      "  }",
+      "  return shcStatus{Phase: \"Degraded\", HTTPStatus: resp.StatusCode,",
+      "    ConsecutiveFailures: prevFailures + 1}",
+      "}",
+      "",
+      "func (c *controller) patchStatus(ctx context.Context, name string, st shcStatus) {",
+      "  url := fmt.Sprintf(\"%s/apis/ops.kubeforge.io/v1alpha1/namespaces/%s/\"+",
+      "    \"servicehealthchecks/%s/status\", c.apiBase, c.namespace, name)",
+      "  body, _ := json.Marshal(map[string]any{\"status\": st})",
+      "  req, _ := http.NewRequestWithContext(ctx, \"PATCH\", url, bytes.NewReader(body))",
+      "  req.Header.Set(\"Authorization\", \"Bearer \"+c.token)",
+      "  req.Header.Set(\"Content-Type\", \"application/merge-patch+json\")",
+      "  // ...",
+      "}",
+      "",
+      "func (c *controller) reconcileOnce(ctx context.Context) error {",
+      "  items, _ := c.listObjects(ctx)",
+      "  for _, obj := range items {",
+      "    next := evaluateProbe(ctx, c.probeClient, obj.Spec, obj.Status.ConsecutiveFailures)",
+      "    _ = c.patchStatus(ctx, obj.Metadata.Name, next)",
+      "  }",
+      "}"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 16,
+        "accent": "emerald",
+        "title": "纯函数便于零成本单测",
+        "text": "不读 K8s 环境变量，main_test.go 用 httptest 在本地 0.00s 验证 Healthy 清零与 Degraded 累加。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 9,
+        "accent": "rose",
+        "title": "防 FD 与连接泄漏",
+        "text": "defer resp.Body.Close() 必须紧跟 err 判断之后，否则长跑控制器会耗尽 socket 描述符。"
+      },
+      {
+        "line_start": 18,
+        "line_end": 25,
+        "accent": "violet",
+        "title": "Merge-Patch 仅写 /status",
+        "text": "URL 精确落在 /status 子资源并使用 merge-patch+json，避免 PUT 全量替换覆盖他人字段。"
+      },
+      {
+        "line_start": 28,
+        "line_end": 34,
+        "accent": "blue",
+        "title": "生产演进方向",
+        "text": "V1.0 采用 15s 全局 Ticker；生产需升级为 Informer/WorkQueue、按 CR 间隔重入队与 SA Token 热重读。"
+      }
+    ],
+    "note": "k8sClient 加载集群内部 ca.crt 严格校验 TLS（绝不设 InsecureSkipVerify: true），与 probeClient 超时分离。",
+    "footer": "完整源码见 operator/main.go（227 行）与 operator/main_test.go（36 行）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "16f_live_shc_fault_selfheal_annotated.png",
+    "title": "Operator 实测故障注入：为什么 ready=false 后 Service 仍 Healthy？",
+    "subtitle": "逐行读懂 evidence/24 实测输出：Generation 恒为 1、Failures 1->4 递增与双副本摘流保护真相",
+    "tag": "Vol 16 · 实测证据",
+    "term_title": "evidence/24-operator-crd.txt · L22-L69 (节选关键行)",
+    "lines": [
+      "--- Inject /debug/fault ready=false on kubeforge-go ---",
+      "{\"alloc_chunks\":0,\"delay_ms\":0,\"error_pct\":0,\"ready\":false}",
+      "--- SHC After Fault Injection ---",
+      "NAME                      TARGET                                     PHASE     HTTP  FAIL",
+      "fault-broken-svc-check    http://fault-broken-svc.kubeforge.svc.../  Degraded  0     3",
+      "kubeforge-frontend-health http://kubeforge-frontend.kubeforge.svc./  Healthy   200   0",
+      "kubeforge-go-health       http://kubeforge-go.kubeforge.svc./readyz  Healthy   200   0",
+      "Metadata:",
+      "  Generation:          1",
+      "  Resource Version:    1797970308671455017",
+      "Status:",
+      "  Consecutive Failures:  0   |   Phase: Healthy   |   Http Status: 200",
+      "--- Operator Logs ---",
+      "20:11:02 kubeforge ServiceHealthCheck operator started (namespace=kubeforge)",
+      "20:11:17 reconciled fault-broken-svc-check  phase=Degraded http=0   failures=1",
+      "20:11:33 reconciled fault-broken-svc-check  phase=Degraded http=0   failures=2",
+      "20:11:48 reconciled fault-broken-svc-check  phase=Degraded http=0   failures=3",
+      "20:12:03 reconciled fault-broken-svc-check  phase=Degraded http=0   failures=4"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 7,
+        "title": "不是 Bug，是 HA 摘流!",
+        "text": "port-forward 只连中 2 副本中的 Pod A；kubelet 失败 3 次后将 Pod A 移出 EndpointSlice，Service 流量全落健康 Pod B。"
+      },
+      {
+        "line_start": 8,
+        "line_end": 10,
+        "title": "Generation=1 铁证",
+        "text": "调谐 4 轮后 ResourceVersion 递增，但 Generation 仍是 1，证实 /status 子资源保护隔离生效。"
+      },
+      {
+        "line_start": 15,
+        "line_end": 18,
+        "title": "精确 15s 调谐节奏",
+        "text": "fault-broken-svc-check 从 20:11:17 到 20:12:03 稳定每 15s 失败累计 1 -> 2 -> 3 -> 4。"
+      }
+    ],
+    "note": "想测 Service 变 Degraded 需向全部副本注入 ready=false，或直接指向单 Pod IP 创建临时 CR。",
+    "footer": "精简整理自 evidence/24-operator-crd.txt 第 22-69 行（真实实测数据）"
+  }
+]

@@ -1,0 +1,688 @@
+[
+  {
+    "input": "docs/images/raw/01c_apis_enabled.png",
+    "output": "docs/images/01c_apis_enabled_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          540,
+          184,
+          728,
+          224
+        ],
+        "arrow_from": [
+          820,
+          204
+        ],
+        "arrow_to": [
+          730,
+          204
+        ],
+        "label_pos": [
+          825,
+          184
+        ],
+        "label": "点击按名称搜索并启用 8 大 API"
+      },
+      {
+        "num": "2",
+        "box": [
+          12,
+          232,
+          318,
+          282
+        ],
+        "arrow_from": [
+          380,
+          268
+        ],
+        "arrow_to": [
+          320,
+          258
+        ],
+        "label_pos": [
+          385,
+          250
+        ],
+        "label": "核对已启用的 API 清单"
+      },
+      {
+        "num": "3",
+        "box": [
+          370,
+          326,
+          944,
+          656
+        ],
+        "arrow_from": [
+          650,
+          710
+        ],
+        "arrow_to": [
+          650,
+          658
+        ],
+        "label_pos": [
+          480,
+          715
+        ],
+        "label": "实时 API 调用流量趋势"
+      },
+      {
+        "num": "4",
+        "box": [
+          964,
+          326,
+          1528,
+          656
+        ],
+        "arrow_from": [
+          1240,
+          710
+        ],
+        "arrow_to": [
+          1240,
+          658
+        ],
+        "label_pos": [
+          1030,
+          715
+        ],
+        "label": "API 错误率与配额监控"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/02b_vpc_subnet_details.png",
+    "output": "docs/images/02b_vpc_subnet_details_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          376,
+          634,
+          1526,
+          704
+        ],
+        "arrow_from": [
+          1100,
+          565
+        ],
+        "arrow_to": [
+          1100,
+          632
+        ],
+        "label_pos": [
+          860,
+          518
+        ],
+        "label": "主范围 10.10.0.0/20：节点与管理机 (4091 可用)"
+      },
+      {
+        "num": "2",
+        "box": [
+          376,
+          796,
+          1526,
+          834
+        ],
+        "arrow_from": [
+          1150,
+          918
+        ],
+        "arrow_to": [
+          1150,
+          836
+        ],
+        "label_pos": [
+          890,
+          922
+        ],
+        "label": "gke-pods (10.20.0.0/16)：Pod 别名 IP (65536)"
+      },
+      {
+        "num": "3",
+        "box": [
+          376,
+          834,
+          1526,
+          872
+        ],
+        "arrow_from": [
+          660,
+          918
+        ],
+        "arrow_to": [
+          660,
+          874
+        ],
+        "label_pos": [
+          465,
+          922
+        ],
+        "label": "gke-services：ClusterIP (4096)"
+      },
+      {
+        "num": "4",
+        "box": [
+          368,
+          898,
+          464,
+          956
+        ],
+        "arrow_from": [
+          300,
+          928
+        ],
+        "arrow_to": [
+          366,
+          928
+        ],
+        "label_pos": [
+          70,
+          908
+        ],
+        "label": "子网默认网关 10.10.0.1"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/02c_vpc_firewall_rules.png",
+    "output": "docs/images/02c_vpc_firewall_rules_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          736,
+          184,
+          920,
+          224
+        ],
+        "arrow_from": [
+          980,
+          154
+        ],
+        "arrow_to": [
+          860,
+          182
+        ],
+        "label_pos": [
+          930,
+          114
+        ],
+        "label": "点击创建最小暴露防火墙规则"
+      },
+      {
+        "num": "2",
+        "box": [
+          450,
+          620,
+          1080,
+          702
+        ],
+        "arrow_from": [
+          1100,
+          560
+        ],
+        "arrow_to": [
+          980,
+          618
+        ],
+        "label_pos": [
+          760,
+          520
+        ],
+        "label": "k8s-learn-allow-internal：内网互通"
+      },
+      {
+        "num": "3",
+        "box": [
+          450,
+          704,
+          1080,
+          788
+        ],
+        "arrow_from": [
+          1080,
+          840
+        ],
+        "arrow_to": [
+          960,
+          790
+        ],
+        "label_pos": [
+          740,
+          845
+        ],
+        "label": "k8s-learn-allow-mgr-ssh：仅放行 TCP:22"
+      },
+      {
+        "num": "4",
+        "box": [
+          712,
+          709,
+          822,
+          745
+        ],
+        "arrow_from": [
+          600,
+          842
+        ],
+        "arrow_to": [
+          735,
+          747
+        ],
+        "label_pos": [
+          375,
+          845
+        ],
+        "label": "仅绑定网络标签 k8s-mgr 的主机生效"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/03a_iam_principals.png",
+    "output": "docs/images/03a_iam_principals_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          406,
+          488,
+          560,
+          528
+        ],
+        "arrow_from": [
+          660,
+          465
+        ],
+        "arrow_to": [
+          550,
+          495
+        ],
+        "label_pos": [
+          665,
+          442
+        ],
+        "label": "点击向人或服务账号授予项目角色"
+      },
+      {
+        "num": "2",
+        "box": [
+          506,
+          628,
+          1138,
+          756
+        ],
+        "arrow_from": [
+          1230,
+          680
+        ],
+        "arrow_to": [
+          1142,
+          680
+        ],
+        "label_pos": [
+          1235,
+          636
+        ],
+        "label": "GKE 节点 SA：必须授 AR Reader 才能拉镜像"
+      },
+      {
+        "num": "3",
+        "box": [
+          506,
+          766,
+          1138,
+          954
+        ],
+        "arrow_from": [
+          1230,
+          850
+        ],
+        "arrow_to": [
+          1142,
+          850
+        ],
+        "label_pos": [
+          1235,
+          806
+        ],
+        "label": "管理机 k8s-mgr-sa：仅最小必需角色"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/03b_iam_service_accounts.png",
+    "output": "docs/images/03b_iam_service_accounts_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          520,
+          218,
+          690,
+          260
+        ],
+        "arrow_from": [
+          780,
+          178
+        ],
+        "arrow_to": [
+          635,
+          216
+        ],
+        "label_pos": [
+          765,
+          136
+        ],
+        "label": "创建隔离的专用服务账号"
+      },
+      {
+        "num": "2",
+        "box": [
+          420,
+          578,
+          1020,
+          706
+        ],
+        "arrow_from": [
+          720,
+          505
+        ],
+        "arrow_to": [
+          720,
+          576
+        ],
+        "label_pos": [
+          500,
+          462
+        ],
+        "label": "GKE 默认计算 SA（勿给 Owner 大权！）"
+      },
+      {
+        "num": "3",
+        "box": [
+          420,
+          712,
+          1020,
+          796
+        ],
+        "arrow_from": [
+          720,
+          858
+        ],
+        "arrow_to": [
+          720,
+          798
+        ],
+        "label_pos": [
+          485,
+          862
+        ],
+        "label": "k8s-mgr-sa：管理机挂载身份（免 JSON 密钥）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/04b_ar_image_digests.png",
+    "output": "docs/images/04b_ar_image_digests_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          845,
+          218,
+          976,
+          260
+        ],
+        "arrow_from": [
+          1080,
+          238
+        ],
+        "arrow_to": [
+          978,
+          238
+        ],
+        "label_pos": [
+          1085,
+          218
+        ],
+        "label": "一键复制完整 AR 镜像路径"
+      },
+      {
+        "num": "2",
+        "box": [
+          370,
+          294,
+          1550,
+          494
+        ],
+        "arrow_from": [
+          1260,
+          540
+        ],
+        "arrow_to": [
+          1260,
+          496
+        ],
+        "label_pos": [
+          1020,
+          535
+        ],
+        "label": "付费扫描 $0.26/镜像（保持停用，改用免费 Trivy）"
+      },
+      {
+        "num": "3",
+        "box": [
+          432,
+          646,
+          1510,
+          682
+        ],
+        "arrow_from": [
+          540,
+          780
+        ],
+        "arrow_to": [
+          540,
+          684
+        ],
+        "label_pos": [
+          380,
+          785
+        ],
+        "label": "最新 v2.1.0（sha256:58b89c...，仅 6.7 MB）"
+      },
+      {
+        "num": "4",
+        "box": [
+          432,
+          682,
+          1510,
+          718
+        ],
+        "arrow_from": [
+          1040,
+          780
+        ],
+        "arrow_to": [
+          1040,
+          720
+        ],
+        "label_pos": [
+          860,
+          785
+        ],
+        "label": "历史 v2.0.0（不可变摘要支持秒回滚）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/08a_jenkins_pipeline_stage.png",
+    "output": "docs/images/08a_jenkins_pipeline_stage_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          18,
+          146,
+          150,
+          184
+        ],
+        "arrow_from": [
+          240,
+          128
+        ],
+        "arrow_to": [
+          152,
+          158
+        ],
+        "label_pos": [
+          245,
+          106
+        ],
+        "label": "点 Build Now 手动触发流水线"
+      },
+      {
+        "num": "2",
+        "box": [
+          18,
+          186,
+          150,
+          224
+        ],
+        "arrow_from": [
+          180,
+          326
+        ],
+        "arrow_to": [
+          110,
+          226
+        ],
+        "label_pos": [
+          20,
+          332
+        ],
+        "label": "Configure 修改 Jenkinsfile"
+      },
+      {
+        "num": "3",
+        "box": [
+          602,
+          236,
+          1255,
+          474
+        ],
+        "arrow_from": [
+          930,
+          175
+        ],
+        "arrow_to": [
+          930,
+          234
+        ],
+        "label_pos": [
+          680,
+          130
+        ],
+        "label": "5 大 Stage 全绿（无 GKE 凭据，只更新 GitOps Tag）"
+      },
+      {
+        "num": "4",
+        "box": [
+          12,
+          412,
+          338,
+          570
+        ],
+        "arrow_from": [
+          430,
+          520
+        ],
+        "arrow_to": [
+          340,
+          515
+        ],
+        "label_pos": [
+          435,
+          502
+        ],
+        "label": "历史构建 #1（点开看 Console Output 日志）"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12a_kuboard_login.png",
+    "output": "docs/images/12a_kuboard_login_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1033,
+          396,
+          1357,
+          441
+        ],
+        "arrow_from": [
+          930,
+          418
+        ],
+        "arrow_to": [
+          1031,
+          418
+        ],
+        "label_pos": [
+          650,
+          398
+        ],
+        "label": "默认管理员用户名：admin"
+      },
+      {
+        "num": "2",
+        "box": [
+          1033,
+          498,
+          1357,
+          543
+        ],
+        "arrow_from": [
+          930,
+          520
+        ],
+        "arrow_to": [
+          1031,
+          520
+        ],
+        "label_pos": [
+          595,
+          500
+        ],
+        "label": "默认密码 Kuboard123（首登务必改密！）"
+      },
+      {
+        "num": "3",
+        "box": [
+          1033,
+          600,
+          1357,
+          645
+        ],
+        "arrow_from": [
+          1195,
+          710
+        ],
+        "arrow_to": [
+          1195,
+          647
+        ],
+        "label_pos": [
+          1040,
+          715
+        ],
+        "label": "点击登录进入多集群控制台"
+      }
+    ]
+  }
+]

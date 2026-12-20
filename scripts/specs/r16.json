@@ -1,0 +1,453 @@
+[
+  {
+    "type": "terminal_board",
+    "output": "10d_fault_imagepull_evidence_annotated.png",
+    "title": "故障 1 取证：ImagePullBackOff 与底层 code=NotFound 精准定位",
+    "subtitle": "真实摘自 evidence/08-fault-imagepull.txt（第 1–25 行）：10 秒区分 Tag 写错、403 缺权与网络超时",
+    "tag": "故障实测证据",
+    "term_title": "evidence/08-fault-imagepull.txt (lines 1-25, long line wrapped)",
+    "lines": [
+      "  PodReadyToStartContainers   True",
+      "  Initialized                 True",
+      "  Ready                       False",
+      "  ContainersReady             False",
+      "  PodScheduled                True",
+      "QoS Class:                   BestEffort",
+      "Events:",
+      "  Type     Reason     Age   From               Message",
+      "  ----     ------     ----  ----               -------",
+      "  Normal   Scheduled  11s   default-scheduler  Assigned kubeforge/fault-bad-image-...-p9cft",
+      "  Normal   Pulling    11s   kubelet            Pulling ...kubeforge-nginx:nonexistent-tag-999",
+      "  Warning  Failed     10s   kubelet            Failed to pull ...:nonexistent-tag-999:",
+      "           rpc error: code = NotFound desc = failed to pull and unpack image",
+      "           us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/",
+      "           kubeforge-nginx:nonexistent-tag-999: not found",
+      "  Warning  Failed     10s   kubelet            Error: ErrImagePull",
+      "  Normal   BackOff    10s   kubelet            Back-off pulling image ...:nonexistent-tag-999",
+      "  Warning  Failed     10s   kubelet            Error: ImagePullBackOff"
+    ],
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 5,
+        "title": "已调度但容器未启动",
+        "text": "PodScheduled=True 排除了节点资源不足；Ready=False 且 RESTARTS=0 说明镜像未拉下来，容器尚未运行过。"
+      },
+      {
+        "line_start": 6,
+        "line_end": 6,
+        "title": "BestEffort QoS 警示",
+        "text": "故障 Pod 刻意省略了 requests/limits，在节点内存紧张时会被 kubelet 第 1 顺位驱逐。"
+      },
+      {
+        "line_start": 12,
+        "line_end": 15,
+        "title": "真正线索：code = NotFound",
+        "text": "排查别只盯 BackOff！看此行底层错误码：NotFound=Tag 错；403=节点 SA 缺 AR Reader；timeout=VPC/NAT。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 18,
+        "title": "指数退避保护仓库",
+        "text": "ErrImagePull 后触发 10s->20s->40s->5m 退避；修正 Tag 或补齐 IAM 权限后自动恢复拉取。"
+      }
+    ],
+    "note": "本项目建库初期曾真实踩过 403 Forbidden：GKE 默认 Compute SA 缺 roles/artifactregistry.reader，补最小只读权即解。",
+    "footer": "实测来源：evidence/08-fault-imagepull.txt（kubectl describe pod 真实输出）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "10e_fault_oom_137_evidence_annotated.png",
+    "title": "故障 2 取证：OOMKilled (Exit 137) 内核 SIGKILL 铁证",
+    "subtitle": "真实摘自 evidence/09-fault-oom.txt（第 12–32 行）：解释为何退出码永远是 128 + 9 = 137",
+    "tag": "故障实测证据",
+    "term_title": "evidence/09-fault-oom.txt (lines 12-32)",
+    "evidence": {
+      "file": "09-fault-oom.txt",
+      "start": 12,
+      "end": 32,
+      "max_chars": 86
+    },
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 10,
+        "title": "limits.memory 硬天花板 48Mi",
+        "text": "Python 进程一口气申请 128Mi 字节数组，瞬间击穿 48Mi cgroup 上限；QoS 为 Burstable (32Mi < 48Mi)。"
+      },
+      {
+        "line_start": 11,
+        "line_end": 11,
+        "title": "为何 restartCount 为 0？",
+        "text": "演练 Pod 设 restartPolicy: Never 保留第一现场；Deployment 场景须查 lastState 与 logs --previous。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 16,
+        "title": "Exit 137 = 128 + SIGKILL(9)",
+        "text": "区别于代码异常退出 (Exit 1/2)！直接被 Linux 内核 OOM Killer 拉闸，进程甚至来不及打印 panic 日志。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 19,
+        "title": "仅存活 5 秒即被处决",
+        "text": "startedAt 14:58:34Z -> finishedAt 14:58:39Z，reason 明确标记 OOMKilled。Go 服务可配 GOMEMLIMIT 预防。"
+      }
+    ],
+    "note": "同源真实事故：Grafana 在 256Mi 上限下反复 OOMKilled 重启 4 次，扩至 512Mi 后彻底根治（详见第 09 册）。",
+    "footer": "实测来源：evidence/09-fault-oom.txt（kubectl get pod jsonpath 输出）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "10f_fault_svc_endpoints_evidence_annotated.png",
+    "title": "故障 3 取证：Service Selector 错配与空 EndpointSlice 黑洞",
+    "subtitle": "真实摘自 evidence/10-fault-svc.txt（第 1–21 行）：破除“get svc 看着正常”的新手盲区",
+    "tag": "故障实测证据",
+    "term_title": "evidence/10-fault-svc.txt (lines 1-21)",
+    "evidence": {
+      "file": "10-fault-svc.txt",
+      "start": 1,
+      "end": 21,
+      "max_chars": 86
+    },
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 5,
+        "title": "选择器拼错一个词全断",
+        "text": "Selector: app=wrong-selector-label 与集群内任何 Pod 标签都不匹配；注意 GKE 仍会自动注入 NEG 注解。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 9,
+        "title": "极具迷惑性的 ClusterIP",
+        "text": "10.30.14.124 成功分配自服务网段，GCP 控制台甚至还显示绿色 OK，新手极易漏掉背后的 0/0 空端点！"
+      },
+      {
+        "line_start": 13,
+        "line_end": 13,
+        "title": "Endpoints 为空 = 黑洞",
+        "text": "前台通讯录里 0 个人接电话，任何打进该 Service 的流量都会立刻撞上 502 / no healthy upstream。"
+      },
+      {
+        "line_start": 20,
+        "line_end": 21,
+        "title": "EndpointSlice 双 <unset>",
+        "text": "PORTS 与 ENDPOINTS 均为 <unset>；30s 后触发 KubeForgeServiceNoEndpoints 并自动抑制下游 5xx 告警。"
+      }
+    ],
+    "note": "修复后立即复核 kubectl -n kubeforge get endpointslices，确认出现真实的 10.20.x.x Pod IP。",
+    "footer": "实测来源：evidence/10-fault-svc.txt（kubectl describe svc + get endpointslices）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "10g_fault_json_log_trace_annotated.png",
+    "title": "故障 4 取证：结构化 JSON 日志串联 5xx 注入、request_id 与复位",
+    "subtitle": "真实摘自 evidence/17-v2-json-logs.txt（第 1–9 行）：大盘看红峰后下钻到单条请求现场",
+    "tag": "日志追踪证据",
+    "term_title": "evidence/17-v2-json-logs.txt (lines 1-9, wrapped for full visibility)",
+    "lines": [
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"info\",\"method\":\"GET\",\"path\":\"/\",",
+      " \"request_id\":\"3f5ba2ab9b38f9ba\",\"status\":200,\"version\":\"v2.0.0\"}",
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"info\",\"method\":\"GET\",\"path\":\"/api/items\",",
+      " \"request_id\":\"d09a9715422549b7\",\"status\":200,\"version\":\"v2.0.0\"}",
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"info\",\"method\":\"POST\",\"path\":\"/debug/fault\",",
+      " \"request_id\":\"3e2a2a3f6107cb8e\",\"status\":200,\"version\":\"v2.0.0\"}",
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"error\",\"method\":\"GET\",\"path\":\"/api/items\",",
+      " \"request_id\":\"714b6249704fcc46\",\"status\":500,\"version\":\"v2.0.0\"}",
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"error\",\"method\":\"GET\",\"path\":\"/api/items\",",
+      " \"request_id\":\"3241877dceb2022b\",\"status\":500,\"version\":\"v2.0.0\"}",
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"error\",\"method\":\"GET\",\"path\":\"/api/items\",",
+      " \"request_id\":\"0efeeb8daefd6f0f\",\"status\":500,\"version\":\"v2.0.0\"}",
+      "{\"git_sha\":\"gitops200\",\"latency_ms\":0,\"level\":\"info\",\"method\":\"POST\",\"path\":\"/debug/fault\",",
+      " \"request_id\":\"d9ac28673f5cfe78\",\"status\":200,\"version\":\"v2.0.0\"}"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 4,
+        "title": "正常 200 JSON 基线",
+        "text": "包含 git_sha、version、latency_ms 与 request_id；Nginx 透传 X-Request-ID 实现跨层串查。"
+      },
+      {
+        "line_start": 5,
+        "line_end": 6,
+        "title": "受控注入动作留痕",
+        "text": "POST /debug/fault 仅实验环境开启（ENABLE_DEBUG_FAULT=true），生产默认返回 403 Forbidden。"
+      },
+      {
+        "line_start": 7,
+        "line_end": 12,
+        "title": "连续 500 报错现场",
+        "text": "level=\"error\" 被 Alloy 提取为低基数标签入库 Loki，可用 | json | request_id=\"714b6249704fcc46\" 秒搜。"
+      },
+      {
+        "line_start": 13,
+        "line_end": 14,
+        "title": "复位 error_pct=0 闭环",
+        "text": "演练完毕务必复位！因面板采用 [2m] 滚动窗口，80% 瞬时故障在图上呈 ~38% 尖峰后迅速归零。"
+      }
+    ],
+    "note": "切记先用 Metric 确定故障时间窗，再用 request_id 精确检索单条 Log，避免海捞全量文本日志。",
+    "footer": "实测来源：evidence/17-v2-json-logs.txt（kubeforge-go stdout 真实 JSON 日志）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "11c_three_mode_lifecycle_decision.png",
+    "title": "KubeForge 三模式生命周期决策图：隔夜休眠 vs 跨周销毁 vs 永久退役",
+    "subtitle": "告别“学完一课重装一小时”或“忘了关机扣爆赠金”，按离开时长精准选档",
+    "tag": "生命周期 SOP",
+    "rows": [
+      {
+        "label": "Mode A\n隔夜休眠\n(1~3 天)",
+        "accent": "emerald",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "a1",
+            "title": "pause_lab.sh --detach-lb",
+            "badge": "算力归零",
+            "body": "清理收费 Gateway/Ingress/LB\n节点池 resize -> 0 台并停管理机",
+            "accent": "emerald",
+            "num": 1
+          },
+          {
+            "id": "a2",
+            "title": "0 节点休眠态 ~$0/h",
+            "badge": "保留 etcd",
+            "body": "Zonal 控制面 Free Tier 免费\nNS/CRD/Helm/RBAC 100% 保留",
+            "accent": "emerald",
+            "num": 2
+          },
+          {
+            "id": "a3",
+            "title": "resume_lab.sh --chapter NN",
+            "badge": "2 分钟续学",
+            "body": "唤醒 k8s-mgr + 扩回 2 台节点\n刷新隧道秒连全部控制台",
+            "accent": "sky",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "Mode B\n跨周销毁\n(>3 天)",
+        "accent": "blue",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "b1",
+            "title": "down_gke.sh 四层逆序",
+            "badge": "防孤儿资源",
+            "body": "ArgoApp -> GW/Ingress/Svc\n-> sts loki -> pvc -> 删集群",
+            "accent": "blue",
+            "num": 4
+          },
+          {
+            "id": "b2",
+            "title": "cleanup_gcp_api.py",
+            "badge": "11 类扫雷",
+            "body": "清扫遗留 ForwardingRule/NEG\nIP/孤儿 PVC 盘 + 停 k8s-mgr",
+            "accent": "violet",
+            "num": 5
+          },
+          {
+            "id": "b3",
+            "title": "仅留 30GB 工具盘",
+            "badge": "~$1.20/月",
+            "body": "jenkins_home 与 kuboard_data\n完整保留，赠金全额覆盖",
+            "accent": "slate",
+            "num": 6
+          }
+        ]
+      },
+      {
+        "label": "Mode C\n永久退役\n(求职结束)",
+        "accent": "rose",
+        "height": 124,
+        "nodes": [
+          {
+            "id": "c1",
+            "title": "删除管理机 k8s-mgr",
+            "badge": "零存储",
+            "body": "gcloud compute instances delete\n释放最后 30GB 系统盘归 $0.00",
+            "accent": "rose"
+          },
+          {
+            "id": "c2",
+            "title": "删除 Artifact Registry (可选)",
+            "badge": "<0.5G 免费",
+            "body": "kube-forge 镜像仅 ~56MB 免费\n彻底退役时按需 delete repository",
+            "accent": "slate"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "a1", "to": "a2", "label": "缩至 0" },
+      { "from": "a2", "to": "a3", "label": "次日唤醒", "accent": "sky" },
+      { "from": "b1", "to": "b2", "label": "API 兜底", "accent": "violet" },
+      { "from": "b2", "to": "b3", "label": "TERMINATED" },
+      { "from": "c1", "to": "c2", "label": "可选收尾", "accent": "slate" }
+    ],
+    "note": "绝对不要先删集群再想起来有 LB/PVC！必须先删 Gateway/Ingress 与 sts loki 解锁 PVC，再 sleep 35 删集群。",
+    "footer": "对应脚本：scripts/pause_lab.sh、resume_lab.sh、down_gke.sh 与 cleanup_gcp_api.py"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "11d_finops_monthly_cost_matrix.png",
+    "title": "FinOps 月度成本对比矩阵：休眠 / Minimal / 4C16G / 8C32G 全账本",
+    "subtitle": "科学分档 + 隔夜 0 节点休眠 + 预算护栏 HKD 200，让迎新与月度赠金轻松覆盖整个学习周期",
+    "tag": "FinOps 成本",
+    "columns": [
+      {
+        "title": "0 节点休眠态",
+        "sub": "Mode A · 连续学习隔夜",
+        "accent": "emerald",
+        "badge": "算力 $0/h",
+        "recommended": true,
+        "items": [
+          { "k": "节点与管理机", "v": "Worker = 0 台\nk8s-mgr = TERMINATED\n(Zonal 控制面免费)" },
+          { "k": "小时算力费", "v": "$0.00 / 小时\n(仅存 30GB 盘 ~$1.20/月)" },
+          { "k": "隐性计费警示", "v": "若未加 --detach-lb 删 LB\nForwarding Rule 仍收 ~$18/月!" },
+          { "k": "恢复耗时", "v": "约 2 分钟无损续学\netcd 对象 100% 完好" }
+        ]
+      },
+      {
+        "title": "Standard · 4C/16G",
+        "sub": "2 × e2-standard-2 Spot",
+        "accent": "blue",
+        "badge": "主力推荐",
+        "items": [
+          { "k": "可分配内存", "v": "总 16 GiB / 可分配 ~11.8 GiB\nUBUNTU_CONTAINERD" },
+          { "k": "小时算力费", "v": "约 $0.04 / 小时\n(含运行中管理机约 $0.06/h)" },
+          { "k": "按日学 3h 月估", "v": "约 $3.6 ~ $5.4 / 月\n实测全周期净付 $0.00" },
+          { "k": "适用章节", "v": "90% 课程（05–12、14–22）\nCore + 单模块进阶实战" }
+        ]
+      },
+      {
+        "title": "Full-Stack · 8C/32G",
+        "sub": "2 × n2-standard-4 Spot",
+        "accent": "violet",
+        "badge": "24 组件同跑",
+        "items": [
+          { "k": "可分配内存", "v": "总 32 GiB / 可分配 ~27.0 GiB\n恰好承载 ~22–26G 工作集" },
+          { "k": "小时算力费", "v": "约 $0.08 / 小时\n(全栈联调完即切回 4C/16G)" },
+          { "k": "按日学 3h 月估", "v": "约 $7.2 / 月\n全栈联调完立刻切回" },
+          { "k": "适用章节", "v": "第 21 册双 APM 全量压测\n七层全栈同时演示" }
+        ]
+      },
+      {
+        "title": "Minimal · 2C/4G",
+        "sub": "仅 k8s-mgr + 本地 kind",
+        "accent": "slate",
+        "badge": "GKE $0",
+        "items": [
+          { "k": "配额边界", "v": "无托管 GKE Worker 节点\n仅占用 1 台管理机配额" },
+          { "k": "小时算力费", "v": "约 $0.02 / 小时\n(关机后 $0.00/h)" },
+          { "k": "按日学 3h 月估", "v": "约 $1.8 / 月\n(赠金完全覆盖)" },
+          { "k": "适用章节", "v": "第 00–04、13、23 册\n架构/账号/VPC/IAM/Flannel" }
+        ]
+      }
+    ],
+    "note": "本项目实测（2026/12/1–12/22）：总费用 $5.21 − 赠金抵扣 $5.21 = 实付 $0.00，Artifact Registry 镜像合计 ~56 MB 永久免费。",
+    "footer": "核验台账：docs/cost-and-destroy.md（预算护栏 k8s-learn-budget-guard = HKD 200/月）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "11e_terraform_iac_state_flow.png",
+    "title": "Terraform IaC 声明式基础设施工作流与 main.tf 资源依赖拓扑",
+    "subtitle": "从“手点控制台 / 命令脚本”跃迁为“可评审、可幂等收敛、可一键逆序销毁”的基础设施蓝图",
+    "tag": "Terraform IaC",
+    "rows": [
+      {
+        "label": "四步标准\n执行工作流",
+        "accent": "sky",
+        "height": 134,
+        "nodes": [
+          { "id": "t1", "title": "1. terraform init", "badge": "插件", "body": "下载 hashicorp/google\n锁定 version ~> 6.0", "accent": "slate", "num": 1 },
+          { "id": "t2", "title": "2. validate & plan", "badge": "只读预演", "body": "比对 .tf 蓝图与 tfstate\n零改动提前审阅 Diff", "accent": "sky", "num": 2 },
+          { "id": "t3", "title": "3. terraform apply", "badge": "幂等创建", "body": "人工确认后按依赖收敛\n重跑不会盲目报重名", "accent": "emerald", "highlight": true, "num": 3 },
+          { "id": "t4", "title": "4. terraform destroy", "badge": "逆序拆除", "body": "按依赖逆序清空全部资源\n杜绝漏删云盘/网关", "accent": "rose", "num": 4 }
+        ]
+      },
+      {
+        "label": "main.tf 核心\n资源依赖链",
+        "accent": "violet",
+        "height": 146,
+        "nodes": [
+          { "id": "r1", "title": "google_compute_network", "badge": "VPC", "body": "k8s-learn-vpc\nauto_create_subnetworks=false", "accent": "violet" },
+          { "id": "r2", "title": "google_compute_subnetwork", "badge": "三段 CIDR", "body": "10.10.0.0/20 + gke-pods\ngke-services + PGA", "accent": "violet" },
+          { "id": "r3", "title": "google_container_cluster", "badge": "Zonal 免费", "body": "remove_default_node_pool=true\nGateway CHANNEL_STANDARD", "accent": "blue" },
+          { "id": "r4", "title": "container_node_pool", "badge": "Spot 池", "body": "2×e2-standard-2 · 30GB\n独立解耦控制面生命周期", "accent": "emerald" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "t1", "to": "t2", "label": "校验" },
+      { "from": "t2", "to": "t3", "label": "批准", "accent": "emerald" },
+      { "from": "t3", "to": "t4", "label": "销毁", "color": "#e11d48" },
+      { "from": "r1", "to": "r2", "label": "vpc.id", "accent": "violet" },
+      { "from": "r2", "to": "r3", "label": "subnet.id", "accent": "blue" },
+      { "from": "r3", "to": "r4", "label": "cluster.name", "accent": "emerald" }
+    ],
+    "note": "严禁将 terraform.tfstate 提交进公开 Git（可能含明文密钥）！团队协作应迁至 GCS 远程加密 Backend 并开启对象锁。",
+    "footer": "对应源码：infra/terraform/main.tf（纳管存量脚本资源须先执行 terraform import）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "11f_cleanup_zero_residue_terminal.png",
+    "title": "零残留销毁终态盘点实测（cleanup_gcp_api.py 11 类孤儿扫雷全清零）",
+    "subtitle": "原样摘自 docs/cost-and-destroy.md 实测记录：确保 ForwardingRule / IP / 额外云盘严格为 0",
+    "tag": "零残留验真",
+    "term_title": "python scripts/cleanup_gcp_api.py (real audit output)",
+    "lines": [
+      "$ python scripts/cleanup_gcp_api.py",
+      "=== 2. Stopping GCE VM k8s-mgr ===",
+      "  STOP_VM: DONE",
+      "=== 3. Sweeping orphan LB/IP resources ===",
+      "  global forwardingRules: 0",
+      "  regional forwardingRules: 0",
+      "  global targetHttpProxies: 0",
+      "  global targetHttpsProxies: 0",
+      "  global urlMaps: 0",
+      "  global backendServices: 0",
+      "  regional backendServices: 0",
+      "  global healthChecks: 0",
+      "  zonal NEGs: 0",
+      "  regional addresses: 0",
+      "  global addresses: 0",
+      "=== 4. Checking disks (only k8s-mgr boot disk should remain) ===",
+      "  DISK k8s-mgr size=30GB users=1",
+      "=== 5. FINAL INVENTORY CHECK ===",
+      "CLUSTERS: []",
+      "INSTANCES: [('k8s-mgr', 'TERMINATED')]",
+      "DISKS: [('k8s-mgr', '30', 1)]",
+      "GLOBAL_FWD_RULES: []",
+      "REGIONAL_FWD_RULES: []",
+      "GLOBAL_ADDRS: []",
+      "REGIONAL_ADDRS: []"
+    ],
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 15,
+        "title": "11 类网络对象按序剥洋葱清零",
+        "text": "严格按 入口->代理->URLMap->后端->健康检查->NEG 依赖逆序清扫，彻底消灭约 $18/月 的孤儿 L7 转发规则与静态 IP。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 17,
+        "title": "防误删系统盘护栏",
+        "text": "脚本只删除无挂载的孤儿 pvc-* 云盘，安全保留挂载在 k8s-mgr 的 30GB 工具盘（内含 jenkins_home 与 kuboard_data）。"
+      },
+      {
+        "line_start": 18,
+        "line_end": 25,
+        "title": "终态库存 100% 归零",
+        "text": "CLUSTERS=[]、管理机 TERMINATED、所有 LB 与静态地址均为空列表 []，闲置算力与网络账单归 $0.00/h。"
+      }
+    ],
+    "note": "含全栈实测轮 3 块 rook-osd 裸盘与 2 块 PVC 盘均已 100% 清理完毕，完整审计台账见 docs/cost-and-destroy.md。",
+    "footer": "实测来源：docs/cost-and-destroy.md（cleanup_gcp_api.py 真实 API 盘点记录，已脱敏）"
+  }
+]

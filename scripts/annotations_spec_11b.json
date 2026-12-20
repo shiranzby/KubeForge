@@ -1,0 +1,74 @@
+[
+  {
+    "input": "docs/images/raw/11b_cleanup_gke_empty_disks.png",
+    "output": "docs/images/11b_cleanup_gke_empty_disks_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          248,
+          112,
+          392,
+          162
+        ],
+        "arrow_from": [
+          375,
+          268
+        ],
+        "arrow_to": [
+          332,
+          166
+        ],
+        "label_pos": [
+          315,
+          268
+        ],
+        "label": "确认项目为 k8s-learn"
+      },
+      {
+        "num": "2",
+        "box": [
+          635,
+          368,
+          1280,
+          650
+        ],
+        "arrow_from": [
+          950,
+          718
+        ],
+        "arrow_to": [
+          950,
+          654
+        ],
+        "label_pos": [
+          735,
+          720
+        ],
+        "label": "已清空：k8s-learn-gke 彻底销毁（$0 闲置）"
+      },
+      {
+        "num": "3",
+        "box": [
+          598,
+          214,
+          698,
+          262
+        ],
+        "arrow_from": [
+          690,
+          305
+        ],
+        "arrow_to": [
+          652,
+          265
+        ],
+        "label_pos": [
+          692,
+          294
+        ],
+        "label": "下次学习重跑 up_gke.sh 或点此新建"
+      }
+    ]
+  }
+]

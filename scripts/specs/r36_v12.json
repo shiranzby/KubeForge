@@ -1,0 +1,996 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "12j_kuboard_login_init_webui.png",
+    "title": "Kuboard v3 (127.0.0.1:10088) 首次登录与修改默认密码界面导览",
+    "subtitle": "经 SSH -L 10088 加密隧道打开本地登录页，完成首登后立刻替换默认密码 Kuboard123",
+    "tag": "首登与改密",
+    "url": "http://127.0.0.1:10088/",
+    "app_name": "Kuboard v3.5.2.9",
+    "header_badge": "admin -> 个人设置",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "*集群列表 (首页)",
+      "权限管理",
+      "审计日志",
+      "系统设置",
+      "个人设置 (改密)"
+    ],
+    "breadcrumbs": "Kuboard v3  /  登录页 -> 右上角 admin -> 个人设置（修改初始密码）",
+    "kpis": [
+      {
+        "label": "安全监听地址",
+        "value": "127.0.0.1:10088",
+        "sub": "避开 10080 黑名单",
+        "accent": "emerald"
+      },
+      {
+        "label": "官方初始账号",
+        "value": "admin",
+        "sub": "默认密码 Kuboard123",
+        "accent": "amber"
+      },
+      {
+        "label": "配置持久化卷",
+        "value": "kuboard_data",
+        "sub": "停机重启不丢数据",
+        "accent": "sky"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "① 首次登录表单（官方开源默认凭据，首登后务必立即修改）",
+        "fields": [
+          {
+            "k": "用户名",
+            "v": "admin"
+          },
+          {
+            "k": "初始密码",
+            "v": "Kuboard123（首登后立即修改！）",
+            "btn": "登录"
+          }
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "② 登录后右上角头像 -> 个人设置 -> 修改密码",
+        "fields": [
+          {
+            "k": "当前密码",
+            "v": "Kuboard123"
+          },
+          {
+            "k": "新密码",
+            "v": "至少 12 位强密码（含大小写+数字）"
+          },
+          {
+            "k": "确认新密码",
+            "v": "保存在 kuboard_data 持久化卷",
+            "btn": "保存修改"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "核对安全端口 10088",
+        "text": "必须通过 SSH -L 10088:127.0.0.1:10088 隧道访问；跨洋首次加载前端静态包约 15-40 秒，请勿连续按 F5。",
+        "action": "打开 127.0.0.1:10088"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "输入默认账号与密码登录",
+        "text": "首次启动使用官方默认 admin / Kuboard123 进入多集群首页，切勿把该密码用于任何公网暴露环境。",
+        "action": "填凭据后点击 登录"
+      },
+      {
+        "num": 3,
+        "zone": "nav:4",
+        "title": "第一时间进入个人设置改密",
+        "text": "登录后立刻点右上角 admin 头像进入个人设置替换初始密码；新密码自动写入 /data 持久化卷。",
+        "action": "个人设置 -> 修改密码"
+      },
+      {
+        "num": 4,
+        "zone": "field:1:2",
+        "title": "保存强密码并牢记重置命令",
+        "text": "若未来忘记密码，可在 k8s-mgr 执行 docker exec kuboard rm -rf /data/user-admin 按官方方式重置。",
+        "action": "点击 保存修改 生效"
+      }
+    ],
+    "note": "完成改密后再点击「+ 添加集群」导入 GKE，确保默认口令零留存。",
+    "footer": "示意图 · 界面分区导览（对应 tutorials/12 第 3.2 节真实截图 12a）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "12k_kuboard_import_gke_token_webui.png",
+    "title": "导入 GKE 集群：显式 :443 APIServer 地址与 ServiceAccount Token 表单",
+    "subtitle": "避开 KubeConfig 选项卡 X509KeyPair 报错与缺端口号拦截，用静态 SA JWT 零插件接入 GKE",
+    "tag": "Token 导入",
+    "url": "http://127.0.0.1:10088/clusters/create",
+    "app_name": "Kuboard v3 · 添加集群",
+    "header_badge": "选项卡：Token（必选）",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "集群列表",
+      "*+ 添加集群",
+      "Token 模式 (GKE)",
+      "KubeConfig (kubeadm)",
+      "Agent 模式 (内网)"
+    ],
+    "breadcrumbs": "集群列表  /  添加集群  /  选择 Token 选项卡（禁用 gke-gcloud-auth-plugin）",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "导入 GKE 核心表单（字段均来自 gen_kuboard_kubeconfig.sh 输出）",
+        "fields": [
+          {
+            "k": "集群名称",
+            "v": "k8s-learn-gke（创建后不可修改）"
+          },
+          {
+            "k": "接入选项卡",
+            "v": "(*) Token    ( ) KubeConfig    ( ) Agent"
+          },
+          {
+            "k": "APIServer",
+            "v": "https://<GKE_APISERVER_IP>:443（必带 :443！）"
+          },
+          {
+            "k": "SA Token",
+            "v": "eyJhbGciOiJSUzI1NiIs...（JWT 已脱敏）",
+            "btn": "确定"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "两大真实踩坑对照表（点确定前逐项自检）",
+        "headers": [
+          "错误填法",
+          "真实报错现象",
+          "正确改法"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "选 KubeConfig 选项卡",
+            "X509KeyPair 失败 (缺 PEM 证书)",
+            "改选第一个 Token 选项卡"
+          ],
+          [
+            "省略 HTTPS 默认端口",
+            "红字报错：必须包含端口号",
+            "末尾显式补全 :443"
+          ],
+          [
+            "粘贴 ~/.kube/config",
+            "容器无 gke-gcloud-auth-plugin",
+            "改用 SA Token Secret JWT"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:0",
+        "title": "填写不可变的集群名称",
+        "text": "建议填 k8s-learn-gke 与脚本保持一致；名称创建后无法修改，重建 GKE 时删除旧卡或编辑地址/Token。",
+        "action": "输入 k8s-learn-gke"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "务必高亮 Token 选项卡",
+        "text": "KubeConfig 选项卡硬编码要求客户端 X509 双向证书，仅适合自建 kubeadm；GKE 必须切到 Token 模式。",
+        "action": "选中 Token 单选框"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:2",
+        "title": "APIServer 必须带显式 :443",
+        "text": "GKE 默认省略 HTTPS 端口，Kuboard 前端正则会拦截。脚本 gen_kuboard_kubeconfig.sh 已自动补齐 :443。",
+        "action": "核对末尾有 :443"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:3",
+        "title": "粘贴 kuboard-admin-token",
+        "text": "在 k8s-mgr 执行 base64 -d 解码 kuboard-admin-token 后粘贴，严禁截图未打码或提交进 Git。",
+        "action": "粘贴 JWT 并点确定"
+      }
+    ],
+    "note": "每次执行 down_gke.sh 重建集群后 IP 与 Token 均会换新，需重跑 gen_kuboard_kubeconfig.sh 更新。",
+    "footer": "示意图 · 界面分区导览（对齐 scripts/gen_kuboard_kubeconfig.sh 与 tutorials/12 第 4.5 节）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "12l_kuboard_namespace_overview_webui.png",
+    "title": "Kuboard 命名空间资源总览与 Pod 实时 CPU/内存监控卡片导览",
+    "subtitle": "切入 kubeforge 空间后，一眼分清健康副本、fault-bad-image 故障红卡与节点实时水位",
+    "tag": "空间总览",
+    "url": "http://127.0.0.1:10088/kubernetes/k8s-learn-gke/namespace/kubeforge",
+    "app_name": "Kuboard v3 · kubeforge",
+    "header_badge": "k8s-learn-gke (2/2 Ready)",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "集群概要",
+      "*名称空间: kubeforge",
+      "常用操作 / 工作负载",
+      "配置中心 (CM/Secret)",
+      "存储 (PVC)",
+      "网络策略 / 事件"
+    ],
+    "breadcrumbs": "k8s-learn-gke  /  v1.36.6-gke.1146000  /  kubeforge 命名空间总览",
+    "kpis": [
+      {
+        "label": "就绪节点",
+        "value": "2 / 2 Ready",
+        "sub": "standard 4C/16G Spot",
+        "accent": "emerald"
+      },
+      {
+        "label": "CPU 可分配水位",
+        "value": "1.13 / 3.86 C",
+        "sub": "实时占用 29.3%",
+        "accent": "sky"
+      },
+      {
+        "label": "内存可分配水位",
+        "value": "8.56 / 11.77 Gi",
+        "sub": "实时占用 72.8% (偏高留意)",
+        "accent": "amber"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "cards",
+        "title": "工作负载卡片墙（绿卡健康 · 红卡异常对比）",
+        "cards": [
+          {
+            "title": "kubeforge-frontend",
+            "sub": "Deployment | Nginx 反代",
+            "status": "当前 2 / 计划 2 Ready",
+            "accent": "emerald"
+          },
+          {
+            "title": "kubeforge-go",
+            "sub": "Deployment | Go API v2.1",
+            "status": "当前 2 / 计划 2 Ready",
+            "accent": "emerald"
+          },
+          {
+            "title": "fault-bad-image",
+            "sub": "Deployment | 第 10 册演练",
+            "status": "当前 0 / 计划 1 Error",
+            "accent": "rose"
+          }
+        ]
+      },
+      {
+        "kind": "query",
+        "title": "Pod 实时 CPU / 内存监控（等价 kubectl top pods -n kubeforge）",
+        "query": "kubectl top pods -n kubeforge --containers",
+        "bars": [
+          {
+            "k": "fe-1",
+            "v": 18,
+            "accent": "emerald"
+          },
+          {
+            "k": "fe-2",
+            "v": 16,
+            "accent": "emerald"
+          },
+          {
+            "k": "go-1",
+            "v": 44,
+            "accent": "sky"
+          },
+          {
+            "k": "go-2",
+            "v": 42,
+            "accent": "sky"
+          },
+          {
+            "k": "canary",
+            "v": 31,
+            "accent": "violet"
+          },
+          {
+            "k": "redis-0",
+            "v": 25,
+            "accent": "amber"
+          }
+        ],
+        "result_lines": [
+          "kubeforge-go-a1  |  C 10.20.0.26  H 10.10.0.7  |  12m CPU / 28Mi RAM  |  Running",
+          "kubeforge-go-b2  |  C 10.20.1.14  H 10.10.0.8  |  11m CPU / 26Mi RAM  |  Running"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:2",
+        "title": "先盯内存可分配余量",
+        "text": "若新 Pod 长期 Pending，第一眼看内存水位是否逼近 100%；GKE 系统预留后实际可用约 11.77 GiB。",
+        "action": "关注内存 72.8% 占比"
+      },
+      {
+        "num": 2,
+        "zone": "card:0:2",
+        "title": "红框卡片秒抓故障负载",
+        "text": "fault-bad-image 显示 0/1 异常无需敲命令即可定位，点进卡片查 Events 可见 ImagePullBackOff。",
+        "action": "点击异常红卡查 Events"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "C/H 小牌判断跨节点分布",
+        "text": "C 为 Pod IP（gke-pods 网段），H 为宿主机节点 IP；看到两个不同 H IP 说明副本已高可用打散。",
+        "action": "核对 H IP 是否不同"
+      },
+      {
+        "num": 4,
+        "zone": "nav:3",
+        "title": "配置与网络策略集中入口",
+        "text": "从左侧配置中心直看 ConfigMap/Secret（自动 Base64 解码），从网络策略核对 Redis 隔离规则。",
+        "action": "点 配置中心 或 事件"
+      }
+    ],
+    "note": "本页数据对齐 tutorials/12 第 5.1-5.2 节真实截图 12c/12d（2 台 e2-standard-2 节点）。",
+    "footer": "示意图 · 界面分区导览（监控水位引用第 05/12 册实测值）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "12m_kuboard_pod_web_exec_logs_webui.png",
+    "title": "Kuboard 网页端容器终端 Web Shell 与双屏实时日志追踪导览",
+    "subtitle": "免 SSH 直入容器排查：左侧追踪 stdout JSON 日志，右侧精简 Alpine 镜像改选 sh 终端",
+    "tag": "终端与日志",
+    "url": "http://127.0.0.1:10088/terminal/kubeforge/kubeforge-go-a1",
+    "app_name": "Kuboard v3 · Web Shell & Logs",
+    "header_badge": "容器: app (alpine:3.20)",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "文件浏览器 (cp)",
+      "下载日志",
+      "*追踪日志 (logs -f)",
+      "终端 bash (缺!)",
+      "终端 sh (推荐)"
+    ],
+    "breadcrumbs": "kubeforge  /  kubeforge-go-a1  /  双屏排障（日志追踪 + 容器终端）",
+    "panels": [
+      {
+        "kind": "code",
+        "title": "左屏 · 实时追踪日志（等价 kubectl logs -f deploy/kubeforge-go --tail=50）",
+        "lines": [
+          "{\"ts\":\"10:12:01\",\"level\":\"info\",\"req_id\":\"r-91a2\",\"path\":\"/api/health\",\"status\":200}",
+          "{\"ts\":\"10:12:04\",\"level\":\"info\",\"req_id\":\"r-91a3\",\"path\":\"/api/items\",\"latency_ms\":4}",
+          "{\"ts\":\"10:12:07\",\"level\":\"error\",\"req_id\":\"r-91a4\",\"msg\":\"redis timeout 50ms\"}",
+          "# 提示：边压测边盯 request_id 与 level 字段，点右上角可暂停滚动或下载全文"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "右屏 · Web Shell 交互终端（Alpine 精简镜像无 bash，点下拉改选 sh）",
+        "lines": [
+          "[bash 报错] executable file not found in $PATH -> 点红色按钮右侧下拉改选 sh",
+          "/app $ id",
+          "uid=10001(app) gid=10001(app) groups=10001(app)",
+          "/app $ wget -qO- http://127.0.0.1:8080/healthz",
+          "{\"status\":\"ok\"}"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:0",
+        "title": "文件浏览器替代 kubectl cp",
+        "text": "绿色文件浏览器可直接浏览并上传/下载 /etc/nginx/conf.d 等配置；精简 Go 镜像文件较少属正常。",
+        "action": "点 文件浏览器 查看目录"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "实时追踪 stdout JSON 日志",
+        "text": "无需敲命令即可实时滚动日志，支持关键词定位 req_id 错误链路，也可点击下载日志发给同事排障。",
+        "action": "点 追踪日志 观察输出"
+      },
+      {
+        "num": 3,
+        "zone": "nav:4",
+        "title": "精简镜像必须改选 sh",
+        "text": "多阶段构建的 alpine:3.20 安全镜像未装 /bin/bash；点红色按钮旁下拉箭头改选 sh 即可进入。",
+        "action": "bash 下拉 -> 选 sh"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "验证非 root 运行与探针",
+        "text": "进终端跑 id 可确认以 UID 10001 非 root 运行，再 curl/wget 自检本机健康端点是否返回 ok。",
+        "action": "执行 id 与健康检查"
+      }
+    ],
+    "note": "切勿在生产容器里长期手改文件（Pod 重建即丢失），排查完毕立即关闭终端回到 Git 修改。",
+    "footer": "示意图 · 双屏排障导览（对应 tutorials/12 第 5.4 节真实截图 12f）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "12n_kuboard_yaml_visual_editor_webui.png",
+    "title": "Kuboard 图形表单改副本/镜像与底层 YAML Diff 实时对照编辑器",
+    "subtitle": "新手先点表单调参数，同步对比右侧声明式 YAML 变化，打通鼠标操作到 kubectl apply 的认知桥",
+    "tag": "表单与 YAML",
+    "url": "http://127.0.0.1:10088/kubernetes/k8s-learn-gke/namespace/kubeforge/deploy/kubeforge-go",
+    "app_name": "Kuboard v3 · 编辑与 YAML Diff",
+    "header_badge": "修订版本 #1 (支持回滚)",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "基本信息",
+      "*容器与副本表单",
+      "存储挂载 (Vol)",
+      "预览/编辑 YAML",
+      "历史版本 (#1)"
+    ],
+    "breadcrumbs": "kubeforge  /  Deployment  /  kubeforge-go  /  编辑表单 <-> YAML 实时对照",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "左侧图形表单区（改完数字立刻映射至右侧 YAML 字段）",
+        "fields": [
+          {
+            "k": "副本数量",
+            "v": "伸缩 <  3 / 3  >（原 2 副本 -> 改为 3）"
+          },
+          {
+            "k": "镜像版本",
+            "v": "kubeforge-go:v2.1.0（原 v2.0.0）"
+          },
+          {
+            "k": "CPU / 内存",
+            "v": "req 50m/64Mi  |  limit 200m/128Mi",
+            "btn": "预览 Diff"
+          }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "底层 YAML Diff 实时对照区（减号=原集群态 · 加号=表单新值）",
+        "lines": [
+          "apiVersion: apps/v1  |  kind: Deployment  |  name: kubeforge-go",
+          "spec:",
+          "-  replicas: 2",
+          "+  replicas: 3          # 对应表单「副本数量」",
+          "   template.spec.containers[0]:",
+          "-    image: .../kubeforge-go:v2.0.0",
+          "+    image: .../kubeforge-go:v2.1.0   # 对应表单「镜像版本」"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:0",
+        "title": "伸缩条即 spec.replicas",
+        "text": "点左右箭头即可增减副本，等价 kubectl scale；新手可对照下面 Diff 记住字段层级。",
+        "action": "调整副本数并看 Diff"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "调整镜像版本触发滚动更新",
+        "text": "修改镜像 Tag 会生成新 ReplicaSet 平滑替换旧 Pod；不建议用 :latest 标签以免回滚失灵。",
+        "action": "修改不可变 Tag 保存"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "保存前逐行审查 YAML Diff",
+        "text": "点击预览 Diff 核对缩进与变更行，养成把图形界面当作「YAML 生成与学习器」的好习惯。",
+        "action": "确认 -/+ 行无误再应用"
+      },
+      {
+        "num": 4,
+        "zone": "nav:4",
+        "title": "Argo CD 自愈提醒",
+        "text": "若第 08 册 selfHeal=true 开启，手改数秒后会被 GitOps 拉回原值！生产变更务必走 Git PR。",
+        "action": "查 Argo CD 同步策略"
+      }
+    ],
+    "note": "先在 kuboard-lab 练习场放心改参数看 Diff，切勿在开启自愈的生产命名空间直接手改。",
+    "footer": "示意图 · 图形表单与 YAML 映射导览（对应 tutorials/12 第 5.3 / 6.1 节）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "12o_kuboard_viewer_403_banner_webui.png",
+    "title": "切换 kuboard-viewer 只读令牌：删除 Pod 触发红色 403 Forbidden 验权",
+    "subtitle": "亲眼验证 RBAC 内置 view 角色的最小权限边界：读日志正常、读 Secret 与删/改资源全部拦死",
+    "tag": "RBAC 403 验权",
+    "url": "http://127.0.0.1:10088/kubernetes/k8s-learn-gke/namespace/kubeforge",
+    "app_name": "Kuboard v3 · 只读身份视图",
+    "header_badge": "SA: kuboard-viewer (view)",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "当前: kuboard-viewer",
+      "*工作负载 (只读)",
+      "追踪日志 (允许)",
+      "Secret (403 禁止)",
+      "切回 kuboard-admin"
+    ],
+    "breadcrumbs": "k8s-learn-gke  /  kubeforge  /  尝试删除 Pod 触发 API Server 拦截",
+    "panels": [
+      {
+        "kind": "code",
+        "title": "红色拦截横幅（HTTP 403 Forbidden · 由 K8s API Server 直接拒签）",
+        "lines": [
+          "[403 Forbidden] pods \"kubeforge-go-a1\" is forbidden:",
+          "User \"system:serviceaccount:kuboard:kuboard-viewer\" cannot delete",
+          "resource \"pods\" in API group \"\" in the namespace \"kubeforge\""
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "kuboard-viewer 权限边界实测矩阵（等价 kubectl auth can-i）",
+        "headers": [
+          "操作动作",
+          "API 动词",
+          "期望结果",
+          "说明"
+        ],
+        "highlight_row": 2,
+        "rows": [
+          [
+            "查看 Pod / Svc / Events",
+            "get / list",
+            "OK 允许 (yes)",
+            "日常巡检与排障够用"
+          ],
+          [
+            "实时追踪容器日志",
+            "get pods/log",
+            "OK 允许 (yes)",
+            "可查错误但不改状态"
+          ],
+          [
+            "读取 Secret 明文",
+            "get secrets",
+            "403 拒绝 (no)",
+            "防泄露数据库密码"
+          ],
+          [
+            "删除 Pod / 缩容 Deploy",
+            "delete / patch",
+            "403 拒绝 (no)",
+            "防新人误操作删服务"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "header",
+        "title": "确认当前处于只读身份",
+        "text": "若突然很多按钮报 403，先看右上角身份标签是否停留在 kuboard-viewer（ClusterRole: view）。",
+        "action": "核对顶部 SA 身份标签"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "读懂 403 拒绝横幅主体",
+        "text": "报错精确点名 User=system:serviceaccount:kuboard:kuboard-viewer 缺少 delete 动词权限，绝非网络故障。",
+        "action": "查看报错用户与动词"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:2",
+        "title": "Secret 默认也对 view 隐身",
+        "text": "内置 view 角色刻意排除 Secret，确保给测试或实习生开只读面板时不会泄漏密码与 Token。",
+        "action": "CLI 复验 auth can-i"
+      },
+      {
+        "num": 4,
+        "zone": "nav:4",
+        "title": "验完切回 kuboard-admin",
+        "text": "点击左上角集群名返回列表，重新选择 kuboard-admin 即可恢复实验环境管理权限。",
+        "action": "回集群列表切换 SA"
+      }
+    ],
+    "note": "等价 CLI 验证：kubectl auth can-i delete deploy/kubeforge-go -n kubeforge --as=system:serviceaccount:kuboard:kuboard-viewer -> no。",
+    "footer": "示意图 · 最小权限验权导览（对齐 deploy/kuboard/kuboard-sa.yaml 与第 6.2 节）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "12p_kuboard_external_mgr_topology.png",
+    "title": "Kuboard 集群外部署安全隔离拓扑：零集群内存占用经 :443 纳管 GKE",
+    "subtitle": "把可视化面板放进管理机 k8s-mgr Docker，实现带外救火、跨销毁持久化与公网零暴露",
+    "tag": "安全拓扑",
+    "ingress_bar": "零公网端口暴露：云防火墙不开 10088 / 10081  |  仅持有 SSH 私钥的电脑经 -L 10088:127.0.0.1:10088 加密直连",
+    "columns": [
+      {
+        "title": "学习者笔记本",
+        "role": "本地 Chrome / PowerShell",
+        "spec": "无公网入口依赖",
+        "accent": "slate",
+        "badge": "客户端",
+        "groups": [
+          {
+            "label": "浏览器与加密隧道",
+            "accent": "slate",
+            "pods": [
+              {
+                "name": "Chrome 浏览器",
+                "meta": "http://127.0.0.1:10088（安全端口）",
+                "accent": "sky"
+              },
+              {
+                "name": "SSH -L 隧道终端",
+                "meta": "-L 10088:127.0.0.1:10088 -N",
+                "accent": "emerald"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "本地仅存 SSH 私钥（不入 Git）"
+        ]
+      },
+      {
+        "title": "k8s-mgr (集群外)",
+        "role": "e2-medium · Docker 容器载体",
+        "spec": "独立于 GKE 生命周期",
+        "accent": "blue",
+        "badge": "独立控制端",
+        "groups": [
+          {
+            "label": "Kuboard v3 容器栈",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "eipwork/kuboard:v3",
+                "meta": "绑 127.0.0.1:10088:80 · ~376 MiB",
+                "accent": "blue"
+              },
+              {
+                "name": "Agent Server 预留",
+                "meta": "仅绑内网 10.10.0.2:10081",
+                "accent": "violet"
+              },
+              {
+                "name": "gen_kuboard_kubeconfig",
+                "meta": "签发 SA JWT 并补全 :443",
+                "accent": "sky"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "Docker 卷 kuboard_data:/data",
+          "停机/销毁 GKE 后数据 100% 留存"
+        ]
+      },
+      {
+        "title": "GKE API Server",
+        "role": "Google 全托管控制面",
+        "spec": "HTTPS :443 · JWT 验签",
+        "accent": "emerald",
+        "badge": "托管控制面",
+        "groups": [
+          {
+            "label": "RBAC 身份与审计",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "kuboard-admin SA",
+                "meta": "ClusterRole: cluster-admin",
+                "accent": "emerald"
+              },
+              {
+                "name": "kuboard-viewer SA",
+                "meta": "ClusterRole: view (禁 Secret/删)",
+                "accent": "rose"
+              },
+              {
+                "name": "kube-apiserver :443",
+                "meta": "VPC 同区直连延迟约 6-20ms",
+                "accent": "sky"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "独立命名空间 kuboard 存放 SA"
+        ]
+      },
+      {
+        "title": "GKE Workers",
+        "role": "2 台 Spot 业务节点",
+        "spec": "Kuboard 内存占用 0 MiB!",
+        "accent": "cyan",
+        "badge": "零面板开销",
+        "groups": [
+          {
+            "label": "专注跑微服务与监控",
+            "accent": "cyan",
+            "pods": [
+              {
+                "name": "kubeforge 业务层",
+                "meta": "frontend / go / redis 全量算力",
+                "accent": "emerald"
+              },
+              {
+                "name": "argocd / monitoring",
+                "meta": "无额外 Agent / Dashboard 争抢",
+                "accent": "amber"
+              },
+              {
+                "name": "故障隔离救火能力",
+                "meta": "节点打满时外置面板仍可打开",
+                "accent": "violet"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "Token 模式无需在集群装任何组件"
+        ]
+      }
+    ],
+    "bottom_compare": "访问链路：Chrome 127.0.0.1:10088  ->  SSH -L 隧道  ->  k8s-mgr Docker (kuboard:v3)  ->  HTTPS :443 + SA JWT  ->  GKE Workers",
+    "note": "对比集群内部署，外置 k8s-mgr 方案具备三大优势：集群挂了仍能救火、销毁 GKE 不丢配置、目标集群 0 MiB 额外内存开销。",
+    "footer": "对齐 scripts/start_kuboard.sh 与 tutorials/12 第 2.1 节 · 零公网暴露安全基线"
+  },
+  {
+    "type": "step_guide",
+    "output": "12q_chrome_10080_err_unsafe_step.png",
+    "title": "为什么 Chrome 报 ERR_UNSAFE_PORT (10080) 与改绑 10088 四步排查 SOP",
+    "subtitle": "现代浏览器内核将 10080 列入不安全端口黑名单，统一改绑 127.0.0.1:10088 即可零参数直通",
+    "tag": "端口避坑 SOP",
+    "layout": "2x2",
+    "card_height": 248,
+    "steps": [
+      {
+        "num": 1,
+        "title": "识别 Chrome 拦截原因",
+        "badge": "根因定位",
+        "accent": "rose",
+        "where": "本地 Chrome 地址栏报错页",
+        "desc": "老教程常用 -p 10080:80，但 Chrome/Edge/Firefox 将 TCP 10080 封入高危端口黑名单（历史 Amanda 协议与 NAT 穿透风险）。",
+        "cmd": "net::ERR_UNSAFE_PORT at http://127.0.0.1:10080/",
+        "verify": "确认是浏览器拦端口，并非容器未启动"
+      },
+      {
+        "num": 2,
+        "title": "改绑 127.0.0.1:10088 重建",
+        "badge": "安全监听",
+        "accent": "blue",
+        "where": "k8s-mgr 终端（数据卷自动保留）",
+        "desc": "执行仓库幂等脚本替换容器映射，严格绑死回环地址 127.0.0.1:10088，切勿写成 0.0.0.0:10088。",
+        "cmd": "bash ~/k8s-learn-gcp/scripts/start_kuboard.sh",
+        "verify": "PORTS 显示 127.0.0.1:10088->80/tcp"
+      },
+      {
+        "num": 3,
+        "title": "同步切换 SSH 隧道端口",
+        "badge": "加密通道",
+        "accent": "emerald",
+        "where": "本地 PowerShell 隧道窗口",
+        "desc": "关闭旧 10080 隧道，重新执行 -L 10088:127.0.0.1:10088；加 -N 后窗口保持静止属正常转发态。",
+        "cmd": "ssh -i $env:USERPROFILE\\.ssh\\id_k8s_learn -N -L 10088:127.0.0.1:10088 <VM_USER>@<MGR_IP>",
+        "verify": "隧道窗口无报错、保持后台打开"
+      },
+      {
+        "num": 4,
+        "title": "本机自检 HTTP 303 并直开",
+        "badge": "验收放行",
+        "accent": "sky",
+        "where": "k8s-mgr 自检 + Chrome 浏览器",
+        "desc": "先在管理机 curl 确认服务返回 303 跳转登录页，再在浏览器打开 127.0.0.1:10088 耐心等首屏加载。",
+        "cmd": "curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:10088/",
+        "verify": "返回 303 且浏览器正常弹出中文登录页"
+      }
+    ],
+    "note": "严禁给 Chrome 强加 --explicitly-allowed-ports=10080 绕过安全策略；改端口才是零风险根治方案。",
+    "footer": "对齐 scripts/start_kuboard.sh · 第 12 册真实踩坑实录 #A"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "12r_gui_vs_kubectl_gitops_matrix.png",
+    "title": "职责边界矩阵：Kuboard 图形巡检 vs kubectl CLI vs Argo CD GitOps",
+    "subtitle": "三者并非谁取代谁：Kuboard 看状态、kubectl 写脚本与急诊、Argo CD 管生产一切声明式变更",
+    "tag": "职责边界",
+    "columns": [
+      {
+        "title": "Kuboard v3 图形面板",
+        "sub": "中文可视化巡检与新手入门",
+        "accent": "sky",
+        "badge": "只读观察优先",
+        "items": [
+          {
+            "k": "核心强项",
+            "v": "一眼看清红/绿负载卡片、C/H 分布、实时日志、文件浏览与 Web sh 终端"
+          },
+          {
+            "k": "最适合谁",
+            "v": "初学者建立空间认知、测试/新人用 viewer 只读查日志"
+          },
+          {
+            "k": "生产纪律",
+            "v": "只读巡检与诊断；禁止手改开启 selfHeal 的生产副本或镜像"
+          },
+          {
+            "k": "可审计性",
+            "v": "自带操作审计日志，但不保存 Git 评审与回滚历史"
+          }
+        ]
+      },
+      {
+        "title": "kubectl 命令行 CLI",
+        "sub": "自动化排障与权限验证利器",
+        "accent": "amber",
+        "badge": "急诊与脚本",
+        "items": [
+          {
+            "k": "核心强项",
+            "v": "组合 jq/grep 批处理、auth can-i 模拟验权、describe/exec 深度排障"
+          },
+          {
+            "k": "最适合谁",
+            "v": "SRE 日常值班、CI/CD 流水线探测与面试白板考核"
+          },
+          {
+            "k": "生产纪律",
+            "v": "允许临时诊断 Pod 与只读查询；应急改完须立刻补提交 Git"
+          },
+          {
+            "k": "可审计性",
+            "v": "依赖 K8s Audit Log 记录请求人，缺 PR 变更前评审"
+          }
+        ]
+      },
+      {
+        "title": "Argo CD GitOps",
+        "sub": "声明式发布与单一事实源",
+        "accent": "emerald",
+        "badge": "生产变更唯一入口",
+        "recommended": true,
+        "items": [
+          {
+            "k": "核心强项",
+            "v": "Git 驱动自动同步、漂移可视化 Diff、selfHeal 秒级自动纠偏"
+          },
+          {
+            "k": "最适合谁",
+            "v": "多环境（dev/staging/prod）协作发布与故障一键 git revert"
+          },
+          {
+            "k": "生产纪律",
+            "v": "一切副本数、镜像 Tag、资源限额与策略变更必走 Git PR"
+          },
+          {
+            "k": "可审计性",
+            "v": "100% 绑定 Git Commit + PR 审批链，可精确追溯每行修改"
+          }
+        ]
+      }
+    ],
+    "note": "黄金口诀：看清全局用 Kuboard，快速定位敲 kubectl，修改生产走 Git PR -> Argo CD！",
+    "footer": "联动第 06/08/12 册：GUI + CLI + GitOps 三位一体运维模型"
+  },
+  {
+    "type": "arch_flow",
+    "output": "12s_k8s_124_token_secret_flow.png",
+    "title": "K8s 1.24+ 移除自动长期 Token 后：显式创建 SA Token Secret 认证链路",
+    "subtitle": "拆解 deploy/kuboard/kuboard-sa.yaml 如何在 GKE 1.36 零插件签发管理员与只读双身份 JWT",
+    "tag": "认证链路",
+    "row_gap": 74,
+    "rows": [
+      {
+        "label": "1. RBAC 声明\n(kuboard NS)",
+        "accent": "blue",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "sa",
+            "title": "ServiceAccount",
+            "badge": "双身份",
+            "body": "kuboard-admin (管理员)\nkuboard-viewer (只读访客)\n均位于独立 kuboard 空间",
+            "accent": "blue",
+            "num": 1
+          },
+          {
+            "id": "crb",
+            "title": "ClusterRoleBinding",
+            "badge": "最小权限",
+            "body": "admin -> cluster-admin\nviewer -> view (无删/改/Secret)\n按需隔离操作风险",
+            "accent": "violet",
+            "num": 2
+          },
+          {
+            "id": "sec",
+            "title": "显式 Token Secret",
+            "badge": "1.24+ 必填",
+            "body": "type: service-account-token\n注解绑定对应 SA 名称\n无注解则不会签发 JWT!",
+            "accent": "amber",
+            "num": 3,
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "2. 控制面签发\n与脚本封装",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "ctrl",
+            "title": "Token Controller",
+            "badge": "自动填充",
+            "body": "监听到 Secret 类型后\n自动写入 data.token (JWT)\n以及集群根证书 data.ca.crt",
+            "accent": "emerald",
+            "num": 4
+          },
+          {
+            "id": "sh",
+            "title": "gen_kuboard_kubeconfig.sh",
+            "badge": "自动补 :443",
+            "body": "正则补齐 APIServer :443\n验证 admin */* 与 viewer 403\n输出 /tmp chmod 600 文件",
+            "accent": "sky",
+            "num": 5
+          },
+          {
+            "id": "kb",
+            "title": "Kuboard Token 模式",
+            "badge": "零云插件",
+            "body": "填入 https://<IP>:443 + JWT\n弹窗自由切换 admin/viewer\n免装 gke-gcloud-auth-plugin",
+            "accent": "cyan",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "sa",
+        "to": "crb",
+        "label": "授权"
+      },
+      {
+        "from": "crb",
+        "to": "sec",
+        "label": "注解关联"
+      },
+      {
+        "from": "sec",
+        "to": "ctrl",
+        "label": "触发签发",
+        "color": "#d97706"
+      },
+      {
+        "from": "ctrl",
+        "to": "sh",
+        "label": "读取 JWT"
+      },
+      {
+        "from": "sh",
+        "to": "kb",
+        "label": "粘贴接入"
+      }
+    ],
+    "note": "K8s 1.24+ 默认不再自动生成永久 Secret（推荐短期 TokenRequest）；对接 Kuboard 等静态客户端须显式声明 Secret 并严禁提交 Git。",
+    "footer": "对齐 deploy/kuboard/kuboard-sa.yaml 与 scripts/gen_kuboard_kubeconfig.sh"
+  }
+]

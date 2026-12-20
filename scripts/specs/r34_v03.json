@@ -1,0 +1,925 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "03h_iam_principals_webui.png",
+    "title": "GCP IAM 主账号与角色绑定列表导览（最小权限核验视图）",
+    "subtitle": "在控制台一眼区分个人账号、GKE 节点默认 SA 与管理机专用 SA，个人邮箱已脱敏为 <YOUR_EMAIL>",
+    "tag": "IAM 导览",
+    "accent": "blue",
+    "url": "https://console.cloud.google.com/iam-admin/iam?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "Google Cloud · IAM 和管理",
+    "header_badge": "k8s-learn-shy",
+    "sidebar": [
+      "*IAM",
+      "服务账号",
+      "角色",
+      "策略排查器",
+      "审核日志",
+      "组织政策"
+    ],
+    "breadcrumbs": "IAM 和管理  /  IAM  /  权限 (按主账号查看 · 已关闭 Google 提供的授权)",
+    "kpis": [
+      {
+        "label": "个人管理员账号",
+        "value": "1",
+        "sub": "<YOUR_EMAIL>",
+        "accent": "amber"
+      },
+      {
+        "label": "专用服务账号 (SA)",
+        "value": "2",
+        "sub": "k8s-mgr / app-gsa",
+        "accent": "emerald"
+      },
+      {
+        "label": "默认节点 SA 角色",
+        "value": "3 个",
+        "sub": "仅 AR Reader + 日志监控",
+        "accent": "blue"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "主账号与角色绑定列表",
+        "btn": "+ 授予访问权限",
+        "highlight_row": 1,
+        "headers": [
+          "主账号类型",
+          "主账号邮箱 (脱敏)",
+          "已绑定最小角色",
+          "权限边界"
+        ],
+        "rows": [
+          [
+            "个人账号",
+            "<YOUR_EMAIL>",
+            "editor + container.admin",
+            "管理学习项目"
+          ],
+          [
+            "节点默认 SA",
+            "123456789012-compute@...",
+            "AR Reader + Log/Metric",
+            "最小 3 件套"
+          ],
+          [
+            "管理机 SA",
+            "k8s-mgr-sa@k8s-learn...",
+            "AR Writer + container",
+            "无账单/IAM权"
+          ],
+          [
+            "业务 WI SA",
+            "kubeforge-app-gsa@...",
+            "monitoring.metricWriter",
+            "Pod 运行时"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "panel:0:btn",
+        "title": "图形化授权入口",
+        "text": "点击滑出右侧面板填写主账号邮箱并搜索最小角色；排查时建议保持「包括 Google 提供的授权」关闭。",
+        "action": "点击 + 授予访问权限"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "人类账号 (已脱敏)",
+        "text": "个人管理邮箱以 <YOUR_EMAIL> 占位显示，用于控制台登录与项目级配置，不写入脚本或容器。",
+        "action": "区分人与机器身份"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "GKE 节点默认 SA",
+        "text": "只授予 Artifact Registry Reader、Logs Writer 与 Monitoring Metric Writer，拒绝赋 Owner 或 Editor。",
+        "action": "核验拉镜像最小权"
+      },
+      {
+        "num": 4,
+        "zone": "row:0:2",
+        "title": "管理机专用 SA",
+        "text": "直接挂载在 k8s-mgr 实例元数据上；没有账单管理与项目 IAM 修改权，降低被攻破后的爆炸半径。",
+        "action": "确认无高危角色"
+      }
+    ],
+    "note": "列表里没有任何服务账号被误授 roles/owner 或 roles/editor，即通过项目级 IAM 最小权限基线自检。",
+    "footer": "KubeForge 第 03 册 · 对照实景截图 03a（个人邮箱统一脱敏为 <YOUR_EMAIL>）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "03i_service_accounts_webui.png",
+    "title": "创建最小权限 GKE Node SA / CI SA 服务账号界面导览",
+    "subtitle": "按职责拆分管理机、节点池与 CI/业务服务账号，全程保持「密钥数 = 0」告别高危 .json 私钥文件",
+    "tag": "创建 SA",
+    "accent": "sky",
+    "url": "https://console.cloud.google.com/iam-admin/serviceaccounts?project=k8s-learn-shy",
+    "app_name": "Google Cloud · IAM 和管理",
+    "header_badge": "零 JSON 私钥",
+    "sidebar": [
+      "IAM",
+      "*服务账号",
+      "角色",
+      "策略排查器",
+      "审核日志"
+    ],
+    "breadcrumbs": "IAM 和管理  /  服务账号  /  创建与访问权限管理",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "新建专用服务账号向导（推荐为 Node / CI / App 各建独立身份）",
+        "fields": [
+          {
+            "k": "显示名称",
+            "v": "KubeForge Management VM SA (或 GKE Node / CI SA)"
+          },
+          {
+            "k": "服务账号 ID",
+            "v": "k8s-mgr-sa (自动生成 @k8s-learn-shy.iam.gserviceaccount.com)"
+          },
+          {
+            "k": "描述与规范",
+            "v": "仅通过元数据或 WI 挂载，禁止创建长期 .json 私钥",
+            "btn": "创建并继续"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "项目服务账号清单（勾选行后可点顶部「管理访问权限」）",
+        "highlight_row": 1,
+        "headers": [
+          "显示名称",
+          "身份标识 / 状态",
+          "密钥数",
+          "绑定目标"
+        ],
+        "rows": [
+          [
+            "Compute 默认 SA",
+            "123456789012 (已启用)",
+            "0 (自动)",
+            "GKE 默认节点池"
+          ],
+          [
+            "k8s-mgr-sa",
+            "k8s-mgr-sa@... (已启用)",
+            "0 (免钥)",
+            "k8s-mgr 虚拟机"
+          ],
+          [
+            "kubeforge-app-gsa",
+            "kubeforge-app (已启用)",
+            "0 (WI)",
+            "业务 Pod 联邦"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:1",
+        "title": "语义化命名隔离职责",
+        "text": "按用途命名如 k8s-mgr-sa、node-sa、ci-sa，避免所有机器与流水线共用一张默认身份证。",
+        "action": "填写简短小写 ID"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:2",
+        "title": "创建后跳过密钥导出",
+        "text": "点击创建并继续后按需绑最小角色，直接点「完成」，不要进入「密钥」页面下载 JSON 文件。",
+        "action": "点击创建并继续"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:1",
+        "title": "确认密钥数为 0",
+        "text": "VM 与 GKE 均可通过本机 Metadata Server 自动获取短期轮换令牌，硬盘上零永久私钥。",
+        "action": "巡检密钥列均为 0"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:0",
+        "title": "SA 级 actAs 授权入口",
+        "text": "勾选目标节点 SA 后点击顶部「管理访问权限」，在此精准给 k8s-mgr-sa 绑 serviceAccountUser。",
+        "action": "勾选 -> 管理访问权限"
+      }
+    ],
+    "note": "任何需要给节点 SA 授权 actAs 的场景，都要进「服务账号 -> 勾选单个 SA -> 管理访问权限」，切勿绑在项目级。",
+    "footer": "KubeForge 第 03 册 · 对照实景截图 03b 与第 2.3 节 gcloud iam service-accounts 命令"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "03j_iam_grant_role_form_webui.png",
+    "title": "给 Node SA 绑定 roles/artifactregistry.reader 消除 403 表单导览",
+    "subtitle": "一步步修复真实踩坑 #1：Pod 拉取同项目私有镜像报 403 Forbidden (failed to authorize)",
+    "tag": "修复 403",
+    "accent": "emerald",
+    "url": "https://console.cloud.google.com/iam-admin/iam?project=k8s-learn-shy",
+    "app_name": "Google Cloud · 授予访问权限抽屉",
+    "header_badge": "消除拉镜像 403",
+    "sidebar": [
+      "*IAM",
+      "Artifact Registry",
+      "服务账号",
+      "策略排查器"
+    ],
+    "breadcrumbs": "IAM 和管理  /  + 授予访问权限  /  最小权限拉取授权",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "授予访问权限表单（只给 Reader，绝不给 Writer 或 Editor）",
+        "fields": [
+          {
+            "k": "新的主账号",
+            "v": "123456789012-compute@developer.gserviceaccount.com"
+          },
+          {
+            "k": "核心拉取角色",
+            "v": "roles/artifactregistry.reader (Artifact Registry Reader)",
+            "btn": "筛选"
+          },
+          {
+            "k": "日志监控配套",
+            "v": "roles/logging.logWriter + roles/monitoring.metricWriter"
+          },
+          {
+            "k": "生产收窄建议",
+            "v": "改为 kube-forge 仓库级 IAM 绑定（缩小爆炸半径）",
+            "btn": "保存"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "授权前后 kubeforge-web Pod 状态对照",
+        "highlight_row": 0,
+        "headers": [
+          "阶段",
+          "Pod 状态",
+          "Events / HTTP 报错",
+          "处理结论"
+        ],
+        "rows": [
+          [
+            "授权前",
+            "0/1 ImagePullBackOff",
+            "403 Forbidden (authorize)",
+            "节点缺 AR Reader"
+          ],
+          [
+            "授权后",
+            "1/1 Running",
+            "OK Pulled image in 2.4s",
+            "删 Pod 重建生效"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:0",
+        "title": "填入实际节点 SA",
+        "text": "先用 node-pools describe 查到节点池 serviceAccount=default，即 123456789012-compute@...。",
+        "action": "粘贴完整 SA 邮箱"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "只授只读拉取角色",
+        "text": "GKE 工作节点只需要 pull 镜像，绝不需要 push；因此只选 roles/artifactregistry.reader。",
+        "action": "搜 Artifact Registry Reader"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:3",
+        "title": "生产优先仓库级绑定",
+        "text": "项目级授权会放开所有私有仓库；生产推荐进入 kube-forge 仓库的「权限」页做单仓库授权。",
+        "action": "点击保存生效"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "验收 Pod 拉取成功",
+        "text": "IAM 生效约数秒到数十秒，执行 kubectl -n kubeforge delete pods --all 触发重建即变 Running。",
+        "action": "确认 1/1 Running"
+      }
+    ],
+    "note": "一眼区分权限错与拼写错：403 Forbidden = IAM 缺 Reader；code = NotFound = 镜像路径或 Tag 写错。",
+    "footer": "KubeForge 第 03 册 · 对应第 3.1 节真实踩坑 #1 与仓库级授权命令"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "03k_workload_identity_binding_webui.png",
+    "title": "Workload Identity 绑定 KSA <-> GSA 权限页与注解配置导览",
+    "subtitle": "必须同时完成 GCP 侧 roles/iam.workloadIdentityUser 授权与 K8s 侧 KSA 注解，双向匹配缺一不可",
+    "tag": "WI 双向绑定",
+    "accent": "violet",
+    "url": "https://console.cloud.google.com/iam-admin/serviceaccounts/details/kubeforge-app-gsa/permissions",
+    "app_name": "Google Cloud · 服务账号权限页",
+    "header_badge": "Workload Identity",
+    "sidebar": [
+      "IAM",
+      "*服务账号",
+      "权限 (Permissions)",
+      "指标",
+      "密钥 (0 把)"
+    ],
+    "breadcrumbs": "服务账号  /  kubeforge-app-gsa  /  权限 (联邦信任关系)",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "GCP 侧：允许扮演 kubeforge-app-gsa 的主账号",
+        "btn": "+ 授予访问权限",
+        "highlight_row": 0,
+        "headers": [
+          "联邦主体 (区分大小写)",
+          "绑定角色 / 匹配状态"
+        ],
+        "rows": [
+          [
+            "k8s-learn-shy.svc.id.goog[kubeforge/kubeforge-wi-sa]",
+            "roles/iam.workloadIdentityUser (OK)"
+          ],
+          [
+            "k8s-mgr-sa@k8s-learn-shy.iam.gserviceaccount.com",
+            "roles/iam.serviceAccountUser (OK)"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "K8s 侧：deploy/rbac/03-workload-identity.yaml 注解清单",
+        "lines": [
+          "apiVersion: v1",
+          "kind: ServiceAccount",
+          "metadata:",
+          "  name: kubeforge-wi-sa",
+          "  namespace: kubeforge",
+          "  annotations:",
+          "    iam.gke.io/gcp-service-account: kubeforge-app-gsa@k8s-learn-shy.iam.gserviceaccount.com",
+          "automountServiceAccountToken: true"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "row:0:0",
+        "title": "严格固定联邦成员格式",
+        "text": "必须写 <PROJECT_ID>.svc.id.goog[<NS>/<KSA>]，中间用点连接，方括号里差一个字母就会换票失败。",
+        "action": "核对 [kubeforge/kubeforge-wi-sa]"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0:btn",
+        "title": "授予 WI 专属角色",
+        "text": "在目标业务 GSA 的权限页授予 roles/iam.workloadIdentityUser，而非绑在整个项目层。",
+        "action": "绑定 workloadIdentityUser"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "K8s 侧双向注解声明",
+        "text": "在 KSA metadata.annotations 写入 iam.gke.io/gcp-service-account 指向该 GSA，运行 apply 下发。",
+        "action": "apply 03-workload-identity"
+      },
+      {
+        "num": 4,
+        "zone": "nav:4",
+        "title": "密钥页签始终保持为空",
+        "text": "GKE Metadata Server 自动把短期 OIDC JWT 换成 OAuth Token，无需在 Secret 里存任何 .json 私钥。",
+        "action": "确认密钥数量为 0"
+      }
+    ],
+    "note": "前提是建集群时开启 --workload-pool=k8s-learn-shy.svc.id.goog（scripts/up_gke.sh 已默认启用）。",
+    "footer": "KubeForge 第 03 册 · 对应第 6.1 节与 deploy/rbac/03-workload-identity.yaml"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "03l_iam_policy_troubleshooter_webui.png",
+    "title": "Cloud IAM 策略排查器定位 403 Forbidden 缺失权限导览",
+    "subtitle": "输入「主账号 + 目标资源 + 权限名」三要素，零副作用只读诊断究竟缺哪条角色或被哪条 Deny 拦截",
+    "tag": "策略排查器",
+    "accent": "rose",
+    "url": "https://console.cloud.google.com/iam-admin/troubleshooter?project=k8s-learn-shy",
+    "app_name": "Google Cloud · IAM 策略排查器",
+    "header_badge": "403 根因诊断",
+    "sidebar": [
+      "IAM",
+      "服务账号",
+      "*策略排查器",
+      "审核日志",
+      "推荐"
+    ],
+    "breadcrumbs": "IAM 和管理  /  策略排查器  /  只读模拟访问评估",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "输入 403 报错三要素（排查器只读检查，不会修改任何策略）",
+        "fields": [
+          {
+            "k": "主账号",
+            "v": "123456789012-compute@developer.gserviceaccount.com"
+          },
+          {
+            "k": "目标资源",
+            "v": "//artifactregistry.googleapis.com/.../repositories/kube-forge"
+          },
+          {
+            "k": "待测权限",
+            "v": "artifactregistry.repositories.downloadArtifacts",
+            "btn": "运行检查"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "评估结果：当前主账号访问该资源被拒绝",
+        "highlight_row": 0,
+        "headers": [
+          "检查层级",
+          "作用域",
+          "评估结果",
+          "最小修复建议"
+        ],
+        "rows": [
+          [
+            "仓库级 IAM",
+            "kube-forge",
+            "Failed 无访问权",
+            "绑 AR Reader"
+          ],
+          [
+            "项目级 IAM",
+            "k8s-learn-shy",
+            "Failed 缺角色",
+            "拒绑 Editor"
+          ],
+          [
+            "Deny 策略",
+            "组织安全基线",
+            "Pass 未被显式拦截",
+            "无策略冲突"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:0",
+        "title": "填写实际报错身份",
+        "text": "切忌填自己的个人邮箱！节点拉镜像失败就填节点 SA，up_gke.sh 报 400 就填 k8s-mgr-sa。",
+        "action": "粘贴真实调用方 SA"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:2",
+        "title": "复制精确权限点",
+        "text": "从 gcloud 或 describe pod 报错里提取权限名（如 iam.serviceAccounts.actAs）后点击运行检查。",
+        "action": "点击运行检查"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:0",
+        "title": "看懂最小修复层级",
+        "text": "优先在仓库级（kube-forge）或单个 SA 级补齐缺失角色，避免为了省事在项目级乱给大权。",
+        "action": "按最小范围授权"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:2",
+        "title": "排除组织级 Deny 拦截",
+        "text": "如果已有角色却仍报 403，检查此行是否命中了 Organization Deny Policy 或 VPC SC 边界。",
+        "action": "核实 Deny 检查 Pass"
+      }
+    ],
+    "note": "遇到任何云上 403 都先用策略排查器跑 10 秒诊断，彻底告别「猜着给 Editor 试错」的坏习惯。",
+    "footer": "KubeForge 第 03 册 · 对应第 3.4 节云上 403 与 400 actAs 排障流程"
+  },
+  {
+    "type": "arch_flow",
+    "output": "03m_k8s_rbac_4objects_flow.png",
+    "title": "Kubernetes RBAC 四大核心对象关系全景图（白名单累加模型）",
+    "subtitle": "从请求身份 ServiceAccount 经 Binding 绑定 Role 规则，最终由 kube-apiserver 按白名单放行 API 资源",
+    "tag": "RBAC 四对象",
+    "row_gap": 62,
+    "rows": [
+      {
+        "label": "命名空间级\n(单 NS 隔离)",
+        "accent": "blue",
+        "height": 156,
+        "nodes": [
+          {
+            "id": "sa",
+            "title": "ServiceAccount",
+            "badge": "是谁 (Who)",
+            "body": "jenkins-deployer-sa\n(kubeforge-app-sa 禁挂 Token)\n代表工作负载/CI 身份",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "rb",
+            "title": "RoleBinding",
+            "badge": "连接器",
+            "body": "jenkins-deployer-binding\nsubjects 绑定 SA/User\nroleRef 创建后不可改",
+            "accent": "violet",
+            "num": 2
+          },
+          {
+            "id": "rl",
+            "title": "Role (规则集)",
+            "badge": "能干啥",
+            "body": "jenkins-deployer-role\napiGroups: [\"\", \"apps\"]\n锁死在单个 kubeforge NS",
+            "accent": "blue",
+            "highlight": true,
+            "num": 3
+          },
+          {
+            "id": "rs",
+            "title": "API 资源与动词",
+            "badge": "白名单",
+            "body": "pods/deployments/services\n放行 get/list/create/patch\n故意排除 secrets 与 delete",
+            "accent": "emerald",
+            "num": 4
+          }
+        ]
+      },
+      {
+        "label": "集群级复用\n(多团队神技)",
+        "accent": "emerald",
+        "height": 150,
+        "nodes": [
+          {
+            "id": "osa",
+            "title": "ops-readonly-sa",
+            "badge": "SRE 巡检",
+            "body": "值班全集群只读身份\n不含 secrets 读取权限",
+            "accent": "cyan"
+          },
+          {
+            "id": "crb",
+            "title": "ClusterRoleBinding",
+            "badge": "全集群",
+            "body": "ops-readonly-binding\n覆盖 nodes / namespaces\n及所有业务命名空间",
+            "accent": "amber"
+          },
+          {
+            "id": "cr",
+            "title": "ClusterRole 模板",
+            "badge": "推荐复用",
+            "body": "ops-readonly-clusterrole\n1 份模板可被多个 NS 的\nRoleBinding 安全复用",
+            "accent": "emerald",
+            "highlight": true
+          },
+          {
+            "id": "api",
+            "title": "kube-apiserver",
+            "badge": "执法官",
+            "body": "先 AuthN 验你是谁\n再 AuthZ 验 RBAC 白名单\n未命中一律回 403",
+            "accent": "rose"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "sa",
+        "to": "rb",
+        "label": "subjects"
+      },
+      {
+        "from": "rb",
+        "to": "rl",
+        "label": "roleRef"
+      },
+      {
+        "from": "rl",
+        "to": "rs",
+        "label": "授权操作"
+      },
+      {
+        "from": "osa",
+        "to": "crb",
+        "label": "subjects"
+      },
+      {
+        "from": "crb",
+        "to": "cr",
+        "label": "roleRef"
+      },
+      {
+        "from": "rb",
+        "to": "cr",
+        "label": "跨NS复用",
+        "color": "#059669"
+      },
+      {
+        "from": "cr",
+        "to": "api",
+        "label": "规则校验"
+      }
+    ],
+    "note": "RBAC 是纯白名单模型（无 Deny 规则）：禁止读 Secret 时绝不能写 resources: [\"*\"]，必须显式枚举放行资源。",
+    "footer": "KubeForge 第 03 册 · 对照 deploy/rbac/01-serviceaccounts.yaml 与 02-roles-and-bindings.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "03n_admin_vs_viewer_matrix.png",
+    "title": "集群管理员 SA vs 只读 Viewer SA vs 命名空间 Dev/CI SA 权限边界对照表",
+    "subtitle": "拒绝全员共用 cluster-admin 超级证书，按岗位职责划分三档真实落地的 ServiceAccount",
+    "tag": "权限边界",
+    "columns": [
+      {
+        "title": "kuboard-admin (管理员)",
+        "sub": "ClusterRole: cluster-admin",
+        "accent": "rose",
+        "badge": "仅本人排障",
+        "items": [
+          {
+            "k": "生效范围",
+            "v": "全集群所有命名空间\n含 nodes / namespaces / CRD"
+          },
+          {
+            "k": "写与删除操作",
+            "v": "允许 create / patch / delete\n任意集群与业务资源"
+          },
+          {
+            "k": "Secret 敏感数据",
+            "v": "允许读取密码与证书明文\n严禁给新人或演示场景共用"
+          },
+          {
+            "k": "令牌存放与吊销",
+            "v": "kuboard/kuboard-admin-token\n删 Secret 即秒级吊销失效"
+          }
+        ]
+      },
+      {
+        "title": "viewer / ops-readonly",
+        "sub": "ClusterRole: view / 只读模板",
+        "accent": "emerald",
+        "badge": "巡检推荐",
+        "recommended": true,
+        "items": [
+          {
+            "k": "生效范围",
+            "v": "全集群只读状态与日志\n可看拓扑、Events 与指标"
+          },
+          {
+            "k": "写与删除操作",
+            "v": "全部拒绝 (403 Forbidden)\n彻底防误删部署或命名空间"
+          },
+          {
+            "k": "Secret 敏感数据",
+            "v": "排除 secrets 的 get/list\n只读巡检绝不等于明文看密码"
+          },
+          {
+            "k": "适用场景",
+            "v": "新人学习、测试排障、面试演示\n对应 kuboard-viewer 身份"
+          }
+        ]
+      },
+      {
+        "title": "jenkins-deployer-sa",
+        "sub": "Role + RoleBinding (单 NS)",
+        "accent": "blue",
+        "badge": "最小发版",
+        "items": [
+          {
+            "k": "生效范围",
+            "v": "严格锁死在 kubeforge 命名空间\n碰不到 argocd 或 kube-system"
+          },
+          {
+            "k": "写与删除操作",
+            "v": "可 create/update/patch 发版\n故意不含 delete 与 create roles"
+          },
+          {
+            "k": "Secret 敏感数据",
+            "v": "禁止读取 secrets\n防 CI 流水线日志误印密码"
+          },
+          {
+            "k": "V2 GitOps 演进",
+            "v": "第 08 册切 Argo CD 后收回直连权\nCI 连集群 API 地址都不用知道"
+          }
+        ]
+      }
+    ],
+    "note": "普通业务 Pod (kubeforge-app-sa) 设 automountServiceAccountToken: false，无令牌更安全。",
+    "footer": "KubeForge 第 03 册 · 对照 deploy/rbac/ 与 deploy/kuboard/kuboard-sa.yaml 双身份配置"
+  },
+  {
+    "type": "step_guide",
+    "output": "03o_rbac_verify_step_guide.png",
+    "layout": "2x2",
+    "card_height": 248,
+    "title": "用 kubectl auth can-i --as=... 验权与模拟 403 越权拦截 4 步 SOP",
+    "subtitle": "无需先发真实令牌即可安全测试任意身份边界；亲眼看到 no 与 Forbidden 才叫加固真正生效",
+    "tag": "验权 4 步",
+    "steps": [
+      {
+        "num": 1,
+        "title": "测合法发版权限 (预期 yes)",
+        "badge": "正向放行",
+        "accent": "sky",
+        "where": "k8s-mgr 终端 B",
+        "desc": "使用 --as 模拟 jenkins-deployer-sa 在 kubeforge 命名空间创建 Deployment，验证正常工作不受阻。",
+        "cmd": "kubectl auth can-i create deployments -n kubeforge --as=system:serviceaccount:kubeforge:jenkins-deployer-sa",
+        "verify": "终端返回 yes（允许正常发布）"
+      },
+      {
+        "num": 2,
+        "title": "测偷读 Secret 与误删 (预期 no)",
+        "badge": "敏感拦截",
+        "accent": "rose",
+        "where": "k8s-mgr 终端 B",
+        "desc": "验证敏感资源与高危动词底线：确认 CI 和只读巡检身份都不能读取数据库/Redis 密码或删 Pod。",
+        "cmd": "kubectl auth can-i get secrets -n kubeforge --as=system:serviceaccount:kubeforge:jenkins-deployer-sa",
+        "verify": "终端返回 no（secrets 与 delete 均拒）"
+      },
+      {
+        "num": 3,
+        "title": "测跨命名空间与防提权 (预期 no)",
+        "badge": "边界隔离",
+        "accent": "amber",
+        "where": "k8s-mgr 终端 B",
+        "desc": "同时测 -n argocd 越权访问和 create roles 提权路径，杜绝低权限 SA 给自己写新 RoleBinding。",
+        "cmd": "kubectl auth can-i create roles -n kubeforge --as=system:serviceaccount:kubeforge:jenkins-deployer-sa",
+        "verify": "跨 NS 与 create roles 均返回 no"
+      },
+      {
+        "num": 4,
+        "title": "签短期 JWT 实测 Forbidden",
+        "badge": "真实令牌",
+        "accent": "emerald",
+        "where": "k8s-mgr /tmp/ci.kubeconfig",
+        "desc": "K8s 1.24+ 用 create token 签 1 小时临时凭据写入 600 权限文件，亲测 get secrets 报 Forbidden。",
+        "cmd": "kubectl -n kubeforge create token jenkins-deployer-sa --duration=1h",
+        "verify": "回显 Forbidden 后立刻 rm -f 清理"
+      }
+    ],
+    "note": "可用 kubectl auth can-i --list -n kubeforge --as=... 查看该身份完整能力清单。",
+    "footer": "KubeForge 第 03 册 · 对应第 4.4 / 4.5 节完整验权矩阵与临时 kubeconfig 演练"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "03p_audit_logs_explorer_webui.png",
+    "title": "Cloud Logging 查询 K8s Audit Log 定位越权操作界面导览",
+    "subtitle": "GKE 控制面不可 SSH；按 status.code=7 与 principalEmail 精准筛出所有被 RBAC 拦截的越权请求",
+    "tag": "审计日志",
+    "theme": "dark",
+    "accent": "cyan",
+    "url": "https://console.cloud.google.com/logs/query?project=k8s-learn-shy",
+    "app_name": "Google Cloud · 日志浏览器 (Audit Log)",
+    "header_badge": "K8s 越权追溯",
+    "sidebar": [
+      "*日志浏览器",
+      "日志路由器",
+      "基于日志的指标",
+      "审计日志配置"
+    ],
+    "breadcrumbs": "Logging  /  日志浏览器  /  查询 GKE kube-apiserver 审计流",
+    "panels": [
+      {
+        "kind": "query",
+        "title": "Logs Query 过滤语句（定位 RBAC 403 / PERMISSION_DENIED 突发请求）",
+        "query": "resource.type=\"k8s_cluster\" protoPayload.status.code=7 \"kuboard-viewer\"",
+        "bars": [
+          { "k": "14:10", "v": 1, "accent": "cyan" },
+          { "k": "14:15", "v": 2, "accent": "cyan" },
+          { "k": "14:20", "v": 18, "accent": "rose" },
+          { "k": "14:22", "v": 9, "accent": "amber" },
+          { "k": "14:25", "v": 3, "accent": "cyan" },
+          { "k": "14:30", "v": 1, "accent": "cyan" },
+          { "k": "14:35", "v": 0, "accent": "cyan" },
+          { "k": "14:40", "v": 1, "accent": "cyan" }
+        ],
+        "result_lines": [
+          "2026-12-23T06:20:14Z  ERR  [code=7 PERMISSION_DENIED]  secrets.list",
+          "  principal: system:serviceaccount:kuboard:kuboard-viewer",
+          "  resource : core/v1/namespaces/kubeforge/secrets  verb: list",
+          "  sourceIP : 10.10.0.x (k8s-mgr)  granted: false  reason: RBAC denied"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "审计事件必看核心字段",
+        "highlight_row": 0,
+        "headers": [
+          "JSON 字段路径",
+          "示例取值",
+          "排障与安全含义"
+        ],
+        "rows": [
+          [
+            "protoPayload.status.code",
+            "7 (Error 403)",
+            "gRPC PERMISSION_DENIED"
+          ],
+          [
+            "authenticationInfo.principalEmail",
+            "kuboard-viewer",
+            "是谁发起的 API 调用"
+          ],
+          [
+            "authorizationInfo.granted",
+            "false (Denied)",
+            "已被 RBAC 白名单拦下"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "query:0",
+        "title": "筛选越权错误码 7",
+        "text": "限定 resource.type=k8s_cluster 并过滤 protoPayload.status.code=7，可秒级揪出所有 403 越权探测。",
+        "action": "输入过滤式点 Execute"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "定位突发尖峰与源 IP",
+        "text": "直方图出现红色尖峰后展开单条 JSON 日志，读取 verb、resource、sourceIP 与 User-Agent。",
+        "action": "点击异常时间柱展开"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:0",
+        "title": "核对身份与泄露时间窗",
+        "text": "若 kuboard-viewer 或某 SA Token 疑似外泄，按此检索时间窗内全部 API 行为确认影响范围。",
+        "action": "筛查 principalEmail"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:2",
+        "title": "止血动作：秒删 Secret",
+        "text": "确认异常后第一时间执行 kubectl -n kuboard delete secret kuboard-viewer-token 即刻吊销旧令牌。",
+        "action": "吊销并重建最小令牌"
+      }
+    ],
+    "note": "面试加分点：先删 Secret 秒级止血，再查 Cloud Logging K8s Audit Log 按时间窗与身份完成溯源。",
+    "footer": "KubeForge 第 03 册 · 对应第 8 节排障审计与面试 Q7 令牌泄露应急流程"
+  },
+  {
+    "type": "step_guide",
+    "output": "03q_dual_auth_403_vs_400_flow.png",
+    "layout": "2x2",
+    "card_height": 248,
+    "title": "新手高频四大权限报错速查排障卡片（403 AR / 403 RBAC / 400 WI / 401 Token）",
+    "subtitle": "先分清「认证 401 / 云门禁 403 / 集群钥匙 403 / actAs 与联邦 400」，30 秒定位正确修复命令",
+    "tag": "四大报错速查",
+    "steps": [
+      {
+        "num": 1,
+        "title": "403 AR 拉镜像被拒 (IAM 层)",
+        "badge": "403 AR",
+        "accent": "amber",
+        "where": "describe pod 报 failed to authorize",
+        "desc": "节点默认 SA 123456789012-compute 缺少拉取权限。若报 code=NotFound 则是镜像名或 Tag 拼错！",
+        "cmd": "gcloud artifacts repositories add-iam-policy-binding kube-forge --role=roles/artifactregistry.reader",
+        "verify": "删 Pod 重建后从 BackOff 变 Running"
+      },
+      {
+        "num": 2,
+        "title": "403 RBAC 越权拦截 (K8s 层)",
+        "badge": "403 RBAC",
+        "accent": "rose",
+        "where": "kubectl 报 cannot list \"secrets\"",
+        "desc": "未命中 Role/ClusterRole 白名单。对 CI 与 viewer 这是正确防御；确实需要权限再补最小规则。",
+        "cmd": "kubectl auth can-i <verb> <res> -n kubeforge --as=system:serviceaccount:kubeforge:<sa>",
+        "verify": "核实权限矩阵与 Audit Log 来源"
+      },
+      {
+        "num": 3,
+        "title": "400 WI / actAs 绑定缺失",
+        "badge": "400 WI/actAs",
+        "accent": "violet",
+        "where": "up_gke.sh 报 code=400 / 换票失败",
+        "desc": "建集群缺 SA 级 roles/iam.serviceAccountUser；若是 WI 失败，核对 svc.id.goog[ns/ksa] 与注解。",
+        "cmd": "gcloud iam service-accounts add-iam-policy-binding $NODE_SA --role=roles/iam.serviceAccountUser",
+        "verify": "SA 级策略含绑定（禁绑项目层）"
+      },
+      {
+        "num": 4,
+        "title": "401 Token 过期或未认证",
+        "badge": "401 Token",
+        "accent": "sky",
+        "where": "kubectl / Kuboard 报 Unauthorized",
+        "desc": "1h 短期 JWT 过期、kuboard-viewer-token Secret 已删除，或缺少 gke-gcloud-auth-plugin 插件。",
+        "cmd": "kubectl -n kubeforge create token jenkins-deployer-sa --duration=1h",
+        "verify": "Kuboard 重跑 gen_kuboard_kubeconfig.sh"
+      }
+    ],
+    "note": "排障口诀：401 查身份与过期，403 分云门禁 (AR) 或集群钥匙 (RBAC)，400 actAs 与 WI 一律精确到单个 SA。",
+    "footer": "KubeForge 第 03 册 · 新手高频权限报错一站式急救卡片"
+  }
+]

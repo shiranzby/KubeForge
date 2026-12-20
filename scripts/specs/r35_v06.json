@@ -1,0 +1,764 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "06i_kubeforge_live_app_webui.png",
+    "title": "KubeForge 业务前端实时页面导览（V2.2.0 全链路联动）",
+    "subtitle": "对照 Helm 反代激活后的 /、/api/items、/healthz、/readyz 与 /api/ai/diagnose，一眼验证三层微服务闭环",
+    "tag": "业务前端导览",
+    "url": "http://127.0.0.1:18088/",
+    "app_name": "KubeForge Console",
+    "header_badge": "kubeforge-go v2.2.0",
+    "accent": "sky",
+    "theme": "dark",
+    "breadcrumbs": "kubeforge-frontend (Nginx :8080)  ->  /api/  ->  kubeforge-go (:8080)  ->  kubeforge-redis (:6379)",
+    "kpis": [
+      { "label": "探针状态 (/healthz & /readyz)", "value": "OK / Ready", "sub": "200 ok · Redis Ping PONG", "accent": "emerald" },
+      { "label": "Redis 全局计数 (visits)", "value": "backend: redis", "sub": "INCR kubeforge:visits (+1)", "accent": "amber" },
+      { "label": "链路追踪徽章 (Trace ID)", "value": "X-Request-ID", "sub": "W3C traceparent / X-Trace-ID", "accent": "cyan" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "1. GET /api/items 返回数据（Nginx 反代 + Redis 计数 + 追踪头）",
+        "btn": "刷新计数 +1",
+        "headers": ["字段 / 条目", "示例值", "来源组件", "状态"],
+        "rows": [
+          ["version / git_sha", "v2.2.0 / gitops", "APP_VERSION 注入", "OK"],
+          ["backend / visits", "redis / 42", "kubeforge-redis:6379", "Ready"],
+          ["trace_id", "9f4c...a81e (32hex)", "withObservability", "OK"],
+          ["POST /api/items", "gateway-api (201)", "Go API -> 内存列表", "OK"]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "2. AI 智能诊断入口（POST /api/ai/diagnose，无 Ollama 自动降级离线规则）",
+        "fields": [
+          { "k": "诊断目标 Pod", "v": "kubeforge-go-65b6b99f74-fkj7j" },
+          { "k": "异常原因 Reason", "v": "OOMKilled / CrashLoopBackOff", "btn": "提交诊断" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "3. 响应头与探针契约核对（curl -sI http://127.0.0.1:18088/api/items）",
+        "lines": [
+          "HTTP/1.1 200 OK | X-Request-ID: d09a9715422549b7",
+          "X-Trace-ID: 9f4c2b...a81e | backend: \"redis\" (非 memory-fallback)"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "双探针健康徽章",
+        "text": "/healthz 只判自身存活，/readyz 在 REDIS_REQUIRED=true 时校验 Redis 连通性，断连返 503 仅摘流。",
+        "action": "确认显示 OK / Ready"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:1",
+        "title": "Redis 共享计数验收",
+        "text": "每次刷新 /api/items 的 visits 严格 +1 且 backend 为 redis，说明多副本共享同一套 Redis 状态。",
+        "action": "连刷 3 次看计数递增"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "Trace ID 全链路透传",
+        "text": "Nginx 注入 X-Request-ID，Go 中间件提取 traceparent/X-Trace-ID 写入 JSON 日志与响应头。",
+        "action": "对比前后端日志 ID"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "AI 诊断入口（可离线）",
+        "text": "前端提供 POST /api/ai/diagnose 排障入口；未接 LLM 时自动切回 offline-rules 规则引擎兜底。",
+        "action": "输入 Pod 名试调诊断接口"
+      }
+    ],
+    "note": "静态基础镜像默认注释 /api/ 反代；只有通过 Helm 挂载 ConfigMap kubeforge-frontend-nginx 后才激活全链路页面。",
+    "footer": "示意图 · 界面分区导览（对齐 app-go/cmd/server/main.go 与 templates/frontend.yaml）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "06j_gke_workload_detail_webui.png",
+    "title": "kubeforge-go 工作负载详情页导览：环境变量、探针、事件与实时日志",
+    "subtitle": "在 GKE 控制台排障时按「容器配置 -> 三探针 -> Events -> Live Logs」四步定位异常，告别盲猜重启原因",
+    "tag": "工作负载详情",
+    "url": "https://console.cloud.google.com/kubernetes/deployment/us-central1-a/k8s-learn-gke/kubeforge/kubeforge-go",
+    "app_name": "GKE Workloads",
+    "header_badge": "ns: kubeforge · UID 10001",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "集群概览",
+      "*工作负载",
+      "服务与入站",
+      "配置与 Secret",
+      "存储 (PVC)",
+      "对象浏览器"
+    ],
+    "breadcrumbs": "工作负载  /  kubeforge  /  Deployment: kubeforge-go (v2.2.0 · 2/2 Ready)",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "1. 容器规格与环境变量（securityContext: runAsNonRoot, UID 10001）",
+        "fields": [
+          { "k": "镜像版本", "v": ".../kube-forge/kubeforge-go:v2.2.0 (IfNotPresent)" },
+          { "k": "APP_VERSION", "v": "v2.2.0 | ENABLE_DEBUG_FAULT=\"false\"" },
+          { "k": "REDIS_ADDR", "v": "kubeforge-redis:6379 | REDIS_REQUIRED=\"true\"" },
+          { "k": "REDIS_PASSWORD", "v": "secretKeyRef: kubeforge-redis-secret [redis-password]" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "2. 探针与生命周期配置（容器端口 http:8080，优雅停机 60s）",
+        "headers": ["类型", "检查路径 / 命令", "周期 / 延迟", "失败阈值"],
+        "rows": [
+          ["startupProbe", "HTTP GET /healthz:8080", "period 5s", "12 (最长60s)"],
+          ["livenessProbe", "HTTP GET /healthz:8080", "delay 5s / 10s", "3 (重启容器)"],
+          ["readinessProbe", "HTTP GET /readyz:8080", "delay 3s / 5s", "3 (只摘流)"],
+          ["preStop Hook", "exec sleep 5", "SIGTERM 前", "优雅排空"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "3. Events 事件流（调度 / 拉镜像 / 探针失败第一时间看这里）",
+        "lines": [
+          "Normal  Scheduled    Successfully assigned kubeforge-go-... to worker-1",
+          "Normal  Pulled       Container image kubeforge-go:v2.2.0 already present",
+          "Normal  Started      Started container app (UID 10001, readOnlyRootFS)"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "4. Live Logs 结构化 JSON 实时日志（按 request_id / trace_id 串查）",
+        "lines": [
+          "{\"level\":\"info\",\"method\":\"GET\",\"path\":\"/api/items\",\"status\":200,\"latency_ms\":1,",
+          " \"request_id\":\"d09a9715422549b7\",\"trace_id\":\"9f4c...a81e\",\"version\":\"v2.2.0\"}"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "panel:0",
+        "title": "核对 Env 与 Secret 引用",
+        "text": "REDIS_PASSWORD 通过 secretKeyRef 按键注入而非明文写死；ENABLE_DEBUG_FAULT 默认 false 防误触。",
+        "action": "核对 4 个核心环境变量"
+      },
+      {
+        "num": 2,
+        "zone": "panel:1",
+        "title": "三探针 + preStop 核验",
+        "text": "重点盯住 liveness 只打 /healthz 不连 Redis，readiness 打 /readyz 摘流，避免级联重启。",
+        "action": "区分 /healthz 与 /readyz"
+      },
+      {
+        "num": 3,
+        "zone": "panel:2",
+        "title": "先查 Events 再查日志",
+        "text": "Pod 卡 Pending、ImagePullBackOff 或探针失败均先出现在 Events，比直接翻容器日志更高效。",
+        "action": "切到事件选项卡排查报错"
+      },
+      {
+        "num": 4,
+        "zone": "panel:3",
+        "title": "看 Live Logs 追踪字段",
+        "text": "JSON 日志包含 status、latency_ms、request_id 与 trace_id，方便第 09 册 Alloy->Loki 检索。",
+        "action": "过滤 error 或指定 ID"
+      }
+    ],
+    "note": "等价 CLI 排障顺序：kubectl describe pod -> kubectl logs --previous -> kubectl logs -f。",
+    "footer": "示意图 · 界面分区导览（对齐 deploy/helm/kube-forge/templates/app.yaml 与 values.yaml）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "06k_service_endpoints_webui.png",
+    "title": "Service 与 Endpoints 绑定排查页导览：选择器失配导致 <none> 排障",
+    "subtitle": "秒懂为什么 Service 建好了却访问超时——90% 是 spec.selector 标签写错或 Pod 未通过 readinessProbe",
+    "tag": "Endpoints 排障",
+    "url": "https://console.cloud.google.com/kubernetes/service/us-central1-a/k8s-learn-gke/kubeforge",
+    "app_name": "GKE Services",
+    "header_badge": "排查 <none> 故障",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "工作负载",
+      "*服务与入站",
+      "EndpointSlice",
+      "NetworkPolicy",
+      "Ingress / GW"
+    ],
+    "breadcrumbs": "服务与入站  /  Service: kubeforge-go  /  Selector 与 Endpoints 绑定诊断",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "1. Service 列表对比（正常绑定 vs 选择器失配出现 <none>）",
+        "btn": "一键对比标签",
+        "headers": ["Service 名称", "ClusterIP:Port", "Selector 条件", "Endpoints 状态"],
+        "highlight_row": 2,
+        "rows": [
+          ["kubeforge-frontend", "10.30.x.11:80->8080", "app=kubeforge-frontend", "2 Ready (OK)"],
+          ["kubeforge-go", "10.30.7.54:80->8080", "app=kubeforge-go", "2 Ready (OK)"],
+          ["kubeforge-go-bad", "10.30.x.99:80->8080", "app=kubeforge-api (错!)", "Failed (<none>)"],
+          ["kubeforge-redis", "10.30.x.42:6379", "app=kubeforge-redis", "1 Ready (OK)"]
+        ]
+      },
+      {
+        "kind": "topology",
+        "title": "2. K8s 标签匹配链路（只要 1 个字符对不上，Endpoints 立刻变空！）",
+        "nodes": [
+          { "label": "Service Selector", "sub": "app=kubeforge-api\n(错误多写/写错后缀)", "accent": "rose" },
+          { "label": "Pod Labels", "sub": "app=kubeforge-go\nversion=v2.2.0", "accent": "blue" },
+          { "label": "EndpointSlice", "sub": "addresses: <none>\n流量被丢弃 (502/超时)", "accent": "amber" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "3. 3 秒定位命令（对齐第 5.4 节 EndpointSlice 排查法）",
+        "lines": [
+          "$ kubectl -n kubeforge get svc,endpointslices -l kubernetes.io/service-name=kubeforge-go",
+          "$ kubectl -n kubeforge get pods --show-labels   # 逐字符比对 Pod 标签与 svc.spec.selector!"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "row:0:2",
+        "title": "高亮告警行：<none> 症状",
+        "text": "当 Service 详情里 Endpoints 显示 <none> 时，说明当前没有任何健康 Pod 被纳入转发名单。",
+        "action": "先查 Endpoints 是否为空"
+      },
+      {
+        "num": 2,
+        "zone": "topo:1:0",
+        "title": "逐字核对 Selector 标签",
+        "text": "Service 靠 selector 精确匹配 Pod metadata.labels；app=kubeforge-api 与 kubeforge-go 失配。",
+        "action": "对比 Pod --show-labels"
+      },
+      {
+        "num": 3,
+        "zone": "topo:1:2",
+        "title": "第二元凶：readiness 失败",
+        "text": "若标签一致仍为 <none>，说明 Pod 虽 Running 但 /readyz 返 503，被 EndpointSlice 自动摘流。",
+        "action": "检查 Ready 列是否为 1/1"
+      },
+      {
+        "num": 4,
+        "zone": "panel:2",
+        "title": "修正后秒级自动绑定",
+        "text": "把 selector 改回 app=kubeforge-go 后无需重启 Pod，控制器几秒内自动补齐 EndpointSlice IP。",
+        "action": "运行 CLI 验证 IP 回填"
+      }
+    ],
+    "note": "targetPort 也要核对！kubeforge-go Service 的 80 端口必须指向容器暴露的 http (8080) 端口。",
+    "footer": "示意图 · 界面分区导览（ClusterIP 落在 gke-services 10.30.0.0/20 网段）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "06l_hpa_autoscaler_webui.png",
+    "title": "HPA 2..5 扩缩容曲线与 CPU/Memory 目标利用率控制台导览",
+    "subtitle": "直观理解「分母是 requests 而非 limits」与 300s 缩容冷却窗口，看懂压测如何拉升副本数",
+    "tag": "HPA 弹性伸缩",
+    "url": "https://console.cloud.google.com/kubernetes/deployment/us-central1-a/k8s-learn-gke/kubeforge/kubeforge-go/scale",
+    "app_name": "GKE Autoscaling",
+    "header_badge": "HPA: 2..5 Replicas",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "概览 / 详情",
+      "可观测性",
+      "*调节 (HPA)",
+      "修订历史记录",
+      "事件 (Events)",
+      "日志 (Logs)"
+    ],
+    "breadcrumbs": "kubeforge-go  /  调节  /  HorizontalPodAutoscaler (autoscaling/v2)",
+    "kpis": [
+      { "label": "副本范围 (min..max)", "value": "2 .. 5", "sub": "当前扩容峰值: 5 Ready", "accent": "emerald" },
+      { "label": "CPU 扩容阈值 (已启用)", "value": "70% / req", "sub": "25m x 70% = 17.5m 触发", "accent": "blue" },
+      { "label": "缩容冷却防抖窗口", "value": "300 s", "sub": "避免阈值边缘震荡缩扩", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "1. 压测期间 CPU 利用率曲线 vs 副本数变化（2 -> 4 -> 5 -> 缩回 2）",
+        "query": "HPA target: CPU averageUtilization 70%  (denominator = requests.cpu: 25m)",
+        "bars": [
+          { "k": "0m(2)", "v": 8, "accent": "emerald" },
+          { "k": "1m(2)", "v": 95, "accent": "rose" },
+          { "k": "2m(4)", "v": 140, "accent": "rose" },
+          { "k": "3m(5)", "v": 82, "accent": "amber" },
+          { "k": "4m(5)", "v": 58, "accent": "blue" },
+          { "k": "6m(5)", "v": 10, "accent": "sky" },
+          { "k": "9m(2)", "v": 6, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "公式: 期望副本 = ceil(当前副本 x 当前平均利用率 / 目标利用率70%)",
+          "提示: 压测停止后不会秒缩，必须等 300s 冷却窗确认持续低负载才缩回 2"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "2. CPU 与 Memory 利用率对照（本仓仅启用 CPU 策略，Memory 仅作观测参考）",
+        "headers": ["资源维度", "单 Pod Request", "单 Pod Limit", "HPA 策略与实耗"],
+        "rows": [
+          ["CPU (触发源)", "25m", "150m", "target 70% · 压测 140%/70%"],
+          ["Memory (观测)", "32Mi", "64Mi", "未配规则 · 稳态 ~10Mi"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:1",
+        "title": "分母永远是 requests.cpu",
+        "text": "25m 的 70% 是 17.5m；如果容器漏配 requests.cpu，TARGETS 会永久显示 <unknown>/70%。",
+        "action": "确认 requests.cpu 已填写"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "观察阶梯扩容与压测峰值",
+        "text": "并发压测拉高单 Pod CPU 到 140% 后，HPA 逐步扩出 4 -> 5 副本把均值压回 70% 以下。",
+        "action": "开双终端跑 hpa -w 观察"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "300s 缩容冷却防抖",
+        "text": "停压后副本维持在 5 属于正常防抖保护，约 5 分钟后自动稳稳缩回 minReplicas=2。",
+        "action": "耐心等 5 分钟看缩回"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "Memory 暂不作扩容指标",
+        "text": "Go 服务稳态仅占 ~10Mi 内存；本仓 values.yaml 只启用 CPU 70% 扩缩容，避免内存抖动误扩。",
+        "action": "核对 values.yaml autoscaling"
+      }
+    ],
+    "note": "配合 PDB minAvailable: 1 可防节点维护排空时所有副本同时下线（但 PDB 不防 Spot 强回收）。",
+    "footer": "示意图 · 界面分区导览（对齐 kubeforge-go HPA 2..5, cpu 70%, requests 25m/32Mi）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "06m_configmap_secret_webui.png",
+    "title": "ConfigMap 与 Secret 挂载界面导览：redis-secret 脱敏与环境变量注入",
+    "subtitle": "直观区分明文配置记事本 ConfigMap 与 Base64 编码保险箱 Secret，牢记 subPath 不热更新与脱敏规范",
+    "tag": "配置与 Secret",
+    "url": "https://console.cloud.google.com/kubernetes/config?project=k8s-learn-shy&ns=kubeforge",
+    "app_name": "GKE Config & Secrets",
+    "header_badge": "Base64 非加密!",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "工作负载",
+      "服务与入站",
+      "*配置与 Secret",
+      "存储 (PVC)",
+      "RBAC 权限"
+    ],
+    "breadcrumbs": "配置与 Secret  /  命名空间 kubeforge  /  ConfigMap & Opaque Secret",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "1. kubeforge 命名空间内的真实配置对象清单",
+        "headers": ["对象类型", "名称", "挂载 / 注入方式", "热更新特性"],
+        "rows": [
+          ["ConfigMap", "kubeforge-frontend-nginx", "subPath -> default.conf", "不自动热更新!"],
+          ["ConfigMap", "kubeforge-redis-conf", "subPath -> redis.conf", "不自动热更新!"],
+          ["Secret", "kubeforge-redis-secret", "secretKeyRef -> env", "改后需重启 Pod"]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "2. kubeforge-redis-secret 详情预览（界面默认脱敏，点击眼睛才显示 Base64）",
+        "fields": [
+          { "k": "Secret 类型", "v": "Opaque（键值型通用机密对象）" },
+          { "k": "键名 redis-password", "v": "•••••••••••••••••••• (已脱敏)", "btn": "显示值" },
+          { "k": "Go 注入方式", "v": "env.REDIS_PASSWORD <- secretKeyRef" },
+          { "k": "Redis 启动命令", "v": "exec redis-server --requirepass \"$REDIS_PASSWORD\"" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "3. 安全警示：etcd 默认仅 Base64 编码，生产必须叠加三层防线！",
+        "lines": [
+          "# 验证为何不能把 Secret 当加密（任何人有 get secret 权限即可秒解码）:",
+          "kubectl -n kubeforge get secret kubeforge-redis-secret -o jsonpath='{.data.redis-password}' | base64 -d",
+          "# 生产加固: (1) RBAC 禁读 Secret (2) Cloud KMS 加密 etcd (3) External Secrets + Secret Manager"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "row:0:0",
+        "title": "subPath 挂载暗坑",
+        "text": "Nginx 与 Redis 用 subPath 精准覆盖单文件，但改动 ConfigMap 后必须 rollout restart 才生效。",
+        "action": "改配置后重启对应工作负载"
+      },
+      {
+        "num": 2,
+        "zone": "field:1:1",
+        "title": "UI 脱敏 != 底层加密",
+        "text": "控制台用圆点遮挡密码只是前端防窥；切勿把真实生产密码以明文提交进 Git values.yaml。",
+        "action": "用 --set 覆盖默认占位密码"
+      },
+      {
+        "num": 3,
+        "zone": "field:1:2",
+        "title": "按需 secretKeyRef 注入",
+        "text": "Go 与 Redis 均引用同一 Secret 的 redis-password 键，一旦轮换密码必须同步重启两侧 Pod。",
+        "action": "避免 503 auth failed 报错"
+      },
+      {
+        "num": 4,
+        "zone": "panel:2",
+        "title": "生产三层纵深防御",
+        "text": "叠加 RBAC 最小权限、GKE Application-layer KMS 信封加密与 GCP Secret Manager 托管轮换。",
+        "action": "用 kubectl exec 验无默认 Token"
+      }
+    ],
+    "note": "kubeforge-go 与 frontend/redis 均设 automountServiceAccountToken: false，降低容器沦陷后的横向风险。",
+    "footer": "示意图 · 界面分区导览（密码值已严格脱敏，对齐 templates/redis.yaml 与 app.yaml）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "06n_3tier_pod_placement_topology.png",
+    "title": "三层微服务跨双 Worker 反亲和分布、NetworkPolicy 与端口拓扑",
+    "subtitle": "kubeforge-frontend (UID 101) -> kubeforge-go v2.2.0 (UID 10001) -> kubeforge-redis (UID 999) 真实放置与微隔离",
+    "tag": "节点分布与隔离",
+    "ingress_bar": "南向入口 -> Service kubeforge-frontend (:80 -> 8080)  |  /api/ 反代 -> kubeforge-go (:80 -> 8080)  |  RESP2 -> kubeforge-redis (:6379)",
+    "columns": [
+      {
+        "title": "治理与策略层",
+        "role": "ClusterIP · HPA · PDB · NetPol",
+        "spec": "kubeforge 命名空间 (gke-services 10.30.0.0/20)",
+        "accent": "violet",
+        "badge": "Service/策略",
+        "groups": [
+          {
+            "label": "内部 ClusterIP 服务",
+            "accent": "sky",
+            "pods": [
+              { "name": "svc/kubeforge-frontend", "meta": "80 -> 8080 · 挂 ConfigMap nginx", "accent": "sky" },
+              { "name": "svc/kubeforge-go", "meta": "80 -> 8080 · HPA 2..5 (CPU 70%)", "accent": "blue" },
+              { "name": "svc/kubeforge-redis", "meta": "6379 -> 6379 · Headless 兼容", "accent": "amber" }
+            ]
+          },
+          {
+            "label": "零信任微隔离与护盘",
+            "accent": "rose",
+            "pods": [
+              { "name": "NP: kubeforge-redis-only-from-go", "meta": "拦截 frontend -> 6379 | 放行 go", "accent": "rose" },
+              { "name": "NP: kubeforge-go-allow-http", "meta": "仅入站放行 TCP 8080 (/api /metrics)", "accent": "violet" },
+              { "name": "PDB: minAvailable=1 | SM: 15s", "meta": "自愿驱逐护盘 + Prometheus 抓取", "accent": "emerald" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "worker-node-1 (Spot)",
+        "role": "us-central1-a · UBUNTU_CONTAINERD",
+        "spec": "e2-standard-2 (standard 档 4C/16G 合计)",
+        "accent": "emerald",
+        "badge": "Worker A",
+        "groups": [
+          {
+            "label": "无状态主副本（反亲和分散）",
+            "accent": "emerald",
+            "pods": [
+              { "name": "kubeforge-frontend-pod-a", "meta": "Nginx v1.0.0 · UID 101 · 8080", "accent": "sky" },
+              { "name": "kubeforge-go-pod-a (v2.2.0)", "meta": "UID 10001 · 25m/32Mi..150m/64Mi", "accent": "blue" }
+            ]
+          },
+          {
+            "label": "有状态数据层（单副本 StatefulSet）",
+            "accent": "amber",
+            "pods": [
+              { "name": "kubeforge-redis-0 (唯一)", "meta": "7.2-alpine · UID 999 · TCP 6379", "accent": "amber" }
+            ]
+          }
+        ],
+        "disks": ["redis-conf (ConfigMap subPath)", "redis-data (emptyDir 实验卷)"]
+      },
+      {
+        "title": "worker-node-2 (Spot)",
+        "role": "us-central1-a · UBUNTU_CONTAINERD",
+        "spec": "preferred podAntiAffinity weight=100",
+        "accent": "emerald",
+        "badge": "Worker B",
+        "groups": [
+          {
+            "label": "无状态热备副本（单节点挂了无损）",
+            "accent": "emerald",
+            "pods": [
+              { "name": "kubeforge-frontend-pod-b", "meta": "Nginx v1.0.0 · UID 101 · 8080", "accent": "sky" },
+              { "name": "kubeforge-go-pod-b (v2.2.0)", "meta": "UID 10001 · readOnlyRootFS=true", "accent": "blue" }
+            ]
+          },
+          {
+            "label": "跨节点允许直连 Redis 6379",
+            "accent": "cyan",
+            "pods": [
+              { "name": "go-pod-b -> redis-0:6379", "meta": "放行 (标签 app=kubeforge-go)", "accent": "emerald" },
+              { "name": "frontend-pod-b -> redis-0:6379", "meta": "阻断! Operation timed out", "accent": "rose" }
+            ]
+          }
+        ],
+        "disks": ["nginx-conf (ConfigMap subPath)", "无 SA Token (automount=false)"]
+      }
+    ],
+    "daemonsets": [
+      { "name": "calico-node", "meta": "强制执行 NetPol", "accent": "rose" },
+      { "name": "alloy (日志)", "meta": "采集 JSON stdout", "accent": "cyan" },
+      { "name": "kube-proxy", "meta": "维护 Service 转发", "accent": "slate" },
+      { "name": "node-exporter", "meta": "节点 CPU/内存指标", "accent": "sky" },
+      { "name": "gke-metrics-agent", "meta": "HPA / 控制台监控", "accent": "slate" }
+    ],
+    "bottom_compare": "安全底线：三层全部 runAsNonRoot (101 / 10001 / 999) + automountServiceAccountToken=false  |  kubeforge-go 额外 drop ALL Capabilities",
+    "note": "podAntiAffinity 仅对 kubeforge-go 配置了 preferred(软反亲和) weight=100，若仅剩 1 台节点仍可兜底调度；生产高可用 Redis 需多副本 + PVC。",
+    "footer": "对齐 deploy/helm/kube-forge/templates/{frontend,app,redis}.yaml（需 --enable-network-policy）"
+  },
+  {
+    "type": "step_guide",
+    "output": "06o_3probes_lifecycle_step_guide.png",
+    "title": "三探针与 preStop 四阶段生命周期协同与避坑卡片",
+    "subtitle": "把 startupProbe / readinessProbe / livenessProbe / preStop 各司其职，彻底消除发版 502 与级联重启雪崩",
+    "tag": "生命周期 2x2 SOP",
+    "layout": "2x2",
+    "card_height": 262,
+    "steps": [
+      {
+        "num": 1,
+        "title": "startupProbe 慢启动保护期",
+        "badge": "防启动误杀",
+        "accent": "sky",
+        "where": "容器刚启动 -> 首次返 200 前",
+        "desc": "在 startupProbe 首次成功前，kubelet 暂停执行 liveness 与 readiness。给足最多 12x5s = 60s 的预热窗口，不必为了慢启动把 liveness 延迟拉长。",
+        "cmd": "httpGet: {path: /healthz, port: http} | periodSeconds: 5, failureThreshold: 12",
+        "verify": "首次 200 后移交阶段 2/3，RESTARTS=0"
+      },
+      {
+        "num": 2,
+        "title": "readinessProbe 摘流不杀 Pod",
+        "badge": "外部依赖探测",
+        "accent": "emerald",
+        "where": "持续运行期（每 5s 一次）",
+        "desc": "当 REDIS_REQUIRED=true 时 /readyz 主动 Ping Redis；断连立即返 503，EndpointSlice 自动摘掉该 Pod IP。等 Redis 恢复自动重新接客，全程零重启！",
+        "cmd": "httpGet: {path: /readyz, port: http} | initialDelay: 3s, period: 5s, fail: 3",
+        "verify": "故障时 Pod 变 0/1 Running 但 RESTARTS 仍为 0"
+      },
+      {
+        "num": 3,
+        "title": "livenessProbe 仅查进程死活",
+        "badge": "严禁连 Redis",
+        "accent": "rose",
+        "where": "持续运行期（每 10s 一次）",
+        "desc": "失败 3 次（~30s）会直接重启容器！因此 /healthz 绝不能耦合 Redis 或外部 DB，否则 Redis 抖动 30s 会触发全站 Pod 级联重启风暴。",
+        "cmd": "httpGet: {path: /healthz, port: http} | initialDelay: 5s, period: 10s, fail: 3",
+        "verify": "仅进程真死锁时才重启自愈"
+      },
+      {
+        "num": 4,
+        "title": "preStop + SIGTERM 优雅停机",
+        "badge": "发版零 502",
+        "accent": "amber",
+        "where": "滚动升级 / 缩容删 Pod 时",
+        "desc": "K8s 摘流与发 SIGTERM 是并行的！preStop 先 sleep 5 等 kube-proxy/网关刷新完路由，Go 服务再留 50s 排空在途请求（总宽限 60s）。",
+        "cmd": "preStop: [\"/bin/sh\", \"-c\", \"sleep 5\"] | terminationGracePeriodSeconds: 60",
+        "verify": "滚动发版压测期间零 502/连接断开"
+      }
+    ],
+    "note": "避坑口诀：启动靠 startup、摘流靠 readiness、死锁才靠 liveness、发版零抖动靠 preStop + 优雅停机。",
+    "footer": "对齐 deploy/helm/kube-forge/templates/app.yaml 与 app-go/cmd/server/main.go"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "06p_qos_classes_matrix.png",
+    "title": "K8s 三大 QoS 类别对照：判定规则、资源配置与驱逐顺序",
+    "subtitle": "节点内存告急时 kubelet 按 BestEffort -> Burstable -> Guaranteed 顺序驱逐；CPU 超限仅节流，内存超限必杀 137",
+    "tag": "QoS 驱逐矩阵",
+    "columns": [
+      {
+        "title": "BestEffort",
+        "sub": "最低保障 · 无资源声明",
+        "accent": "rose",
+        "badge": "第 1 个被杀",
+        "items": [
+          { "k": "触发判定条件", "v": "Pod 内【所有容器】均未配置\nCPU 和内存的 requests 与 limits" },
+          { "k": "内存压力驱逐顺序", "v": "最先被驱逐 (Evict Priority #1)\n适合临时调试或可丢弃批任务" },
+          { "k": "超限行为差异", "v": "可无限抢占空闲资源；节点一旦\n内存告急立刻第一个被牺牲" },
+          { "k": "典型场景", "v": "无限制临时 busybox 调试 Pod\n严禁用于线上核心微服务" }
+        ]
+      },
+      {
+        "title": "Burstable",
+        "sub": "弹性突发 · 本项目默认档",
+        "accent": "amber",
+        "badge": "第 2 个被杀",
+        "recommended": true,
+        "items": [
+          { "k": "触发判定条件", "v": "只配了部分字段，或存在任意容器\nrequests < limits（弹性预留）" },
+          { "k": "内存压力驱逐顺序", "v": "BestEffort 杀光后才轮到它 (#2)\n按内存超支 request 比例排序" },
+          { "k": "本项目真实配置", "v": "go: req 25m/32Mi < lim 150m/64Mi\nfrontend: 20m/24Mi < 100m/48Mi\nredis: 25m/32Mi < 100m/96Mi" },
+          { "k": "超限行为差异", "v": "CPU 超 150m 仅 CFS 节流变慢；\n内存超 64Mi 必触发 OOMKilled (137)" }
+        ]
+      },
+      {
+        "title": "Guaranteed",
+        "sub": "最高保障 · 资源全锁死",
+        "accent": "emerald",
+        "badge": "最后被杀",
+        "items": [
+          { "k": "触发判定条件", "v": "Pod 内【每个容器】都设了 CPU+内存\n且 requests 严格等于 limits" },
+          { "k": "内存压力驱逐顺序", "v": "受最高等级保护 (#3 最后才杀)\n除非系统级守护进程或超出 limit" },
+          { "k": "性能优势", "v": "可搭配 kubelet static CPU 策略\n独占绑核，减少上下文切换抖动" },
+          { "k": "典型场景", "v": "生产核心数据库 / 支付核心链路\n需提前预估峰值以防资源浪费" }
+        ]
+      }
+    ],
+    "note": "用 kubectl -n kubeforge get pods -o custom-columns=\"NAME:.metadata.name,QOS:.status.qosClass\" 一秒验证真实档位；redis 配 maxmemory 64mb < limit 96Mi 防 OOMKilled。",
+    "footer": "对齐 deploy/helm/kube-forge/values.yaml 与 K8s 官方 QoS Class 驱逐机制"
+  },
+  {
+    "type": "arch_flow",
+    "output": "06q_helm_release_upgrade_flow.png",
+    "title": "Helm 四步发布与回滚闭环：template -> lint -> upgrade -> rollback",
+    "subtitle": "把「离线渲染预检 -> 语法门禁 -> 原子升级 --wait -> 异常秒级回退」固化为可重复肌肉记忆",
+    "tag": "Helm 发布闭环",
+    "row_gap": 78,
+    "rows": [
+      {
+        "label": "发布前\n离线门禁",
+        "accent": "sky",
+        "height": 156,
+        "gap_x": 86,
+        "nodes": [
+          {
+            "id": "tmpl",
+            "title": "helm template 渲染预检",
+            "badge": "第 1 步",
+            "num": 1,
+            "accent": "sky",
+            "body": "离线把 Chart + values.yaml 展开\n不连集群，肉眼核对 image.tag\nv2.2.0、探针、端口与 NetPol"
+          },
+          {
+            "id": "lint",
+            "title": "helm lint 语法校验",
+            "badge": "第 2 步",
+            "num": 2,
+            "accent": "blue",
+            "body": "自动扫描 YAML 缩进、缺失字段\n与弃用 API；确保 0 failed\n避免半截清单把线上搞残"
+          },
+          {
+            "id": "upg",
+            "title": "helm upgrade --install",
+            "badge": "第 3 步",
+            "num": 3,
+            "accent": "emerald",
+            "highlight": true,
+            "body": "幂等发布 kubeforge-go 至 kubeforge\n加 --wait --timeout 5m 等就绪\n用 --set 传密码绝不入 Git"
+          }
+        ]
+      },
+      {
+        "label": "验证与\n回滚闭环",
+        "accent": "amber",
+        "height": 156,
+        "gap_x": 86,
+        "nodes": [
+          {
+            "id": "fix",
+            "title": "修正 Chart / Values 再发",
+            "badge": "闭环收敛",
+            "accent": "violet",
+            "body": "定位镜像 tag、Secret 或探针根因\n修改仓库 Git 清单与 values.yaml\n严禁手工 kubectl edit 漂移"
+          },
+          {
+            "id": "rb",
+            "title": "helm rollback 秒级回退",
+            "badge": "第 4 步",
+            "num": 4,
+            "accent": "rose",
+            "body": "执行 helm rollback kubeforge-go\n<prev_rev> -n kubeforge\n秒级切回上一稳定 Secret 快照"
+          },
+          {
+            "id": "verify",
+            "title": "健康巡检 & History 留档",
+            "badge": "放行门禁",
+            "accent": "amber",
+            "body": "helm history 核对 REVISION 版本\n验证 /api/items backend=redis\n与 HPA / PDB / NetPol 全正常"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "tmpl", "to": "lint", "label": "展开 YAML", "accent": "sky" },
+      { "from": "lint", "to": "upg", "label": "0 Error", "accent": "blue" },
+      { "from": "upg", "to": "verify", "label": "--wait 验收", "accent": "emerald" },
+      { "from": "verify", "to": "rb", "label": "异常触发回滚", "accent": "rose" },
+      { "from": "rb", "to": "fix", "label": "恢复旧版本", "accent": "amber" },
+      { "from": "fix", "to": "tmpl", "label": "重新预检", "accent": "violet" }
+    ],
+    "note": "Release 历史以 Secret 形式存于 kubeforge 命名空间；若第 08 册接入 Argo CD，回滚应优先走 git revert 避免状态漂移。",
+    "footer": "对齐 tutorials/06 第 5.1 & 9.2 节（helm release: kubeforge-go, Chart v0.2.0, values tag v2.2.0）"
+  },
+  {
+    "type": "step_guide",
+    "output": "06r_netpol_debug_step_guide.png",
+    "title": "NetworkPolicy 零信任验证 4 步 SOP：阻断 frontend 越权，放行 go 直连",
+    "subtitle": "apply 成功不等于真的拦住了！必须同时完成「前置插件核查 + 反例超时拦截 + 正例 open 放行」双端验收",
+    "tag": "微隔离 2x2 SOP",
+    "layout": "2x2",
+    "card_height": 262,
+    "steps": [
+      {
+        "num": 1,
+        "title": "核对 GKE 已启用策略引擎",
+        "badge": "前置硬条件",
+        "accent": "sky",
+        "where": "管理机 k8s-mgr 终端 A",
+        "desc": "GKE 若未开启 --enable-network-policy 或 Dataplane V2，NetworkPolicy 只存进 etcd 却不会丢弃任何包！动手测试前先查集群开关。",
+        "cmd": "gcloud container clusters describe k8s-learn-gke --zone=us-central1-a --format=\"value(networkPolicy.enabled)\"",
+        "verify": "输出 True（否则策略处于空壳不生效状态）"
+      },
+      {
+        "num": 2,
+        "title": "检查策略选择器与白名单",
+        "badge": "审规则目标",
+        "accent": "violet",
+        "where": "kubeforge 命名空间",
+        "desc": "确认门禁挂在 app=kubeforge-redis 的 Ingress 方向，且 from 白名单仅允许挂着 app=kubeforge-go 标签的 Pod 访问 TCP 6379。",
+        "cmd": "kubectl -n kubeforge describe networkpolicy kubeforge-redis-only-from-go",
+        "verify": "PodSelector 为 app=kubeforge-redis，端口 6379/TCP"
+      },
+      {
+        "num": 3,
+        "title": "反例测试：frontend 越权拦截",
+        "badge": "必须超时!",
+        "accent": "rose",
+        "where": "临时 Pod (app=kubeforge-frontend)",
+        "desc": "模拟前端 Nginx 被攻破后尝试横向直连 Redis 6379；加 -w 3 设 3 秒超时并配合 --rm 用完即删不留垃圾 Pod。",
+        "cmd": "kubectl -n kubeforge run np-test-blocked --rm -it --restart=Never --labels=\"app=kubeforge-frontend\" --image=busybox:1.36 -- nc -zv -w 3 kubeforge-redis 6379",
+        "verify": "Operation timed out（若显示 open 说明隔离失效!）"
+      },
+      {
+        "num": 4,
+        "title": "正例测试：go 服务白名单放行",
+        "badge": "必须 open!",
+        "accent": "emerald",
+        "where": "临时 Pod (app=kubeforge-go)",
+        "desc": "模拟合法的 Tier 2 Go API 副本连接 Redis 6379，证明我们没有「把门锁死到连自己人都进不去」。若以后加 Egress 规则务必放行 DNS 53！",
+        "cmd": "kubectl -n kubeforge run np-test-allowed --rm -it --restart=Never --labels=\"app=kubeforge-go\" --image=busybox:1.36 -- nc -zv -w 3 kubeforge-redis 6379",
+        "verify": "kubeforge-redis (10.30.x.x:6379) open"
+      }
+    ],
+    "note": "正反双测缺一不可！只有同时看到 blocked=timed out 且 allowed=open，才算真正通过 GKE 零信任微隔离验收。",
+    "footer": "对齐 tutorials/06 第 7.1-7.2 节与 deploy/helm/kube-forge/templates/redis.yaml"
+  }
+]

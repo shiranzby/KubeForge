@@ -1,0 +1,624 @@
+[
+  {
+    "type": "comparison_matrix",
+    "output": "20b_plg_loki_vs_elfk_architecture.png",
+    "title": "EFK vs ELFK vs PLG (Grafana Loki)：三大日志栈 10 维选型对决",
+    "subtitle": "核心差异不在 UI，而在“全文倒排索引”与“只索引低基数 Label”两种截然不同的存储哲学",
+    "tag": "第 20 册 · 选型矩阵",
+    "columns": [
+      {
+        "title": "精简 EFK (直连)",
+        "sub": "Filebeat -> ES -> Kibana",
+        "accent": "amber",
+        "badge": "小规模",
+        "items": [
+          { "k": "索引模型", "v": "全量正文倒排索引\n检索极快，但吃内存和磁盘" },
+          { "k": "抗风暴削峰", "v": "弱! 故障 ERROR 暴增时直冲 ES\n易触发 429 拒收与 JVM Full GC" },
+          { "k": "内存消耗", "v": "高 (单节点 ES+Kibana ~2-4 GiB)" },
+          { "k": "磁盘膨胀率", "v": "原文 1.2x - 2.0x" },
+          { "k": "适用场景", "v": "中小流量全文检索与简单 POC" }
+        ]
+      },
+      {
+        "title": "企业级 ELFK (本册)",
+        "sub": "Filebeat -> Kafka -> Logstash -> ES",
+        "accent": "blue",
+        "badge": "削峰强审计",
+        "recommended": true,
+        "items": [
+          { "k": "索引模型", "v": "全量倒排索引 + 结构化 ETL\n支持复杂多字段聚合仪表盘" },
+          { "k": "抗风暴削峰", "v": "最强! Kafka 磁盘缓冲扛数小时积压\n可同时扇出给风控/Flink/冷备" },
+          { "k": "内存消耗", "v": "最高 (logging-efk req ~3.0G/lim 6.3G\n+ Kafka 集群 ~2.5 GiB)" },
+          { "k": "磁盘膨胀率", "v": "原文 1.2x - 2.0x + Kafka 留存" },
+          { "k": "适用场景", "v": "核心交易流水、安全审计 SOC、合规留存" }
+        ]
+      },
+      {
+        "title": "PLG / Loki (第 09 册)",
+        "sub": "Alloy -> Loki -> Grafana",
+        "accent": "emerald",
+        "badge": "极致降本",
+        "recommended": true,
+        "items": [
+          { "k": "索引模型", "v": "只索引低基数 Label (ns/app)\n严禁将 trace_id/IP 做成 Label!" },
+          { "k": "抗风暴削峰", "v": "中等 (靠 WAL/内存; 超大集群可前挂 Kafka)" },
+          { "k": "内存消耗", "v": "极低 (Go 无 JVM，单体 ~200-512 MiB\n比 ELFK 省 5-10 倍内存!)" },
+          { "k": "磁盘膨胀率", "v": "原文 0.1x - 0.3x (直存 GCS/S3/Ceph RGW)" },
+          { "k": "适用场景", "v": "日常 K8s 微服务排障、预算敏感云原生团队" }
+        ]
+      }
+    ],
+    "note": "大厂主流采用双轨分层：80% 日常微服务日志进 Loki/ClickHouse 省账单，20% 强合规/安全审计交易日志进 ELFK。"
+  },
+  {
+    "type": "arch_flow",
+    "output": "20c_filebeat_kafka_logstash_es_backpressure.png",
+    "title": "ELFK 削峰填谷全链路数据流：如何扛住故障日志风暴不雪崩？",
+    "subtitle": "从 GKE containerd 软链日志到 Elasticsearch 倒排索引落盘，每一步都在解耦与防丢",
+    "tag": "第 20 册 · 数据流",
+    "rows": [
+      {
+        "label": "采集与缓冲\n(抗洪峰核心)",
+        "accent": "amber",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "log",
+            "title": "Node /var/log/pods/*.log",
+            "badge": "软链坑!",
+            "body": "/var/log/containers/*.log 只是软链\n真实数据在 /var/log/pods/\n必挂整个 /var/log (readOnly)",
+            "accent": "rose",
+            "num": 1
+          },
+          {
+            "id": "fb",
+            "title": "Filebeat 8.15 DaemonSet",
+            "badge": "gzip 压缩",
+            "body": "filestream + container 解析器\nround_robin 分散写 3 个分区\n压缩省 60-80% 带宽; acks=1",
+            "accent": "emerald",
+            "num": 2
+          },
+          {
+            "id": "kf",
+            "title": "Kafka: kubeforge-logs",
+            "badge": "3分区 / RF=2",
+            "body": "middleware 命名空间 (第 15 册)\n磁盘顺序写吞吐十万级/秒\n下游停机数小时数据也不丢!",
+            "accent": "amber",
+            "num": 3,
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "ETL 与检索\n(平稳消费)",
+        "accent": "blue",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "ls",
+            "title": "Logstash 8.15 (Deployment)",
+            "badge": "group_id",
+            "body": "group: logstash-elfk (可扩至 3 副本)\n按自身消化节奏拉取防打爆 ES\njson 解析入 app.* + 盖 pipeline 水印",
+            "accent": "blue",
+            "num": 4
+          },
+          {
+            "id": "es",
+            "title": "Elasticsearch 8.15.3 (STS)",
+            "badge": "Xms=Xmx=1g",
+            "body": "Bulk 写入按日索引 kubeforge-logs-*\n必调 vm.max_map_count=262144\n留足 Page Cache 加速 Lucene",
+            "accent": "violet",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "kb",
+            "title": "Kibana 8.15.3 (zh-CN)",
+            "badge": ":5601",
+            "body": "Data View: kubeforge-logs-*\nKQL 秒级筛 app.status>=500\n按 app.trace_id 联动第 21 册 APM",
+            "accent": "cyan",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "log", "to": "fb", "label": "tail 位点" },
+      { "from": "fb", "to": "kf", "label": "FQDN :9092" },
+      { "from": "kf", "to": "ls", "label": "平稳拉取", "color": "#d97706" },
+      { "from": "ls", "to": "es", "label": "Bulk :9200" },
+      { "from": "es", "to": "kb", "label": "REST 检索" }
+    ],
+    "note": "ELFK 第一黄金告警指标不是 ES CPU，而是 Kafka 消费者组 logstash-elfk 的 Lag（积压持续上涨说明 Logstash 或 ES 已成瓶颈）。"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "20d_logstash_grok_json_filter_anatomy.png",
+    "title": "Logstash 清洗管道逐行解剖：双层 JSON 解析与防 Mapping 爆炸",
+    "subtitle": "对照 labs/07-efk-elfk/logstash-pipeline.yaml，同时兼容直写 Kafka JSON 与 Filebeat 容器信封",
+    "tag": "第 20 册 · 管道解剖",
+    "file_label": "labs/07-efk-elfk/logstash-pipeline.yaml (logstash.conf)",
+    "lines": [
+      "input {",
+      "  kafka {",
+      "    bootstrap_servers => \"kafka.middleware.svc.cluster.local:9092\"",
+      "    topics => [\"kubeforge-logs\"]",
+      "    group_id => \"logstash-elfk\"",
+      "    auto_offset_reset => \"earliest\"",
+      "    codec => json",
+      "  }",
+      "}",
+      "filter {",
+      "  if [message] =~ /^\\{.*\\}$/ {",
+      "    json {",
+      "      source => \"message\"",
+      "      target => \"app\"",
+      "      skip_on_invalid_json => true",
+      "    }",
+      "  }",
+      "  mutate {",
+      "    add_field => { \"pipeline\" => \"filebeat-kafka-logstash-es\" }",
+      "  }",
+      "}",
+      "output {",
+      "  elasticsearch {",
+      "    hosts => [\"http://elasticsearch.logging-efk.svc.cluster.local:9200\"]",
+      "    index => \"kubeforge-logs-%{+YYYY.MM.dd}\"",
+      "  }",
+      "}"
+    ],
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 7,
+        "accent": "amber",
+        "title": "跨命名空间消费与 offset",
+        "text": "跨 NS 必写完整 FQDN。group_id 扩 3 副本即可 3 倍并行消费 3 个分区；earliest 确保不漏启动前的积压冒烟消息。"
+      },
+      {
+        "line_start": 11,
+        "line_end": 16,
+        "accent": "blue",
+        "title": "target => \"app\" 防字段爆炸",
+        "text": "Filebeat 发出的业务 JSON 嵌在 [message] 字符串里；解析进 app.* 子对象隔离类型冲突，skip_on_invalid_json 防堆栈文本崩管道。"
+      },
+      {
+        "line_start": 18,
+        "line_end": 20,
+        "accent": "emerald",
+        "title": "管道水印溯源验证",
+        "text": "打标 pipeline=filebeat-kafka-logstash-es，在 Kibana Discover 一眼验真每条文档确实穿过 Kafka -> Logstash。"
+      },
+      {
+        "line_start": 23,
+        "line_end": 26,
+        "accent": "violet",
+        "title": "按日滚动建索引",
+        "text": "按 UTC YYYY.MM.dd 落盘，配合 ILM 策略自动滚转/合并段/30 天过期删除；非结构化老日志可叠加 grok 匹配正则提取。"
+      }
+    ],
+    "note": "ES 同名字段先写字符串再写对象会报 mapper_parsing_exception；务必配合 Index Template 约束核心字段类型。"
+  },
+  {
+    "type": "terminal_board",
+    "output": "20e_live_es_indexed_doc_evidence_annotated.png",
+    "title": "实测 evidence/28：Elasticsearch 8.15 真实入库文档逐字段标注",
+    "subtitle": "来自第 15 册 Kafka 冒烟测试的 JSON 消息被 Logstash 自动消费打标并成功落盘至按日索引",
+    "tag": "第 20 册 · 证据标注",
+    "term_title": "<user>@k8s-mgr: evidence/28-elfk-pipeline.txt (lines 55-87)",
+    "evidence": {
+      "file": "28-elfk-pipeline.txt",
+      "start": 55,
+      "end": 87,
+      "max_chars": 88
+    },
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 8,
+        "title": "2ms 极速分片检索",
+        "text": "took=2ms，1/1 主分片查询成功无失败。注：单节点下副本分片无处安放故 cluster health 显示 yellow（正常现象）。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 18,
+        "title": "按日索引与全局 _id",
+        "text": "自动写入 kubeforge-logs-2026.12.22 (pri=1, rep=1, 7.5kb)，生成唯一文档 ID bF-Hn6IBHlIQlctUJKrG。"
+      },
+      {
+        "line_start": 21,
+        "line_end": 28,
+        "title": "真实管道水印与原始报文",
+        "text": "msg=hello-kafka-zk 与 ts 被 codec=>json 提取；event.original 留存原文审计；pipeline=filebeat-kafka-logstash-es 证实走完全链路！"
+      }
+    ],
+    "note": "溯源透明：本样本源自第 15 册写入 Kafka 的冒烟消息；并发运行 kubeforge-go 时 Filebeat 亦会推入同主题入 app.*。",
+    "footer": "真实来源：evidence/28-elfk-pipeline.txt 第 55-87 行（Elasticsearch _search 返回原文）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "20f_es_ilm_rollover_sizing.png",
+    "title": "ES 生产防爆护城河：ILM 五阶段生命周期与三大磁盘水位线",
+    "subtitle": "没有 ILM 的 Elasticsearch 就是定时炸弹：掌握 10-50 GiB 分片黄金大小与 95% 只读锁急救",
+    "tag": "第 20 册 · 容灾防爆",
+    "rows": [
+      {
+        "label": "ILM 自动\n生命周期",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "hot",
+            "title": "Hot 热阶段 (0-3d)",
+            "badge": "NVMe/SSD",
+            "body": "高频写入 + 活跃查询\n30GB 或 1d 自动 rollover\n单主分片维持 10-50 GiB",
+            "accent": "rose",
+            "num": 1
+          },
+          {
+            "id": "warm",
+            "title": "Warm 温阶段 (3-14d)",
+            "badge": "只读降副本",
+            "body": "forcemerge 合并至 1 段\n设 readonly 释放合并 I/O",
+            "accent": "amber"
+          },
+          {
+            "id": "cold",
+            "title": "Cold/Frozen (14-180d)",
+            "badge": "对象存储",
+            "body": "searchable snapshot\n挂 GCS/S3/Ceph 省 50%+ 成本",
+            "accent": "blue"
+          },
+          {
+            "id": "del",
+            "title": "Delete 删除 (>30d)",
+            "badge": "自动回收",
+            "body": "按合规周期自动删索引\n彻底杜绝盘满宕机事故",
+            "accent": "slate"
+          }
+        ]
+      },
+      {
+        "label": "磁盘水位线\n& 急救三连",
+        "accent": "rose",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "w85",
+            "title": "Low 低水位 85%",
+            "badge": "停分新分片",
+            "body": "停止向该节点分配新分片\n新索引可能开始卡 yellow",
+            "accent": "amber",
+            "num": 2
+          },
+          {
+            "id": "w90",
+            "title": "High 高水位 90%",
+            "badge": "主动迁分片",
+            "body": "ES 主动将分片搬向较空节点\n跨节点网络与磁盘 I/O 飙升",
+            "accent": "amber"
+          },
+          {
+            "id": "w95",
+            "title": "Flood 洪泛 95% (停写!)",
+            "badge": "只读锁定",
+            "body": "自动加 read_only_allow_delete:true\nLogstash 狂报 429 彻底停写!",
+            "accent": "rose",
+            "num": 3,
+            "highlight": true
+          },
+          {
+            "id": "unlk",
+            "title": "急救解锁步骤",
+            "badge": "手动复位",
+            "body": "1) 删老索引降至 <85%\n2) PUT /_all/_settings 设\nread_only_allow_delete: null",
+            "accent": "emerald"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "hot", "to": "warm", "label": "rollover" },
+      { "from": "warm", "to": "cold", "label": "冷迁" },
+      { "from": "cold", "to": "del", "label": "到期" },
+      { "from": "w85", "to": "w90", "label": "续涨", "color": "#d97706" },
+      { "from": "w90", "to": "w95", "label": "95%!", "color": "#e11d48" },
+      { "from": "w95", "to": "unlk", "label": "清理后解锁", "color": "#059669" }
+    ],
+    "note": "堆内存三大铁律：Xms == Xmx、不超过容器上限 50% (留给 Page Cache)、大机器单实例 <=31GB 保住 Compressed OOPs。"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "21c_w3c_traceparent_sw8_header_anatomy.png",
+    "title": "跨进程追踪上下文解码：W3C traceparent 与 SkyWalking sw8 逐段拆解",
+    "subtitle": "对照 app-go/cmd/server/main.go 真实 extractTraceID 源码，彻底看懂双协议如何兼容统一 trace_id",
+    "tag": "第 21 册 · 协议解剖",
+    "file_label": "app-go/cmd/server/main.go (lines 163-184) + Header specs",
+    "lines": [
+      "# [A] W3C Trace Context (standard, OTel/Jaeger/Tempo/Envoy):",
+      "traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+      "#             |  |<-------- 32hex trace-id ------>|<-16hex span->|flags",
+      "# [B] Apache SkyWalking v3 (8 hyphen-separated Base64 fields):",
+      "sw8: 1-<traceId_b64>-<segId_b64>-<spanId>-<svc_b64>-<inst_b64>-<ep_b64>-<peer_b64>",
+      "",
+      "func extractTraceID(h http.Header) string {",
+      "    if tp := strings.TrimSpace(h.Get(\"traceparent\")); tp != \"\" {",
+      "        parts := strings.Split(tp, \"-\")",
+      "        if len(parts) == 4 && len(parts[1]) == 32 {",
+      "            return strings.ToLower(parts[1])",
+      "        }",
+      "    }",
+      "    if sw8 := strings.TrimSpace(h.Get(\"sw8\")); sw8 != \"\" {",
+      "        parts := strings.Split(sw8, \"-\")",
+      "        if len(parts) >= 2 {",
+      "            raw, err := base64.StdEncoding.DecodeString(parts[1])",
+      "            if err == nil && len(raw) > 0 {",
+      "                return string(raw)",
+      "            }",
+      "        }",
+      "    }",
+      "    if x := strings.TrimSpace(h.Get(\"X-Trace-ID\")); x != \"\" { return x }",
+      "    return randomHex(16)",
+      "}"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 3,
+        "accent": "blue",
+        "title": "W3C traceparent (国际标准)",
+        "text": "固定 4 段：version(00) + 32 位 hex trace-id + 16 位 hex parent/span-id + flags(01=采样)。跨云跨语言零锁定！"
+      },
+      {
+        "line_start": 4,
+        "line_end": 5,
+        "accent": "violet",
+        "title": "SkyWalking sw8 (8 段 Base64)",
+        "text": "额外携带上游 Service/Instance/Endpoint/Peer 信息，OAP 无需反查上游即可即时画出拓扑边。注意字段 2 须为合法标准 Base64！"
+      },
+      {
+        "line_start": 8,
+        "line_end": 13,
+        "accent": "emerald",
+        "title": "优先级 1: W3C traceparent",
+        "text": "严格校验 4 段且第 2 段长度为 32，统一转小写防止 Loki/Kibana 大小写检索漏查。"
+      },
+      {
+        "line_start": 14,
+        "line_end": 24,
+        "accent": "amber",
+        "title": "优先级 2-4: sw8 / X-Trace-ID / 随机",
+        "text": "依次解码 sw8 第 2 段、读自定义 X-Trace-ID，若全无则用 crypto/rand randomHex(16) 兜底，保证每条日志永不缺 trace_id。"
+      }
+    ],
+    "note": "异步 MQ (Kafka/RabbitMQ) 与 Go goroutine 不会自动透传 HTTP Header：须写入 MQ Headers 或显式传递 context.Context。"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "21d_go_middleware_trace_log_correlation.png",
+    "title": "kubeforge-go v2.2.0 中间件解剖：指标 + 响应头 + JSON 日志三合一绑定",
+    "subtitle": "对照 app-go/cmd/server/main.go 真实 withObservability：如何低基数打指标又把 trace_id 刻进每一条日志？",
+    "tag": "第 21 册 · 源码精讲",
+    "file_label": "app-go/cmd/server/main.go (lines 212-253)",
+    "lines": [
+      "func (s *server) withObservability(route string, next http.HandlerFunc) http.HandlerFunc {",
+      "    return func(w http.ResponseWriter, r *http.Request) {",
+      "        start := time.Now()",
+      "        inFlight.Inc(); defer inFlight.Dec()",
+      "        rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}",
+      "        reqID := r.Header.Get(\"X-Request-ID\")",
+      "        if reqID == \"\" { reqID = newReqID() }",
+      "        traceID := extractTraceID(r.Header)",
+      "        rec.Header().Set(\"X-Request-ID\", reqID)",
+      "        rec.Header().Set(\"X-Trace-ID\", traceID)",
+      "        next(rec, r)",
+      "        dur := time.Since(start)",
+      "        codeStr := strconv.Itoa(rec.status)",
+      "        reqTotal.WithLabelValues(r.Method, route, codeStr).Inc()",
+      "        reqDuration.WithLabelValues(r.Method, route).Observe(dur.Seconds())",
+      "        entry := map[string]any{",
+      "            \"timestamp\":  time.Now().UTC().Format(time.RFC3339Nano),",
+      "            \"level\":      levelFor(rec.status),",
+      "            \"request_id\": reqID,",
+      "            \"trace_id\":   traceID,",
+      "            \"method\":     r.Method, \"path\": r.URL.Path,",
+      "            \"status\":     rec.status, \"latency_ms\": dur.Milliseconds(),",
+      "            \"version\":    s.appVersion, \"git_sha\": s.gitSHA,",
+      "        }",
+      "        b, _ := json.Marshal(entry); log.Println(string(b))",
+      "    }",
+      "}"
+    ],
+    "callouts": [
+      {
+        "line_start": 8,
+        "line_end": 10,
+        "accent": "sky",
+        "title": "写回响应头方便前端报障",
+        "text": "立刻把 X-Request-ID 与 X-Trace-ID 塞进 HTTP 响应头，用户 F12 或 curl -i 截图即可反向定位后端唯一日志。"
+      },
+      {
+        "line_start": 14,
+        "line_end": 15,
+        "accent": "emerald",
+        "title": "Prometheus 低基数路由模板",
+        "text": "刻意使用 route 模板而非原始 r.URL.Path 打 label，绝不把 trace_id 塞进 Prometheus label，防止时序库内存爆炸！"
+      },
+      {
+        "line_start": 16,
+        "line_end": 25,
+        "accent": "violet",
+        "title": "结构化单行 JSON 日志",
+        "text": "每条 stdout 日志同时带上 trace_id / request_id / status / latency_ms / version / git_sha，供 Loki 或 ELFK 毫秒检索。"
+      }
+    ],
+    "note": "透明边界：当前 demo 版在入口完成 trace_id 提取与日志关联；生产建议接入 otelhttp.NewHandler/NewTransport 自动发 Span。"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "21e_skywalking_vs_pinpoint_hbase_arch.png",
+    "title": "APM 全链路追踪四大方案对比：SkyWalking vs Pinpoint vs Tempo vs OTel",
+    "subtitle": "GKE 同场实测结论：为什么新建云原生微服务几乎一边倒转向 OTel + SkyWalking / Tempo？",
+    "tag": "第 21 册 · 选型矩阵",
+    "columns": [
+      {
+        "title": "SkyWalking 9.7.0",
+        "sub": "实测 2 Pod / 95s 就绪 (RESTARTS 0)",
+        "accent": "blue",
+        "badge": "综合首选",
+        "recommended": true,
+        "items": [
+          { "k": "核心存储", "v": "BanyanDB / ES 8 / H2 (仅实验)" },
+          { "k": "协议端口", "v": "gRPC :11800 + REST :12800 (极简)\n支持 sw8 / Zipkin / OTel" },
+          { "k": "多语言生态", "v": "Java/Go/Python/Node/Envoy 全覆盖" },
+          { "k": "K8s 部署开销", "v": "低 (~1.2-2 GiB, limits 2 GiB)\n拓扑/告警/中文文档开箱即用" }
+        ]
+      },
+      {
+        "title": "Pinpoint 2.5.4 + HBase",
+        "sub": "实测 3 JVM Pod (Web 重启 3 次!)",
+        "accent": "rose",
+        "badge": "重型 Java",
+        "items": [
+          { "k": "核心存储", "v": "强绑定 HBase + ZooKeeper\n(内嵌 hirb.rb 建表冷启动极慢)" },
+          { "k": "协议端口", "v": "拆成 9991-9994 四端口，生态封闭" },
+          { "k": "多语言生态", "v": "Java 方法级字节码极细\nGo / Python / PHP 相对较弱" },
+          { "k": "K8s 部署开销", "v": "极高 (~5 GiB+ limits)\n生产需独立 ZK3+HDFS+HBase" }
+        ]
+      },
+      {
+        "title": "Grafana Tempo",
+        "sub": "对象存储低成本 Tracing 后端",
+        "accent": "emerald",
+        "badge": "降本王者",
+        "recommended": true,
+        "items": [
+          { "k": "核心存储", "v": "直存 GCS / S3 / Ceph RGW\n放弃全局倒排索引，省 60-80% 盘" },
+          { "k": "协议端口", "v": "原生 OTLP / Jaeger / Zipkin" },
+          { "k": "联动能力", "v": "与 Prom Exemplars + Loki\nDerived Fields 跳转体验天花板" },
+          { "k": "K8s 部署开销", "v": "最低 (~1 GiB 无状态组件)" }
+        ]
+      },
+      {
+        "title": "OpenTelemetry (OTel)",
+        "sub": "CNCF 厂商中立采集标准底座",
+        "accent": "violet",
+        "badge": "必接标准",
+        "items": [
+          { "k": "定位角色", "v": "无自有存储，统一 SDK/Collector\n后端可随时切换 SW/Jaeger/Tempo" },
+          { "k": "协议标准", "v": "W3C traceparent + OTLP" },
+          { "k": "杀手锏功能", "v": "Collector 支持尾采样 (Tail Sampling)\n报错/慢请求 100% 留，正常 5%" },
+          { "k": "接入成本", "v": "低 (~256-512 MiB Collector)" }
+        ]
+      }
+    ],
+    "note": "架构铁律：业务代码统一接 OTel SDK（拒绝私有锁定），后端按预算和栈选 SkyWalking (BanyanDB/ES) 或 Grafana Tempo。"
+  },
+  {
+    "type": "terminal_board",
+    "output": "21f_skywalking_oap_graphql_evidence_annotated.png",
+    "title": "实测 evidence/29：SkyWalking 0 重启 vs Pinpoint-HBase 冷启动崩溃对比",
+    "subtitle": "节选同一 GKE tracing 命名空间实测记录：直击 pinpoint-web RESTARTS=3 与 ZK OperationTimeout 真相",
+    "tag": "第 21 册 · 证据标注",
+    "term_title": "<user>@k8s-mgr: evidence/29-skywalking-pinpoint.txt (key excerpts)",
+    "lines": [
+      "deployment \"skywalking-oap\" successfully rolled out",
+      "deployment \"skywalking-ui\" successfully rolled out",
+      "Injected SkyWalking v3 segments (frontend -> go -> redis)",
+      "NAME                                  READY  STATUS   RESTARTS  AGE",
+      "pod/skywalking-oap-6857b6f767-7vj7f   1/1    Running  0         95s",
+      "pod/skywalking-ui-979dd49bb-kkp99     1/1    Running  0         95s",
+      "service/skywalking-oap  ClusterIP  10.30.6.141  11800/TCP,12800/TCP",
+      "# --- 3m45s later: Pinpoint + HBase side-by-side ---",
+      "pod/pinpoint-collector-56c8c6647f-nch6x 1/1  Running  0           3m45s",
+      "pod/pinpoint-hbase-7dd6674dfc-xf8ww     1/1  Running  0           3m46s",
+      "pod/pinpoint-web-5c568fbbdc-tp4g4       1/1  Running  3 (25s ago) 3m45s",
+      "pod/skywalking-oap-6857b6f767-7vj7f     1/1  Running  0           5m40s",
+      "pod/skywalking-ui-979dd49bb-kkp99       1/1  Running  0           5m40s",
+      "service/pinpoint-collector  ClusterIP  10.30.14.173  9991,9992,9993,9994/TCP",
+      "service/pinpoint-hbase      ClusterIP  10.30.2.66    2181/TCP,16010/TCP",
+      "# --- pinpoint-hbase / web cold-start race logs (lines 55-62) ---",
+      "ERROR Can't get connection to ZooKeeper: KeeperErrorCode = OperationTimeout",
+      "INFO  Opening socket to pinpoint-hbase.tracing.svc.cluster.local/10.30.2.66:2181",
+      "WARN  Session 0x0 for server null, unexpected error, closing socket",
+      "java.net.ConnectException: Connection refused"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 7,
+        "title": "SkyWalking 95s 秒级稳启",
+        "text": "oap + ui 两个 Pod 0 重启稳定接收 v3 Segments (frontend -> go -> redis)，仅占 gRPC 11800 与 REST/GraphQL 12800 双端口。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 15,
+        "title": "Pinpoint-Web 3 分钟重启 3 次",
+        "text": "同场部署 3m45s 时 pinpoint-web 已 CrashLoop 3 次；Collector 需拆开 9991-9994 四个采集端口，维护复杂度倍增。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 20,
+        "title": "根因：HBase 冷启动竞态",
+        "text": "pinpoint-hbase 虽显示 Running，但内嵌 HBase 1.2.6 仍在跑 hirb.rb 建表，2181 尚未就绪；须加 initContainer 等待门禁！"
+      }
+    ],
+    "note": "诚实标注：本图精选自 evidence/29 第 7-15、25-33 及 56-62 行并省略堆栈重复行；全文见仓库证据文件。",
+    "footer": "真实来源：evidence/29-skywalking-pinpoint.txt（GKE fullstack 8C/32G 双套同场实测）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "21g_three_pillars_mttr_workflow.png",
+    "title": "可观测性三位一体排障闭环：将线上故障 MTTR 从 40 分钟压至 3 分钟",
+    "subtitle": "把第 09 册 Metrics、第 20 册 ELFK/Loki Logs 与第 21 册 Traces 焊成一条毫秒级下钻链路",
+    "tag": "第 21 册 · 排障闭环",
+    "rows": [
+      {
+        "label": "四步黄金流程\n(半夜 3 点值班)",
+        "accent": "sky",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "m",
+            "title": "1. Metrics 发现异常",
+            "badge": "Prometheus",
+            "body": "回答“有没有问题”\nRED 看板 P99 > 200ms 或 5xx > 1%\nAlertmanager 触发告警",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "t",
+            "title": "2. Traces 锁死瓶颈跳",
+            "badge": "SkyWalking/Tempo",
+            "body": "回答“慢/错在哪一跳”\n按 Exemplar/时间窗筛报错 Trace\n瀑布图发现 Redis 独占 50ms",
+            "accent": "blue",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "l",
+            "title": "3. Logs 还原案发现场",
+            "badge": "Loki / ELFK",
+            "body": "回答“具体为什么错”\nLogQL/KQL 精确查 trace_id\n捞出 Pod 参数/状态码/堆栈",
+            "accent": "emerald",
+            "num": 3
+          },
+          {
+            "id": "a",
+            "title": "4. Runbook / AIOps 建议",
+            "badge": "第 22 册",
+            "body": "将脱敏事件 + trace_id 送入\n/api/ai/diagnose 私有 LLM\n人工审批后执行止血修复!",
+            "accent": "violet",
+            "num": 4
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "m", "to": "t", "label": "Exemplar" },
+      { "from": "t", "to": "l", "label": "trace_id" },
+      { "from": "l", "to": "a", "label": "Derived Fields" }
+    ],
+    "note": "反向联动技巧：在 Grafana Loki 配置 Derived Fields 正则 \"trace_id\":\"([^\"]+)\"，点一下日志直达 Tempo/SkyWalking 瀑布图。"
+  }
+]

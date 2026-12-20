@@ -1,0 +1,508 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "13b_vxlan_vs_hostgw_packet.png",
+    "title": "Flannel VXLAN 封装隧道 vs Host-GW 纯路由封包对比",
+    "subtitle": "同样是 Flannel，VXLAN 多套 50B 快递纸箱跨二层，Host-GW 直接写下一跳零损耗但要求同 VLAN",
+    "tag": "Vol 13 · 封包机制",
+    "row_gap": 60,
+    "rows": [
+      {
+        "label": "VXLAN 默认\n(50B 开销)",
+        "accent": "amber",
+        "height": 170,
+        "nodes": [
+          {
+            "id": "v1",
+            "title": "Pod A 发包 (MTU 1450)",
+            "badge": "内层帧",
+            "body": "Src: 10.244.1.5 -> Dst: 10.244.2.8\n经 veth pair 进入 cni0 网桥\n按路由 10.244.2.0/24 送入 flannel.1",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "v2",
+            "title": "flannel.1 封包 (+50B)",
+            "badge": "UDP 8472",
+            "body": "内层 Eth (14B) + VXLAN 头 (8B)\n+ 外层 UDP (8B) + 外层 IP (20B)\n查静态 FDB 表得对端 172.18.0.3",
+            "accent": "rose",
+            "highlight": true,
+            "num": 2
+          },
+          {
+            "id": "v3",
+            "title": "Node 2 解封装转发",
+            "badge": "可跨二层",
+            "body": "eth0 收 UDP 8472 送 flannel.1\n剥离 50B 外层头还原内层帧\n经 cni0 与 veth pair 交付 Pod B",
+            "accent": "amber",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "Host-GW\n(0B 开销)",
+        "accent": "emerald",
+        "height": 165,
+        "nodes": [
+          {
+            "id": "h1",
+            "title": "Pod A 发包 (MTU 1500)",
+            "badge": "零隧道头",
+            "body": "Src: 10.244.1.5 -> Dst: 10.244.2.8\n无需创建 flannel.1 虚拟网卡\n直接查询宿主机内核三层路由表",
+            "accent": "emerald"
+          },
+          {
+            "id": "h2",
+            "title": "二层直连下一跳转发",
+            "badge": "同 VLAN",
+            "body": "10.244.2.0/24 via 172.18.0.3 dev eth0\n仅改写外层 MAC 指向对端节点\nCPU 零拆装包损耗，满载 1500B",
+            "accent": "emerald",
+            "highlight": true
+          },
+          {
+            "id": "h3",
+            "title": "Node 2 直接路由入 Pod",
+            "badge": "限制明显",
+            "body": "eth0 收到原生 IP 包直转 cni0\n跨三层路由器时会丢弃 Pod 路由\n仅适合同机柜二层互通物理机",
+            "accent": "emerald"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "v1", "to": "v2", "label": "入隧道" },
+      { "from": "v2", "to": "v3", "label": "UDP 8472" },
+      { "from": "h1", "to": "h2", "label": "直查路由" },
+      { "from": "h2", "to": "h3", "label": "L2 直达" }
+    ],
+    "note": "Flannel 默认 VXLAN 端口是 UDP 8472（非 IANA 4789），且原生均不支持 NetworkPolicy 访问控制。",
+    "footer": "对照来源：tutorials/13-容器网络CNI深度剖析 & labs/01-cni/"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "13c_calico_bgp_ipip_vs_vpc_native.png",
+    "title": "Calico IPIP vs Calico BGP vs GKE VPC-Native Alias IP 深度对照",
+    "subtitle": "从 L3-over-L3 轻隧道、纯三层 BGP 路由到公有云底层原生别名 IP，看懂零封装与策略隔离如何兼得",
+    "tag": "Vol 13 · 选型矩阵",
+    "columns": [
+      {
+        "title": "Calico IPIP",
+        "sub": "Overlay · L3-over-L3 (tunl0)",
+        "accent": "amber",
+        "badge": "跨子网稳健",
+        "items": [
+          { "k": "封装机制与 MTU", "v": "省去内层 MAC 头，仅外加 20B IP 头\n默认 MTU 1480（比 VXLAN 轻 30B）" },
+          { "k": "防火墙必须放行", "v": "IP 协议号 4（非 TCP/UDP 端口！）\n云安全组默认常拦此协议导致黑洞" },
+          { "k": "路由与优化模式", "v": "经 BIRD 通告路由；推荐 CrossSubnet\n同子网直连，仅跨子网才走 tunl0" },
+          { "k": "策略与适用场景", "v": "完整支持 NetworkPolicy / GlobalNP\n适合自建 kubeadm 跨网段企业集群" }
+        ]
+      },
+      {
+        "title": "Calico BGP",
+        "sub": "Underlay · 纯三层路由 (cali*)",
+        "accent": "violet",
+        "badge": "IDC 高性能",
+        "items": [
+          { "k": "封装机制与 MTU", "v": "0 字节额外隧道封装，无 tunl0 网卡\n保持完整 MTU 1500，转发性能极高" },
+          { "k": "防火墙必须放行", "v": "控制面 TCP 179（BGP 对等建连）\n数据面直连无需额外隧道放行" },
+          { "k": "大规模扩展要点", "v": "节点 >100 须禁用 Full-Mesh\n部署 BGP Route Reflector 降低连接数" },
+          { "k": "策略与适用场景", "v": "完整支持 NetworkPolicy / Felix\n适合有网络团队配合的 IDC 机房" }
+        ]
+      },
+      {
+        "title": "GKE VPC-Native",
+        "sub": "Alias IP + Calico 策略控制面",
+        "accent": "emerald",
+        "badge": "本项目实测",
+        "recommended": true,
+        "items": [
+          { "k": "封装机制与 MTU", "v": "GCP VPC 原生给节点分配 /24 副网段\n0 字节隧道损耗（继承 VPC MTU 1460）" },
+          { "k": "真实网段映射", "v": "节点 10.10.0.0/20 | Pod 10.20.0.0/16\nService 10.30.0.0/20（三段零冲突）" },
+          { "k": "Calico 在 GKE 的职责", "v": "无 tunl0/BGP 转发；仅跑 calico-node\n与 typha 将 NetworkPolicy 译为规则" },
+          { "k": "安全与扩展演进", "v": "必加 --enable-network-policy\n超大规模可切换 Dataplane V2 (eBPF)" }
+        ]
+      }
+    ],
+    "note": "GCP VPC 默认 MTU 为 1460，切忌再手工叠装默认 1450 的 VXLAN，以免大包触发 PMTUD 黑洞。",
+    "footer": "实证对照：evidence/21-cni-calico-flannel.txt & scripts/up_gke.sh"
+  },
+  {
+    "type": "terminal_board",
+    "output": "13d_kind_flannel_vxlan_evidence_annotated.png",
+    "title": "Kind 3 节点 Flannel VXLAN 实测终端逐行标注",
+    "subtitle": "真实采样自 k8s-mgr 上的 kindest/node:v1.31.2 实验集群 cni-lab（disableDefaultCNI: true 后装入）",
+    "tag": "Vol 13 · 实测证据",
+    "term_title": "evidence/21-cni-calico-flannel.txt · L47-L70",
+    "evidence": {
+      "file": "21-cni-calico-flannel.txt",
+      "start": 47,
+      "end": 70,
+      "max_chars": 95
+    },
+    "callouts": [
+      {
+        "line_start": 13,
+        "line_end": 15,
+        "title": "hostNetwork DaemonSet",
+        "text": "3 个 kube-flannel-ds Pod 仅 39s 全部 1/1 Running，直接复用宿主机 IP 172.18.0.2/3/4 以操作路由表。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 19,
+        "title": "flannel.1 铁证参数",
+        "text": "亲眼看到 mtu 1450（1500-50B）、vxlan id 1、dstport 8472 与 nolearning（靠 API 下发静态 FDB 表）。"
+      },
+      {
+        "line_start": 22,
+        "line_end": 23,
+        "title": "跨节点 VXLAN 路由",
+        "text": "去往 10.244.0.0/24 与 10.244.2.0/24 的包统一经 flannel.1 隧道发出；本机 10.244.1.0/24 待首 Pod 启动建 cni0。"
+      }
+    ],
+    "note": "实验完务必执行 kind delete cluster --name cni-lab 并切回 GKE kubectl context。",
+    "footer": "输出摘自 evidence/21-cni-calico-flannel.txt 第 47-70 行（真实采集，无伪造）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "13e_gke_calico_typha_evidence_annotated.png",
+    "title": "GKE VPC-Native 与 Calico Typha 组件实测标注",
+    "subtitle": "真实采样自 k8s-learn-gke（UBUNTU_CONTAINERD + --enable-ip-alias + --enable-network-policy）",
+    "tag": "Vol 13 · 实测证据",
+    "term_title": "evidence/21-cni-calico-flannel.txt · L1-L22",
+    "evidence": {
+      "file": "21-cni-calico-flannel.txt",
+      "start": 1,
+      "end": 22,
+      "max_chars": 95
+    },
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 4,
+        "title": "Alias PodCIDR + 内核",
+        "text": "两台 Ubuntu 24.04.5 (6.8.0-1066-gke) 节点各获 /24 副网段（10.20.0.0/24、10.20.1.0/24），内网 IP 为 10.10.0.10/11。"
+      },
+      {
+        "line_start": 7,
+        "line_end": 11,
+        "title": "Calico + Typha 双副本",
+        "text": "calico-node 负责把 NetworkPolicy 译为规则；calico-typha 聚合节点 Watch 连接，保护 API Server 不被千节点压垮。"
+      },
+      {
+        "line_start": 14,
+        "line_end": 22,
+        "title": "GKE 网络四件套分工",
+        "text": "ip-masq-agent 控制出网 SNAT；konnectivity-agent 打通托管控制面反向隧道；kube-proxy 与 netd 管转发与路由。"
+      }
+    ],
+    "note": "未加 --enable-network-policy 时 apply NetworkPolicy 不会报错但完全不拦截流量。",
+    "footer": "输出摘自 evidence/21-cni-calico-flannel.txt 第 1-22 行（真实采集，无伪造）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "13f_cni_selection_decision_tree.png",
+    "title": "企业级 CNI 插件选型决策树（面试与架构评审速查）",
+    "subtitle": "按部署平台、安全合规、网络拓扑与集群规模四步逐层收窄，拒绝拍脑袋选插件",
+    "tag": "Vol 13 · 选型决策",
+    "row_gap": 52,
+    "rows": [
+      {
+        "label": "Step 1\n部署环境",
+        "accent": "sky",
+        "height": 145,
+        "nodes": [
+          { "id": "q1", "title": "公有云托管 K8s？", "badge": "GKE/ACK/EKS", "body": "优先使用云厂商 VPC 原生 CNI\n零隧道开销 + 云防火墙联动", "accent": "sky", "num": 1 },
+          { "id": "a1", "title": "VPC-Native / Terway", "badge": "推荐", "body": "GKE: Alias IP + Calico/Dataplane V2\nACK: Terway | EKS: VPC CNI", "accent": "emerald", "highlight": true }
+        ]
+      },
+      {
+        "label": "Step 2\n安全隔离",
+        "accent": "violet",
+        "height": 145,
+        "nodes": [
+          { "id": "q2", "title": "自建需 NetworkPolicy？", "badge": "合规判定", "body": "生产环境/多租户/PCI-DSS 场景\n几乎 100% 需要东西向零信任隔离", "accent": "violet", "num": 2 },
+          { "id": "a2", "title": "否 -> Flannel（仅实验）", "badge": "极简", "body": "同二层用 Host-GW（MTU 1500）\n跨二层用 VXLAN（UDP 8472）", "accent": "slate" }
+        ]
+      },
+      {
+        "label": "Step 3\n拓扑规模",
+        "accent": "amber",
+        "height": 150,
+        "nodes": [
+          { "id": "c1", "title": "Calico IPIP CrossSubnet", "badge": "默认最稳", "body": "跨子网且交换机不支持 BGP\n节点 < 500；放行 IP 协议号 4", "accent": "amber", "num": 3 },
+          { "id": "c2", "title": "Calico BGP (+ RR)", "badge": "高性能", "body": "自建 IDC 可与上游交换机对等\n零封包开销；放行 TCP 179", "accent": "blue" },
+          { "id": "c3", "title": "Cilium (eBPF)", "badge": "超大规模", "body": "内核 >= 5.10，替代 iptables\nO(1) 转发 + Hubble 可观测", "accent": "emerald", "highlight": true }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "q1", "to": "a1", "label": "是" },
+      { "from": "q1", "to": "q2", "label": "否 (自建)" },
+      { "from": "q2", "to": "a2", "label": "否" },
+      { "from": "q2", "to": "c1", "label": "是 · 跨网段" },
+      { "from": "q2", "to": "c2", "label": "是 · IDC" },
+      { "from": "q2", "to": "c3", "label": "是 · 新内核" }
+    ],
+    "note": "面试答法：先讲云原生场景选 VPC-Native，再按二层拓扑与规模区分 Calico IPIP/BGP 与 Cilium eBPF。",
+    "footer": "KubeForge Vol 13 · 适用于 kubeadm / GKE / ACK / EKS 网络架构设计"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "14b_cos_vs_ubuntu_kernel_rbd.png",
+    "title": "GKE COS_CONTAINERD vs UBUNTU_CONTAINERD 部署 Rook-Ceph 前置核验",
+    "subtitle": "为什么默认 COS 镜像跑 Ceph 会直接炸？内核模块、磁盘过滤与最小权限三大前置缺一不可",
+    "tag": "Vol 14 · 节点底座",
+    "columns": [
+      {
+        "title": "COS_CONTAINERD（默认）",
+        "sub": "Container-Optimized OS",
+        "accent": "rose",
+        "badge": "Rook 失败",
+        "items": [
+          { "k": "内核模块支持", "v": "极致裁剪只读根文件系统\n缺失 rbd 与 ceph 内核模块" },
+          { "k": "挂载报什么错？", "v": "ContainerCreating 卡死报错：\nmodprobe: FATAL: Module rbd not found" },
+          { "k": "数据目录兼容性", "v": "/var/lib/rook 与宿主机插件路径\n受 COS 只读挂载策略限制" },
+          { "k": "适用场景", "v": "仅适合纯云盘 standard-rwo\n及无内核依赖的常规业务 Pod" }
+        ]
+      },
+      {
+        "title": "UBUNTU_CONTAINERD",
+        "sub": "Ubuntu 24.04.5 · 6.8.0-1066-gke",
+        "accent": "emerald",
+        "badge": "课程统一推荐",
+        "recommended": true,
+        "items": [
+          { "k": "内核模块支持", "v": "原生内置完整 rbd / ceph 模块\n直接支持 BlueStore 与 CephFS 挂载" },
+          { "k": "推荐节点规格", "v": "standard: 2 x e2-standard-2 Spot\n(4C / 16G)，Rook 实占仅 ~2 GiB" },
+          { "k": "裸盘安全约束", "v": "Owner 凭证挂 3x20GB pd-standard\ndeviceFilter: \"^sd[b-z]$\" 避开 sda" },
+          { "k": "为什么全课程统一它？", "v": "从第 05 册平滑切入第 14 册\n免去删除重建 GKE 集群的折腾" }
+        ]
+      }
+    ],
+    "note": "k8s-mgr-sa 最小权限无 compute.disks.create，挂载 rook-osd-* 裸盘须在本机用 Owner 凭证执行。",
+    "footer": "实证来源：evidence/22-rook-disk-probe.txt & scripts/up_gke.sh"
+  },
+  {
+    "type": "arch_flow",
+    "output": "14c_rook_ceph_layered_architecture.png",
+    "title": "Rook-Ceph v1.15 分层架构全景图（裸盘 -> 引擎 -> 三合一存储）",
+    "subtitle": "Rook 是自动化管家 Operator，Ceph 是真正读写数据的智能仓库，一套底座输出 RBD/CephFS/RGW",
+    "tag": "Vol 14 · 架构分层",
+    "row_gap": 42,
+    "rows": [
+      {
+        "label": "业务消费层\nStorageClass",
+        "accent": "violet",
+        "height": 135,
+        "nodes": [
+          { "id": "sc1", "title": "rook-ceph-block (RWO)", "badge": "RBD CSI", "body": "数据库 / RabbitMQ / Kafka\n独享高性能低延迟块盘", "accent": "violet" },
+          { "id": "sc2", "title": "rook-cephfs (RWX)", "badge": "CephFS CSI", "body": "多节点共享日志 / 上传目录\n或共享 AI 模型权重文件", "accent": "violet" },
+          { "id": "sc3", "title": "rook-ceph-bucket (S3)", "badge": "OBC 申领", "body": "备份归档 / Harbor 镜像层\nHTTP REST API 无节点限制", "accent": "violet" }
+        ]
+      },
+      {
+        "label": "Ceph 核心层\nv18.2.4 Reef",
+        "accent": "amber",
+        "height": 150,
+        "nodes": [
+          { "id": "mon", "title": "MON + MGR", "badge": "控制脑", "body": "mon-a 管拓扑与仲裁 (生产 3/5)\nmgr-a 管 Dashboard :7000\n与 pg_autoscaler 自动收敛", "accent": "amber", "num": 1 },
+          { "id": "osd", "title": "3 x BlueStore OSD", "badge": "60 GiB RAW", "body": "osd.0 (s4hn) / osd.1,2 (hppv)\n直写裸盘，副本 size=2\n单池 MAX AVAIL ~28 GiB", "accent": "amber", "highlight": true, "num": 2 },
+          { "id": "mds", "title": "MDS + RGW", "badge": "协议网关", "body": "MDS (1 up + 1 standby) 服务目录树\nRGW (:80) 提供 S3 兼容接口\nprovider: host 绕开 Overlay", "accent": "amber", "num": 3 }
+        ]
+      },
+      {
+        "label": "Rook 编排与\n底层裸盘",
+        "accent": "emerald",
+        "height": 135,
+        "nodes": [
+          { "id": "op", "title": "rook-ceph-operator", "badge": "v1.15.6", "body": "监听 CephCluster/Pool/FS CRD\n须显式开双 CSI Helm 开关", "accent": "sky" },
+          { "id": "d1", "title": "google-rook-osd-1,3", "badge": "hppv", "body": "20GB x 2 -> /dev/sdb, /dev/sdc\n未分区纯净 Raw 裸盘", "accent": "emerald" },
+          { "id": "d2", "title": "google-rook-osd-2", "badge": "s4hn", "body": "20GB x 1 -> /dev/sdb\n避开系统盘 /dev/sda", "accent": "emerald" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "op", "to": "mon", "label": "调谐" },
+      { "from": "d1", "to": "osd", "label": "BlueStore" },
+      { "from": "d2", "to": "osd", "label": "BlueStore" },
+      { "from": "osd", "to": "sc1", "label": "RBD" },
+      { "from": "mds", "to": "sc2", "label": "CephFS" },
+      { "from": "mds", "to": "sc3", "label": "S3" }
+    ],
+    "note": "standard (4C/16G) 即可完整跑通本架构；生产务必 >=3 节点 + failureDomain: host + size: 3。",
+    "footer": "对应清单：labs/02-rook-ceph/cluster-gke-ubuntu.yaml 及三大 StorageClass"
+  },
+  {
+    "type": "terminal_board",
+    "output": "14d_lsblk_raw_disk_filter_annotated.png",
+    "title": "GKE Ubuntu 节点裸盘探针实测与 deviceFilter 安全边界",
+    "subtitle": "核验 /dev/disk/by-id/google-* 与块设备清单，确保 3 块 OSD 盘无分区且系统盘 sda 绝对受保护",
+    "tag": "Vol 14 · 实测证据",
+    "term_title": "evidence/22-rook-disk-probe.txt · L1-L39",
+    "evidence": {
+      "file": "22-rook-disk-probe.txt",
+      "start": 1,
+      "end": 39,
+      "max_chars": 95
+    },
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 7,
+        "title": "系统盘 sda 严禁触碰",
+        "text": "google-persistent-disk-0 已含 part1/14/15/16 四个系统分区。YAML 配置 useAllDevices: false 与 deviceFilter: \"^sd[b-z]$\" 双保险锁死。"
+      },
+      {
+        "line_start": 8,
+        "line_end": 8,
+        "title": "s4hn 裸盘 osd-2 -> sdb",
+        "text": "无任何 -part* 后缀，证实是纯净未格式化 Raw 盘。attach-disk 指定的 device-name 保证重启后符号链接稳定不变。"
+      },
+      {
+        "line_start": 26,
+        "line_end": 27,
+        "title": "hppv 裸盘 osd-1/3",
+        "text": "分别映射至 ../../sdb 与 ../../sdc。因实验为 2 节点，3 盘分散为 1+2，故池故障域须设 osd 而非 host。"
+      }
+    ],
+    "note": "绝对不要预先 mkfs.ext4 格式化 OSD 盘，否则 osd-prepare Job 会直接跳过该盘导致 0 OSD。",
+    "footer": "输出摘自 evidence/22-rook-disk-probe.txt 第 1-39 行（真实采集，无伪造）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "14e_ceph_health_ok_osd_annotated.png",
+    "title": "ceph -s 与 osd tree 实测快照：3 OSD 全绿与 HEALTH_WARN 过渡排查",
+    "subtitle": "如实解读新建 5 分钟时的真实快照（178 clean + 1 恢复中 PG），掌握排查并收敛至 HEALTH_OK 的命令",
+    "tag": "Vol 14 · 实测证据",
+    "term_title": "evidence/22-rook-ceph-status.txt · L26-L60",
+    "evidence": {
+      "file": "22-rook-ceph-status.txt",
+      "start": 26,
+      "end": 60,
+      "max_chars": 95
+    },
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 5,
+        "title": "瞬态 WARN -> 达成 OK",
+        "text": "快照瞬间仅 2/512 内部对象恢复中（后见 remaining: 1s）。进 tools Pod 跑 ceph health detail，确认实验环境默认池 size=2 即可变绿 HEALTH_OK。"
+      },
+      {
+        "line_start": 8,
+        "line_end": 12,
+        "title": "五大守护进程全在线",
+        "text": "mon quorum a、mgr active、mds 1 up + 1 standby、3 osds: 3 up / 3 in、rgw 1 daemon active，全部健康拉起。"
+      },
+      {
+        "line_start": 31,
+        "line_end": 35,
+        "title": "osd tree 拓扑铁证",
+        "text": "hppv 挂载 osd.1 + osd.2（权重 0.03897），s4hn 挂载 osd.0（权重 0.01949），总计 60 GiB RAW 裸容量。"
+      }
+    ],
+    "note": "切记：生产环境绝不可为消警随意将 size 降至 2 或 min_size 降至 1，应保证 >=3 节点 cross-host。",
+    "footer": "输出摘自 evidence/22-rook-ceph-status.txt 第 26-60 行（真实快照，零篡改）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "14f_csi_helm_flag_pending_pitfall.png",
+    "title": "Rook v1.15 真实踩坑：Helm 默认不启 CSI 驱动导致 PVC 永久 Pending",
+    "subtitle": "StorageClass 全部注册成功却无法绑卷？一眼看穿上游默认开关变更与修复命令行",
+    "tag": "Vol 14 · 真坑复盘",
+    "term_title": "evidence/22-rook-ceph-status.txt · L80-L92 + 修复",
+    "lines": [
+      "--- StorageClasses & RWX PVC ---",
+      "NAME                      PROVISIONER                     RECLAIMPOLICY  AGE",
+      "rook-ceph-block           rook-ceph.rbd.csi.ceph.com      Delete         2m46s",
+      "rook-ceph-bucket          rook-ceph.ceph.rook.io/bucket   Delete         2m45s",
+      "rook-cephfs               rook-ceph.cephfs.csi.ceph.com   Delete         2m45s",
+      "standard-rwo (default)    pd.csi.storage.gke.io           Delete         24m",
+      "NAMESPACE  NAME               STATUS    VOLUME  ACCESS  STORAGECLASS  AGE",
+      "default    shared-cephfs-rwx  Pending                   rook-cephfs   2m29s",
+      "--- Cross-node CephFS RWX read/write proof ---",
+      "Waiting for deployment \"cephfs-rwx-demo\" rollout to finish: 0 of 2 available...",
+      "error: timed out waiting for the condition",
+      "",
+      "# 验收命令：检查集群是否存在 rook-ceph CSI 驱动与插件 Pod",
+      "$ kubectl get csidrivers | grep rook-ceph",
+      "# (未开开关时此处为空输出 -> 无人接单 PVC!)",
+      "",
+      "# 彻底修复（已固化至 scripts/lab_profile.sh）：",
+      "$ helm upgrade --install rook-ceph rook-release/rook-ceph -n rook-ceph \\",
+      "    --version v1.15.6 \\",
+      "    --set csi.enableRbdDriver=true \\",
+      "    --set csi.enableCephfsDriver=true --wait"
+    ],
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 5,
+        "title": "SC 存在但假正常",
+        "text": "rook-ceph-block、rook-cephfs、rook-ceph-bucket 均已创建，最容易误导新手以为集群没问题。"
+      },
+      {
+        "line_start": 7,
+        "line_end": 11,
+        "title": "RWX PVC 卡死 Pending",
+        "text": "因无人监听 rook-ceph.cephfs.csi.ceph.com，shared-cephfs-rwx 一直 Pending，导致演示 Deployment 0/2 超时。"
+      },
+      {
+        "line_start": 18,
+        "line_end": 21,
+        "title": "双开关一招根治",
+        "text": "Rook v1.15 过渡期默认不启内置 CSI，必须显式传入 enableRbdDriver=true 与 enableCephfsDriver=true。"
+      }
+    ],
+    "note": "部署完立刻跑 kubectl get csidrivers 与 kubectl -n rook-ceph get pods | grep csi- 验收！",
+    "footer": "L1-L11 摘自 evidence/22-rook-ceph-status.txt；修复参数见 scripts/lab_profile.sh"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "14g_rbd_cephfs_rgw_usecases.png",
+    "title": "Ceph 三合一存储能力选型：RBD (RWO) vs CephFS (RWX) vs RGW (S3)",
+    "subtitle": "对照访问模式、CSI 驱动、性能特征与 KubeForge 真实课程消费方，面试问存储选型直接照背",
+    "tag": "Vol 14 · 存储选型",
+    "columns": [
+      {
+        "title": "RBD 块存储",
+        "sub": "AccessMode: ReadWriteOnce",
+        "accent": "blue",
+        "badge": "低延迟首选",
+        "recommended": true,
+        "items": [
+          { "k": "StorageClass / 驱动", "v": "rook-ceph-block\nrook-ceph.rbd.csi.ceph.com" },
+          { "k": "底层核心组件", "v": "仅需 MON + OSD（replicapool）\n无需 MDS，链路最短延迟最低" },
+          { "k": "挂载约束", "v": "同一块卷同时只能挂给 1 个节点写\n支持在线扩容与快照克隆" },
+          { "k": "典型消费场景", "v": "MySQL / PG / Redis / ES 单实例\nRabbitMQ & Kafka volumeClaimTemplates" }
+        ]
+      },
+      {
+        "title": "CephFS 文件存储",
+        "sub": "AccessMode: ReadWriteMany",
+        "accent": "emerald",
+        "badge": "跨节点共享",
+        "items": [
+          { "k": "StorageClass / 驱动", "v": "rook-cephfs\nrook-ceph.cephfs.csi.ceph.com" },
+          { "k": "底层核心组件", "v": "MON + OSD + MDS（元数据服务）\n双池：metadata + replicated data" },
+          { "k": "挂载约束", "v": "多节点多 Pod 同时 POSIX 读写\n省去云托管 Filestore 1TiB 起购高价" },
+          { "k": "典型消费场景", "v": "多副本共享上传附件 / CI 缓存\n第 22 册多 Pod 共享 LLM 模型权重" }
+        ]
+      },
+      {
+        "title": "RGW 对象存储",
+        "sub": "Protocol: S3 / Swift HTTP API",
+        "accent": "amber",
+        "badge": "海量归档",
+        "items": [
+          { "k": "StorageClass / 驱动", "v": "rook-ceph-bucket (OBC 申领)\nrook-ceph.ceph.rook.io/bucket" },
+          { "k": "底层核心组件", "v": "MON + OSD + RGW 网关 (:80)\n自动生成 8 个内部 .rgw* 池" },
+          { "k": "挂载约束", "v": "无需挂载节点文件系统！\n自动生成 ConfigMap(桶) + Secret(AK/SK)" },
+          { "k": "典型消费场景", "v": "第 17 册 Harbor 镜像层后端\n日志长期归档、数据库备份、制品包" }
+        ]
+      }
+    ],
+    "note": "所有 12 个池共享同一批 60 GiB 裸盘（单池 MAX AVAIL ~28 GiB），并非 12 x 28 GiB 独立空间。",
+    "footer": "对照清单：labs/02-rook-ceph/storageclass-{rbd,cephfs}.yaml & object-store-rgw.yaml"
+  }
+]

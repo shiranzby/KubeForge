@@ -1,0 +1,758 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "22g_open_webui_chat_qwen_webui.png",
+    "title": "Open WebUI (:18090) 选择 qwen2.5:0.5b 中文排障对话界面导览",
+    "subtitle": "经 tunnel_helper.ps1 -WithOptionalPorts 映射本地 :18090，全流量锁在集群内网直连 Ollama :11434",
+    "tag": "Open WebUI 对话",
+    "url": "http://127.0.0.1:18090/",
+    "app_name": "Open WebUI v0.5.10 · 本地私有对话",
+    "header_badge": "模型: qwen2.5:0.5b",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "*新对话 (New Chat)",
+      "历史排障会话",
+      "模型管理 (Models)",
+      "知识库 (RAG 扩展)",
+      "系统设置 (Settings)"
+    ],
+    "breadcrumbs": "Open WebUI  /  新对话  /  后端: http://ollama.ai-llm.svc.cluster.local:11434",
+    "kpis": [
+      { "label": "规范隧道端口", "value": "127.0.0.1:18090", "sub": "ClusterIP :8080 转发", "accent": "emerald" },
+      { "label": "默认绑定模型", "value": "qwen2.5:0.5b", "sub": "397 MB · 纯 CPU 可跑", "accent": "violet" },
+      { "label": "认证安全警示", "value": "AUTH=false", "sub": "严禁暴露公网 Ingress", "accent": "rose" }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "对话参数与排障提问区（对应 labs/09-llm-aiops/ollama-deployment.yaml）",
+        "fields": [
+          { "k": "模型下拉框", "v": "qwen2.5:0.5b (DEFAULT_MODELS 自动选中)" },
+          { "k": "后端地址", "v": "http://ollama.ai-llm.svc.cluster.local:11434" },
+          { "k": "排障提问", "v": "fault-oom-pod 报 OOMKilled (137) 怎么查？", "btn": "发送" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "真实中文输出节选与 0.5B 小模型幻觉教学核验（对照 evidence/30 与实测图 22a）",
+        "lines": [
+          "[qwen2.5:0.5b @ CPU 4000m] 排查建议：",
+          "1. 检查 Pod 的内存使用情况，确保其没有超过限制。",
+          "2. 确认是否有足够的资源（如 CPU 和内存）来运行 Pod。",
+          "3. 尝试调整 Pod 配置或增加额外资源以缓解内存问题。",
+          "# [幻觉核验!] 22a 实测曾虚构 /var/log/kubernetes/ 与 32Mi!",
+          "# 正确 K8s 命令: kubectl logs <pod> --previous & describe pod"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "核对隧道端口 :18090",
+        "text": "按 tunnel_helper.ps1 -WithOptionalPorts 统一映射 18090 -> svc/open-webui:8080，严禁开启公网访问。",
+        "action": "打开 127.0.0.1:18090"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:0",
+        "title": "确认模型已自动选中",
+        "text": "部署清单注入 DEFAULT_MODELS=qwen2.5:0.5b，打开即绑定，证明已连上 Ollama /api/tags。",
+        "action": "核对下拉菜单模型名"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:2",
+        "title": "输入脱敏后的排障上下文",
+        "text": "提问前剥离 Token、密码与手机号；仅发送 Pod 名、退出码与精简 Events 片段。",
+        "action": "脱敏提问并点发送"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "务必人工核验小模型输出",
+        "text": "0.5B 参数仅适合链路联调；如实测 22a 所示会出现虚构路径，生产建议用 7B+ RAG。",
+        "action": "对比真实 kubectl 输出"
+      }
+    ],
+    "note": "首次打开 v0.5.10 若弹出「最近更新内容」白框，点击右下角「确认，开始使用！」即可关闭开始对话。",
+    "footer": "示意图 · 界面分区导览（真实中文对话截图见 22a，诊断原文对齐 evidence/30-llm-ollama-aiops.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "22h_open_webui_models_pull_webui.png",
+    "title": "Open WebUI 模型管理页：核验 qwen2.5:0.5b 下载与 5Gi PVC 持久化",
+    "subtitle": "对应 Ollama /api/tags 与 ollama list：确认 397 MB 权重落盘持久卷，避免 Pod 重启重下",
+    "tag": "模型与 PVC 核验",
+    "url": "http://127.0.0.1:18090/admin/settings/models",
+    "app_name": "Open WebUI v0.5.10 · 模型管理",
+    "header_badge": "PVC: ollama-models (5Gi)",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "新对话 (New Chat)",
+      "历史排障会话",
+      "*模型管理 (Models)",
+      "Ollama 连接设置",
+      "系统设置 (Settings)"
+    ],
+    "breadcrumbs": "系统设置  /  模型管理  /  Ollama 后端存储核验 (standard-rwo 5Gi)",
+    "kpis": [
+      { "label": "已落盘权重", "value": "397 MB", "sub": "ID: a8b0c5157701", "accent": "emerald" },
+      { "label": "持久卷 PVC", "value": "5Gi RWO", "sub": "standard-rwo Bound", "accent": "sky" },
+      { "label": "副本约束", "value": "replicas: 1", "sub": "RWO 单节点独占防冲突", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Ollama 模型清单（首行来自 evidence/30 实测，后两行为容量评估示例）",
+        "btn": "+ 拉取模型",
+        "headers": ["模型名称", "摘要 ID", "磁盘体积", "存储状态", "适用规格"],
+        "highlight_row": 0,
+        "rows": [
+          ["qwen2.5:0.5b", "a8b0c5157701", "397 MB", "Ready (5Gi PVC)", "standard 4C/16G"],
+          ["qwen2.5:1.5b (示例)", "-", "~986 MB", "未拉取", "standard 4C/16G"],
+          ["qwen2.5:7b (示例)", "-", "~4.7 GB", "未拉取", "fullstack/GPU"]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "CLI 双重核验与 5Gi PVC 持久化参数（labs/09-llm-aiops/ollama-deployment.yaml）",
+        "fields": [
+          { "k": "容器挂载点", "v": "/root/.ollama (volumeMounts: models)" },
+          { "k": "底层持久卷", "v": "ollama-models (5Gi · ReadWriteOnce · Bound)" },
+          { "k": "探针接口", "v": "readinessProbe -> GET /api/tags :11434" },
+          { "k": "验收命令", "v": "kubectl -n ai-llm exec deploy/ollama -- ollama list", "btn": "核对" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "进入模型管理核对清单",
+        "text": "Open WebUI 直接读取 Ollama /api/tags，下拉列表为空时先查 Ollama Pod 与 Service FQDN。",
+        "action": "打开 模型管理 页签"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "验真 397 MB 与摘要 ID",
+        "text": "对照 evidence/30，qwen2.5:0.5b 摘要为 a8b0c5157701、体积 397 MB，5Gi PVC 绰绰有余。",
+        "action": "核对 ollama list 一致"
+      },
+      {
+        "num": 3,
+        "zone": "field:1:1",
+        "title": "确认挂载 5Gi RWO PVC",
+        "text": "必须把 /root/.ollama 挂到持久卷；否则 Spot 节点抢占或 Pod 重启后模型会瞬间丢失。",
+        "action": "查 get pvc 状态 Bound"
+      },
+      {
+        "num": 4,
+        "zone": "panel:0:btn",
+        "title": "扩容模型先算内存账",
+        "text": "拉更大模型前先查 free RAM 与 PVC 容量；结课务必执行 lab_profile.sh down llm 连盘删除。",
+        "action": "避免在默认档拉 7B+"
+      }
+    ],
+    "note": "切勿给挂载 standard-rwo (RWO) 的 Deployment 设 replicas>=2，否则跨节点会卡死在 Multi-Attach error。",
+    "footer": "示意图 · 界面分区导览（模型 ID/体积/PVC 对齐 evidence/30-llm-ollama-aiops.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "22i_kubeforge_ai_diagnose_panel_webui.png",
+    "title": "kubeforge-go POST /api/ai/diagnose 诊断处方与人工审批面板导览",
+    "subtitle": "串起 traceparent 追踪、私有 Ollama 推理与 Human-in-the-Loop 审批护栏（AI 只出建议不自动执行）",
+    "tag": "诊断 API 面板",
+    "url": "http://127.0.0.1:18080/api/ai/diagnose",
+    "app_name": "KubeForge v2.2.0 · SRE AI 诊断",
+    "header_badge": "只读助手 · 零写权限",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "服务总览",
+      "故障注入实验",
+      "*AI 故障诊断",
+      "审批审计记录",
+      "指标 /metrics"
+    ],
+    "breadcrumbs": "kubeforge-go  /  POST /api/ai/diagnose  /  trace_id: c180028e550a9a3f0d1d00e955e159c8",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "诊断请求入参（对齐教程 3.3 curl 示例与 tunnel_helper.ps1 :18080）",
+        "fields": [
+          { "k": "目标 Pod", "v": "fault-oom-pod (namespace: kubeforge)" },
+          { "k": "异常原因", "v": "OOMKilled (ExitCode 137)" },
+          { "k": "追踪请求头", "v": "traceparent: 00-c180028e550a9a3f...-01" },
+          { "k": "超时控制", "v": "独立 httpClient Timeout: 45s (支持 ctx 取消)", "btn": "发起诊断" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "POST /api/ai/diagnose 真实返回 JSON（逐字摘自 evidence/30）",
+        "lines": [
+          "{",
+          "  \"backend\": \"ollama\",  \"model\": \"qwen2.5:0.5b\",",
+          "  \"pod\": \"fault-oom-pod\",  \"reason\": \"OOMKilled (ExitCode 137)\",",
+          "  \"diagnosis\": \"1. 检查 Pod 的内存使用情况... 2. 确认资源... 3. 调整配置...\",",
+          "  \"trace_id\": \"c180028e550a9a3f0d1d00e955e159c8\"",
+          "}"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Human-in-the-Loop 审批护栏示意（仅生成操作草案，须值班 SRE 拍板）",
+        "btn": "人工批准",
+        "headers": ["建议动作草案", "风险等级", "执行权限", "审批状态"],
+        "highlight_row": 3,
+        "rows": [
+          ["kubectl describe pod fault-oom-pod", "Low (只读)", "Read-Only SA", "OK 可直接查"],
+          ["kubectl logs fault-oom-pod --previous", "Low (只读)", "Read-Only SA", "OK 可直接查"],
+          ["patch limits.memory (P99 x 1.3)", "High (变更)", "须人工审批", "Pending 待审"],
+          ["kubectl delete pod/pvc (高危拦截)", "Error 禁止", "零写权限拦截", "Failed 已驳回"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认 Go API 转发入口",
+        "text": "tunnel_helper.ps1 默认将 Go API 映射在 :18080；若按教程 3.3 临时示例请改访问 :18081。",
+        "action": "POST /api/ai/diagnose"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:2",
+        "title": "透传 W3C traceparent",
+        "text": "kubeforge-go 提取 trace_id 写入 JSON 响应、响应头与结构化日志，串起全链路排障。",
+        "action": "核对 trace_id 一致"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "验真 backend 字段诚实标态",
+        "text": "正常走 ollama；未配地址走 offline-rules；超时或报错走 offline-rules-fallback。",
+        "action": "查看 backend 与 model"
+      },
+      {
+        "num": 4,
+        "zone": "panel:2:btn",
+        "title": "强制人工审批门禁",
+        "text": "删除或改配等写操作绝不自动执行，必须经人类 SRE 核对风险并点击批准后再由 RBAC 执行器落地。",
+        "action": "拒绝高危命令草案"
+      }
+    ],
+    "note": "注：kubeforge-go 当前只暴露 REST JSON 接口 /api/ai/diagnose；上方审批卡片为生产 ChatOps / 控制台对接示意。",
+    "footer": "示意图 · 界面分区导览（JSON 与 trace_id 严格对齐 evidence/30 与 app-go/cmd/server/main.go）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "22j_grafana_llm_latency_metrics_webui.png",
+    "title": "Grafana (:13000) 监控 LLM 请求结果、TTFT/吞吐延迟与降级率面板导览",
+    "subtitle": "暗色看板示意：区分 kubeforge-go 实测指标 kubeforge_llm_requests_total 与生产 vLLM 蓝图指标",
+    "tag": "LLM 监控看板",
+    "url": "http://127.0.0.1:13000/d/kubeforge-llm-aiops",
+    "app_name": "Grafana · AIOps & LLM 可观测看板",
+    "header_badge": "时间窗: 最近 30m",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "Home 总览",
+      "*Dashboards",
+      "Explore (PromQL)",
+      "Alerting 告警",
+      "Data sources"
+    ],
+    "breadcrumbs": "Dashboards  /  KubeForge  /  LLM 推理与离线兜底监控（深色模式）",
+    "kpis": [
+      { "label": "实测 ollama_ok", "value": "1 req", "sub": "evidence/30 真实计数", "accent": "emerald" },
+      { "label": "降级告警阈值", "value": "fallback_error", "sub": "连续 5m 上涨即告警", "accent": "rose" },
+      { "label": "TTFT / 队列", "value": "vLLM 蓝图指标", "sub": "生产 GPU 阶段启用", "accent": "sky" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "PromQL 趋势示意：kubeforge_llm_requests_total 按 outcome 分组（含降级演练尖峰）",
+        "query": "sum by (outcome) (increase(kubeforge_llm_requests_total[5m]))",
+        "bars": [
+          { "k": "14:00", "v": 15, "accent": "emerald" },
+          { "k": "14:05", "v": 20, "accent": "emerald" },
+          { "k": "14:10", "v": 24, "accent": "emerald" },
+          { "k": "14:15", "v": 85, "accent": "rose" },
+          { "k": "14:20", "v": 90, "accent": "rose" },
+          { "k": "14:25", "v": 22, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "# evidence/30 实测输出: kubeforge_llm_requests_total{outcome=\"ollama_ok\"} 1",
+          "# 14:15-14:20 为 scale deploy/ollama --replicas=0 演练时的 fallback_error 尖峰示意",
+          "# 规则兜底分支仍返 HTTP 200 保可用，但务必对该指标配 Alertmanager 告警!"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "核心监控指标对照（标注本册实测 vs 生产 vLLM GPU 蓝图指标）",
+        "headers": ["指标名称", "采集来源", "关注含义", "状态 / 说明"],
+        "highlight_row": 0,
+        "rows": [
+          ["kubeforge_llm_requests_total", "kubeforge-go", "三态请求数/降级率", "OK 本册实测已暴露"],
+          ["vllm:time_to_first_token_seconds", "vLLM (蓝图)", "首字延迟 TTFT (P95)", "GPU 生产阶段启用"],
+          ["vllm:e2e_request_latency_seconds", "vLLM (蓝图)", "端到端吞吐与总耗时", "GPU 生产阶段启用"],
+          ["vllm:num_requests_waiting", "vLLM (蓝图)", "等待队列 -> KEDA 扩容", "threshold=\"5\""]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "通过 :13000 访问 Grafana",
+        "text": "Grafana 默认走 canonical 端口 127.0.0.1:13000，数据源对接 kube-prom-stack-prometheus。",
+        "action": "打开 LLM 监控看板"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:0",
+        "title": "锁定低基数 outcome 标签",
+        "text": "仅使用 ollama_ok / offline_fallback / fallback_error 三个枚举值，严禁把 trace_id 塞进标签。",
+        "action": "核验 Counter 为 1"
+      },
+      {
+        "num": 3,
+        "zone": "query:0",
+        "title": "识别 fallback_error 飙升",
+        "text": "业务虽靠规则引擎保持 HTTP 200，但红色尖峰（演练示意）提醒值班 SRE 检查 Ollama/GPU 是否宕机。",
+        "action": "配置 5m 降级告警"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "生产 GPU 增配 TTFT 与队列",
+        "text": "切换 vLLM 后补齐首字延迟 TTFT、端到端耗时与等待队列长度，精确度量用户体验与扩缩时机。",
+        "action": "对接 vLLM /metrics"
+      }
+    ],
+    "note": "透明声明：图中仅 outcome=\"ollama_ok\"=1 来自 evidence/30 实测；红柱与 vLLM TTFT 指标为演练及生产蓝图示意。",
+    "footer": "示意图 · 暗色 Grafana 看板导览（对齐 app-go/cmd/server/main.go 与 vllm-gpu-production-reference.yaml）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "22k_ollama_vllm_pod_pvc_topology.png",
+    "title": "CPU 实测 Ollama (5Gi PVC) vs GPU 生产蓝图 vLLM (CephFS RWX + KEDA) 对照拓扑",
+    "subtitle": "直观对比 Pod 放置、存储访问模式（RWO 单写 vs RWX 多读）、共享内存与扩缩链路差异",
+    "tag": "双轨拓扑对照",
+    "ingress_bar": "统一业务调用入口：kubeforge-go (OLLAMA_URL) -> /v1/chat/completions  |  开发: ollama:11434 (CPU)  <->  生产: vllm-qwen25-7b:8000 (GPU)",
+    "columns": [
+      {
+        "title": "k8s-mgr (带外隧道)",
+        "role": "独立管理机 · 零业务流量",
+        "spec": "SSH -L 安全端口映射",
+        "accent": "slate",
+        "badge": "安全入口",
+        "groups": [
+          { "label": "本机转发端口表", "accent": "slate", "pods": [
+            { "name": "port-forward :18090", "meta": "-> open-webui:8080 (可选端口)", "accent": "violet" },
+            { "name": "port-forward :18080", "meta": "-> kubeforge-go:8080 (诊断 API)", "accent": "emerald" },
+            { "name": "port-forward :13000", "meta": "-> grafana:80 (LLM 监控)", "accent": "cyan" }
+          ] }
+        ],
+        "disks": ["tunnel_helper.ps1 -WithOptionalPorts", "严禁公网暴露 WEBUI_AUTH=false"]
+      },
+      {
+        "title": "CPU 实测轨 (ai-llm)",
+        "role": "standard 2x e2-standard-2 Spot",
+        "spec": "4C/16G · 实测 ~2.0 GiB 工作集",
+        "accent": "emerald",
+        "badge": "本册已跑通",
+        "groups": [
+          { "label": "单副本零 GPU 推理栈", "accent": "emerald", "pods": [
+            { "name": "ollama (replicas: 1)", "meta": "ollama/ollama:0.5.7 · :11434", "accent": "emerald" },
+            { "name": "open-webui (replicas: 1)", "meta": "v0.5.10 · :8080 · DEFAULT_MODELS", "accent": "violet" },
+            { "name": "qwen2.5:0.5b (397 MB)", "meta": "lim 4000m/4Gi · /api/tags 就绪", "accent": "sky" }
+          ] }
+        ],
+        "disks": ["ollama-models: 5Gi standard-rwo", "RWO 挂载 /root/.ollama (限 1 副本)"]
+      },
+      {
+        "title": "GPU 生产蓝图 (ai-llm)",
+        "role": "NVIDIA L4 节点池 (带污点)",
+        "spec": "nodeSelector + toleration",
+        "accent": "blue",
+        "badge": "生产参考 YAML",
+        "groups": [
+          { "label": "多副本高并发推理池", "accent": "blue", "pods": [
+            { "name": "vllm-qwen25-7b (1..3 副本)", "meta": "vllm-openai:v0.6.6 · :8000", "accent": "blue" },
+            { "name": "Qwen2.5-7B-Instruct (~15G)", "meta": "nvidia.com/gpu: 1 · max-len 8192", "accent": "amber" },
+            { "name": "startupProbe 30x10s=300s", "meta": "gpu-memory-utilization=0.90", "accent": "rose" }
+          ] }
+        ],
+        "disks": ["shared-models-cephfs-rwx (RO)", "/dev/shm emptyDir Memory 4Gi"]
+      },
+      {
+        "title": "共享存储与扩缩底座",
+        "role": "跨节点 RWX 与队列弹性",
+        "spec": "联动第 09 / 14 册组件",
+        "accent": "amber",
+        "badge": "弹性与监控",
+        "groups": [
+          { "label": "KEDA + Prometheus + 存储", "accent": "amber", "pods": [
+            { "name": "KEDA vllm-queue-scaler", "meta": "min: 1 / max: 3 / threshold: 5", "accent": "amber" },
+            { "name": "kube-prom-stack (:9090)", "meta": "查 sum(vllm:num_requests_waiting)", "accent": "cyan" },
+            { "name": "Rook-Ceph CephFS (第 14 册)", "meta": "一份权重多 GPU 节点只读共享", "accent": "emerald" }
+          ] }
+        ],
+        "disks": ["CephFS RWX: readOnly: true", "保底 min=1 防无 /metrics 死锁"]
+      }
+    ],
+    "bottom_compare": "核心切换点：RWO 块存储仅允许单节点 1 副本挂载 -> 多副本扩缩必升级至 CephFS RWX（或对象存储+本地 NVMe 预热），代码零改动！",
+    "note": "免费实验环境仅 apply ollama-deployment.yaml；vllm-gpu-production-reference.yaml 需挂载 L4 GPU 节点池后再部署。",
+    "footer": "对齐 labs/09-llm-aiops/ollama-deployment.yaml、vllm-gpu-production-reference.yaml 与 evidence/30"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "22l_ollama_cpu_vs_vllm_gpu_matrix.png",
+    "title": "Ollama CPU 学习验证 vs vLLM GPU (L4/PagedAttention) 选型对照矩阵",
+    "subtitle": "算清账再上卡：开发联调用纯 CPU 省钱验证全链路，高并发生产平滑切换 vLLM + GPU",
+    "tag": "推理引擎选型",
+    "columns": [
+      {
+        "title": "Ollama CPU 验证轨",
+        "sub": "本册 GKE 真机实测 (零 GPU)",
+        "accent": "emerald",
+        "badge": "学习/POC 首选",
+        "items": [
+          { "k": "推理引擎", "v": "基于 llama.cpp（GGUF 量化），极省内存、零 CUDA 驱动依赖。" },
+          { "k": "硬件与成本", "v": "纯 CPU（standard 4C/16G Spot 即可），零 GPU 配额审批与天价显卡费。" },
+          { "k": "模型与质量", "v": "qwen2.5:0.5b（397 MB）适合联调；偶有幻觉（如 22a 虚构路径）。" },
+          { "k": "并发与吞吐", "v": "1-3 路低并发交互（十余 Token/s），无 PagedAttention 显存池。" },
+          { "k": "存储与副本", "v": "5Gi standard-rwo (RWO) 挂 /root/.ollama，严格限制 replicas: 1。" },
+          { "k": "弹性扩缩", "v": "静态 1 副本，配合离线规则引擎验证三态降级与监控。" }
+        ]
+      },
+      {
+        "title": "vLLM + L4 GPU 生产轨",
+        "sub": "企业高并发蓝图 (v0.6.6)",
+        "accent": "blue",
+        "badge": "生产高并发",
+        "items": [
+          { "k": "推理引擎", "v": "PyTorch + CUDA + PagedAttention（分页 KV Cache）消灭显存碎片。" },
+          { "k": "硬件与成本", "v": "NVIDIA L4（24 GB 显存），须配 nodeSelector + NoSchedule 污点容忍。" },
+          { "k": "模型与质量", "v": "Qwen2.5-7B-Instruct（~15 GB FP16/BF16），可叠加 RAG 锚定 Runbook。" },
+          { "k": "并发与吞吐", "v": "Continuous Batching 按 Token 迭代插槽调度，吞吐提升 5x-20x。" },
+          { "k": "存储与副本", "v": "CephFS RWX 只读共享一份权重，挂 /dev/shm 4Gi 防 NCCL Bus error。" },
+          { "k": "弹性扩缩", "v": "KEDA 按 vllm:num_requests_waiting>5 扩至 3 副本（保底 min=1）。" }
+        ]
+      },
+      {
+        "title": "统一 OpenAI 协议双轨制",
+        "sub": "kubeforge-go 零改代码演进",
+        "accent": "violet",
+        "badge": "推荐工程范式",
+        "recommended": true,
+        "items": [
+          { "k": "解耦关键", "v": "Ollama 与 vLLM 均暴露 /v1/chat/completions 标准 OpenAI 兼容协议。" },
+          { "k": "零代码切换", "v": "仅改环境变量 OLLAMA_URL (:11434 -> :8000) 与 OLLAMA_MODEL 即可升级。" },
+          { "k": "分级路由降本", "v": "高频简单告警走离线规则 / 小模型，复杂根因再路由至 7B-32B GPU。" },
+          { "k": "容灾保可用", "v": "独立 45s 超时客户端 + ctx 级联取消，后端故障自动切规则引擎。" },
+          { "k": "共享内存坑", "v": "vLLM /dev/shm (Memory) 计入 cgroup limit，务必留足叠加内存余量。" },
+          { "k": "安全铁律", "v": "无论大小模型均为只读建议，强制 DLP 脱敏与人工审批门禁。" }
+        ]
+      }
+    ],
+    "note": "注意：NVIDIA L4 不支持硬件级 MIG 切分，多模型共享单卡 L4 仅支持 Time-Slicing 或 MPS（无显存硬隔离）。",
+    "footer": "对齐 labs/09-llm-aiops/ 双轨清单与第 22 册 1.2 / 5.1 节"
+  },
+  {
+    "type": "arch_flow",
+    "output": "22m_offline_fallback_rule_engine_flow.png",
+    "title": "LLM 超时/故障自动降级确定性规则引擎 + 人工审批护栏闭环流",
+    "subtitle": "辅助 AI 绝不能拖垮主业务：从脱敏入参、软降级兜底到 Human-in-the-Loop 受控执行的完整闭环",
+    "tag": "降级与护栏闭环",
+    "row_gap": 72,
+    "rows": [
+      {
+        "label": "推理与软降级\n(保 200 可用)",
+        "accent": "sky",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "in",
+            "title": "1. 告警入参与 DLP 脱敏",
+            "badge": "POST",
+            "body": "/api/ai/diagnose 接报文\n剥离 Token / 密码 / PII\n解析 W3C traceparent",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "llm",
+            "title": "2. 优先调私有 LLM",
+            "badge": "45s 独立超时",
+            "body": "/v1/chat/completions\ntemperature=0.2, stream=false\n透传 ctx 支持上游取消",
+            "accent": "violet",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "rule",
+            "title": "3. offlineDiagnose() 兜底",
+            "badge": "<1ms 零幻觉",
+            "body": "OLLAMA_URL 空/超时/5xx/空回复\n命中 OOM/ImagePull/CrashLoop\n及通用 SRE 五步法模板",
+            "accent": "amber",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "审计与审批\n(安全生命线)",
+        "accent": "rose",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "met",
+            "title": "4. 诚实指标与日志留痕",
+            "badge": "Prometheus",
+            "body": "返回 HTTP 200 保业务不雪崩\n打标 ollama_ok / offline_fallback\n或 fallback_error + 保留报错",
+            "accent": "cyan",
+            "num": 4
+          },
+          {
+            "id": "chk",
+            "title": "5. 幻觉与命令白名单校验",
+            "badge": "防注入",
+            "body": "隔离日志与 system 指令边界\n过滤非法命名空间与删库命令\n生成结构化变更草案 PR",
+            "accent": "emerald",
+            "num": 5
+          },
+          {
+            "id": "hum",
+            "title": "6. Human-in-the-Loop 审批",
+            "badge": "零自动写!",
+            "body": "值班 SRE 核对风险二次拍板\n批准: 交最小 RBAC 执行器落地\n驳回: 丢弃并回标错误样本",
+            "accent": "rose",
+            "num": 6,
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "in", "to": "llm", "label": "已配置 URL" },
+      { "from": "llm", "to": "rule", "label": "超时/报错/空", "color": "#d97706" },
+      { "from": "rule", "to": "met", "label": "汇总 backend + trace_id", "color": "#0891b2" },
+      { "from": "met", "to": "chk", "label": "输出草案" },
+      { "from": "chk", "to": "hum", "label": "人工终审", "color": "#e11d48" }
+    ],
+    "note": "验证技巧：执行 kubectl -n ai-llm scale deploy/ollama --replicas=0 后再调 API，立即验证 fallback_error 与规则建议！",
+    "footer": "对齐 app-go/cmd/server/main.go (offlineDiagnose / callOllama) 与第 22 册 4.5 / 六 安全红线"
+  },
+  {
+    "type": "step_guide",
+    "output": "22n_deploy_ollama_diagnose_step.png",
+    "title": "零 GPU 节点部署 Ollama 四步 SOP：起服 -> 拉模型 -> 调诊断 API -> 验收",
+    "subtitle": "在 standard (4C/16G) 纯 CPU 节点约 3 分钟跑通完整私有化 AIOps 诊断与 Prometheus 指标闭环",
+    "tag": "四步实操 SOP",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "一键部署 Ollama + WebUI + 5Gi PVC",
+        "badge": "~2.0 GiB",
+        "accent": "sky",
+        "where": "k8s-mgr 终端 (standard 4C/16G 集群)",
+        "desc": "自动创建 ai-llm 命名空间、5Gi standard-rwo 持久卷、Ollama 0.5.7 与 Open WebUI v0.5.10。",
+        "cmd": "bash ~/k8s-learn-gcp/scripts/lab_profile.sh up llm\nkubectl -n ai-llm get pods,svc,pvc",
+        "verify": "双 Pod 1/1 Running 且 PVC Bound"
+      },
+      {
+        "num": 2,
+        "title": "核验 qwen2.5:0.5b 权重已落盘 PVC",
+        "badge": "397 MB",
+        "accent": "violet",
+        "where": "k8s-mgr 终端",
+        "desc": "脚本已自动执行 ollama pull qwen2.5:0.5b；检查摘要 ID 与 /root/.ollama 持久化磁盘占用。",
+        "cmd": "kubectl -n ai-llm exec deploy/ollama -- ollama list\nkubectl -n ai-llm exec deploy/ollama -- du -sh /root/.ollama/models",
+        "verify": "可见 qwen2.5:0.5b (a8b0c5157701) 397 MB"
+      },
+      {
+        "num": 3,
+        "title": "注入地址并调用 POST /api/ai/diagnose",
+        "badge": "零停机切换",
+        "accent": "emerald",
+        "where": "k8s-mgr 终端 (port-forward :18080/:18081)",
+        "desc": "动态注入完整 FQDN OLLAMA_URL 触发滚动更新，携带 W3C traceparent 发送模拟 OOMKilled 诊断请求。",
+        "cmd": "kubectl -n kubeforge set env deploy/kubeforge-go \\\n  OLLAMA_URL=http://ollama.ai-llm.svc.cluster.local:11434 OLLAMA_MODEL=qwen2.5:0.5b",
+        "verify": "返回 backend=\"ollama\" 与同源 trace_id"
+      },
+      {
+        "num": 4,
+        "title": "验收 Prometheus 指标与 Open WebUI",
+        "badge": "全链路闭环",
+        "accent": "amber",
+        "where": "k8s-mgr 终端 + 本机浏览器 :18090",
+        "desc": "检查 /metrics 计数累加确认成功走入私有模型；再用 tunnel_helper.ps1 -WithOptionalPorts 体验对话。",
+        "cmd": "curl -sS http://127.0.0.1:18081/metrics | grep kubeforge_llm_requests_total",
+        "verify": "kubeforge_llm_requests_total{outcome=\"ollama_ok\"} 1"
+      }
+    ],
+    "note": "结课务必执行 bash ~/k8s-learn-gcp/scripts/lab_profile.sh down llm 连 5Gi 云盘 PVC 一并清理防持续计费！",
+    "footer": "对齐第 22 册 3.1-3.4 节与 evidence/30-llm-ollama-aiops.txt 真实命令流程"
+  },
+  {
+    "type": "arch_flow",
+    "output": "22o_keda_gpu_queue_autoscale_flow.png",
+    "title": "KEDA ScaledObject 基于推理等待队列长度弹性扩容 GPU Pod 流程",
+    "subtitle": "为什么放弃 CPU HPA？盯住 vllm:num_requests_waiting，配合 CephFS RWX 共享权重与防死锁保底",
+    "tag": "KEDA 弹性扩缩",
+    "row_gap": 72,
+    "rows": [
+      {
+        "label": "队列感知\n(拒用 CPU%)",
+        "accent": "blue",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "req",
+            "title": "1. 高并发推理请求涌入",
+            "badge": "突发流量",
+            "body": "大量诊断与对话并发到达\nCPU 仅 ~15% 但 GPU 算力\n与显存带宽已开始排队",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "vllm",
+            "title": "2. vLLM 暴露队列指标",
+            "badge": ":8000 /metrics",
+            "body": "vllm-qwen25-7b 原生输出\nvllm:num_requests_waiting\n(显存预占 90% 不可用 HPA)",
+            "accent": "blue",
+            "num": 2
+          },
+          {
+            "id": "prom",
+            "title": "3. Prometheus 汇总队列",
+            "badge": "kube-prom-stack",
+            "body": "定期抓取 Pod /metrics\n执行 PromQL:\nsum(vllm:num_requests_waiting)",
+            "accent": "cyan",
+            "num": 3
+          },
+          {
+            "id": "keda",
+            "title": "4. KEDA ScaledObject",
+            "badge": "threshold: 5",
+            "body": "排队长度 > 5 触发扩容\nrange: 1..3 副本上限\n(切勿对内部指标设 min=0!)",
+            "accent": "amber",
+            "num": 4,
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "无痛扩容\n& 防死锁",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "rep",
+            "title": "5. 扩容新 GPU Pod",
+            "badge": "replicas 1 -> 3",
+            "body": "匹配 nvidia-l4 节点标签\n与 NoSchedule 污点容忍\n申请 nvidia.com/gpu: 1",
+            "accent": "violet",
+            "num": 5
+          },
+          {
+            "id": "rwx",
+            "title": "6. 挂载 CephFS RWX 权重",
+            "badge": "readOnly: true",
+            "body": "shared-models-cephfs-rwx\n一份 15GB 权重多节点共享\n免去重复下载与 Multi-Attach",
+            "accent": "emerald",
+            "num": 6
+          },
+          {
+            "id": "prb",
+            "title": "7. startupProbe 护航起服",
+            "badge": "300s 窗口",
+            "body": "加载 15GB 权重耗时 30-120s\n/health 通过后再接新流量\n同步挂 /dev/shm 4Gi",
+            "accent": "sky",
+            "num": 7
+          },
+          {
+            "id": "min1",
+            "title": "8. minReplicaCount=1 保底",
+            "badge": "防死锁!",
+            "body": "缩到 0 后无 Pod 吐 /metrics\nKEDA 永久读空死锁在 0!\n缩零须改接外部网关指标",
+            "accent": "rose",
+            "num": 8,
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "req", "to": "vllm", "label": "排队" },
+      { "from": "vllm", "to": "prom", "label": "Scrape" },
+      { "from": "prom", "to": "keda", "label": "Query" },
+      { "from": "keda", "to": "rep", "label": "队列 > 5 触发扩容", "color": "#d97706" },
+      { "from": "rep", "to": "rwx", "label": "共享盘" },
+      { "from": "rwx", "to": "prb", "label": "加载显存" },
+      { "from": "prb", "to": "min1", "label": "闲时回缩护栏", "color": "#e11d48" }
+    ],
+    "note": "生产权衡：minReplicaCount=0 会叠加 2-5 分钟冷启动（拉节点+拉镜像+载权重），高 SLA 业务建议常驻 1 卡 + Spot 弹扩。",
+    "footer": "对齐 labs/09-llm-aiops/vllm-gpu-production-reference.yaml（ScaledObject 注释块与核心 4 精讲）"
+  },
+  {
+    "type": "step_guide",
+    "output": "22p_llm_startup_probe_pvc_step.png",
+    "title": "LLM 推理部署 4 大高频避坑卡片：startupProbe 防误杀与 5Gi PVC 持久化",
+    "subtitle": "把初学者最容易撞上的「永生 Loading 重启 / 重下模型 / Multi-Attach / Bus error」一次性锁死",
+    "tag": "4 步避坑卡片",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "避坑 1：配长窗口 startupProbe 防冷启误杀",
+        "badge": "30x10s=300s",
+        "accent": "rose",
+        "where": "vLLM / 大模型 Deployment YAML",
+        "desc": "15GB 权重载入显存常需 30-120s；不配 startupProbe 时 livenessProbe 会把加载到 90% 的 Pod 杀掉陷入死循环。",
+        "cmd": "startupProbe:\n  httpGet: { path: /health, port: 8000 }  # failureThreshold: 30, periodSeconds: 10",
+        "verify": "加载完成前不触发 liveness 重启"
+      },
+      {
+        "num": 2,
+        "title": "避坑 2：挂 5Gi PVC 到 /root/.ollama 防重下",
+        "badge": "ollama-models",
+        "accent": "emerald",
+        "where": "Ollama 实测清单 (standard-rwo)",
+        "desc": "不挂持久卷时权重落在容器可写层，Spot 抢占或 Pod 重建即丢失，每次重启都要重下 397 MB 权重。",
+        "cmd": "volumeMounts: [{ name: models, mountPath: /root/.ollama }]\n# 结课运行 lab_profile.sh down llm 连 PVC 一并删除!",
+        "verify": "删除重建 Pod 后 ollama list 仍在"
+      },
+      {
+        "num": 3,
+        "title": "避坑 3：严防 RWO 块盘多副本 Multi-Attach",
+        "badge": "RWO vs RWX",
+        "accent": "amber",
+        "where": "扩容 replicas >= 2 前必查",
+        "desc": "standard-rwo 仅允许单节点独占挂载，跨节点双副本必卡死在 ContainerCreating；多副本必须改用 RWX 共享盘。",
+        "cmd": "# 开发单副本: replicas: 1 + standard-rwo\n# 生产多副本: shared-models-cephfs-rwx (readOnly: true)",
+        "verify": "新节点 Pod 正常挂载无 Multi-Attach"
+      },
+      {
+        "num": 4,
+        "title": "避坑 4：扩 /dev/shm 防 NCCL 崩溃与 OOM",
+        "badge": "4Gi Memory",
+        "accent": "blue",
+        "where": "vLLM 容器共享内存与资源配额",
+        "desc": "容器默认 /dev/shm 仅 64 MB 必报 Bus error；注意 emptyDir(Memory) 会计入 container limits.memory 防 137 强杀。",
+        "cmd": "volumes: [{ name: dshm, emptyDir: { medium: Memory, sizeLimit: 4Gi } }]\n# limits.memory 须覆盖进程内存 + 4Gi tmpfs 余量",
+        "verify": "多卡无 Bus error 且无 OOMKilled (137)"
+      }
+    ],
+    "note": "排障口诀：CPU 推理慢超过 45s 时可先预热 ollama run qwen2.5:0.5b \"hi\" 或设置 OLLAMA_KEEP_ALIVE=-1 常驻内存。",
+    "footer": "对齐第 22 册二、五、七章踩坑急救包与 labs/09-llm-aiops/ 真实清单"
+  }
+]

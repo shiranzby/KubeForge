@@ -1,0 +1,397 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "06d_three_probes_lifecycle.png",
+    "title": "三探针生死分离状态机：为什么 liveness 绝不能 Ping Redis？",
+    "subtitle": "startupProbe 保护慢启动、readinessProbe 摘流不杀容器、livenessProbe 仅处理进程真死锁",
+    "tag": "探针原理",
+    "rows": [
+      {
+        "label": "启动保护期\nstartupProbe",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "st1",
+            "title": "容器启动 (PID 1)",
+            "badge": "0s",
+            "body": "Go HTTP 开始初始化并监听 :8080\n此阶段暂缓执行 liveness 与 readiness",
+            "accent": "slate",
+            "num": 1
+          },
+          {
+            "id": "st2",
+            "title": "startupProbe GET /healthz",
+            "badge": "12×5s=60s",
+            "body": "最长给 60 秒热锅时间，仅检查 HTTP 进程响应\n首次返回 200 后才移交下方双轨探针",
+            "accent": "sky",
+            "highlight": true,
+            "num": 2
+          }
+        ]
+      },
+      {
+        "label": "稳态双轨\n职责彻底分离",
+        "accent": "emerald",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "lv1",
+            "title": "livenessProbe /healthz",
+            "badge": "10s × 3",
+            "body": "只返 200 ok，绝不耦合 Redis 或 DB!\n仅当进程彻底死锁卡死连续 30s\nkubelet 才重启容器",
+            "accent": "violet",
+            "num": 3
+          },
+          {
+            "id": "rd1",
+            "title": "readinessProbe /readyz",
+            "badge": "5s × 3",
+            "body": "REDIS_REQUIRED=true 时主动 redis.Ping()\n断连返 503 -> 摘流但 RESTARTS=0!\nRedis 恢复后自动翻回 200 接流",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 4
+          },
+          {
+            "id": "ep1",
+            "title": "EndpointSlice 动态名单",
+            "badge": "零重启风暴",
+            "body": "503 -> 剔除 Pod IP 停止接新请求\n配合 GKE HealthCheckPolicy 同步摘流\n恢复后平滑加回负载均衡",
+            "accent": "blue",
+            "num": 5
+          }
+        ]
+      },
+      {
+        "label": "反面教材\n严禁模仿",
+        "accent": "rose",
+        "height": 134,
+        "nodes": [
+          {
+            "id": "bad1",
+            "title": "错误做法：把 redis.Ping() 塞进 livenessProbe",
+            "badge": "雪崩风险",
+            "body": "Redis 抖动 10 秒 -> 所有 kubeforge-go Pod 同时被杀重启 -> 重启瞬间的建连风暴再次打死 Redis -> 全站陷入无限 Restart Storm!",
+            "accent": "rose"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "st1", "to": "st2", "label": "初始化", "accent": "sky" },
+      { "from": "st2", "to": "rd1", "label": "首次 200", "accent": "emerald" },
+      { "from": "st2", "to": "lv1", "label": "同时启用", "accent": "violet" },
+      { "from": "rd1", "to": "ep1", "label": "503 摘流", "accent": "emerald" },
+      { "from": "lv1", "to": "bad1", "label": "对比反例", "color": "#e11d48" }
+    ],
+    "note": "记住口诀：readiness 管“能不能接客”（摘流不重启），liveness 管“人还活着没”（死锁才重启），startup 管“慢启动免误杀”。",
+    "footer": "对应源码：app-go/cmd/server/main.go (/healthz vs /readyz) 与 deploy/helm/kube-forge/templates/app.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "06e_qos_requests_limits_matrix.png",
+    "title": "QoS 三类驱逐优先级与 CPU/内存 requests vs limits 速查矩阵",
+    "subtitle": "节点内存告急时 kubelet 按 BestEffort -> Burstable -> Guaranteed 顺序驱逐 Pod，直接决定谁先活下来",
+    "tag": "QoS 与弹性",
+    "columns": [
+      {
+        "title": "Guaranteed",
+        "sub": "最高保护等级 · 最后被驱逐",
+        "accent": "emerald",
+        "badge": "SLA 首选",
+        "items": [
+          { "k": "触发判定条件", "v": "Pod 内所有容器都配置了 CPU + 内存的 requests 与 limits，且两者严格相等 (requests == limits)" },
+          { "k": "典型业务场景", "v": "生产核心数据库、有状态中间件、不可轻易中断的关键控制面组件" },
+          { "k": "节点资源告急时", "v": "驱逐优先级最低（第 3 顺位），只有所有低级别 Pod 被清光且仍不够时才会动它" },
+          { "k": "HPA 计算口径", "v": "分母依然是 requests.cpu（此处与 limits.cpu 相等，无突增空间）" }
+        ]
+      },
+      {
+        "title": "Burstable",
+        "sub": "弹性推荐档 · 本项目默认",
+        "accent": "blue",
+        "badge": "默认采用",
+        "recommended": true,
+        "items": [
+          { "k": "触发判定条件", "v": "至少 1 个容器声明了 request 或 limit，且不满足 Guaranteed 条件（常见 requests < limits）" },
+          { "k": "本项目真实配置", "v": "kubeforge-go：requests 25m/32Mi\nlimits 150m/64Mi（允许短时冲刺）" },
+          { "k": "节点资源告急时", "v": "第 2 顺位被驱逐；kubelet 优先杀掉实际内存超 requests 比例最高的容器" },
+          { "k": "HPA 扩容触发线", "v": "分母 = requests.cpu (25m)！\n实耗 > 25m × 70% = 17.5m 即扩容 (2->5)" }
+        ]
+      },
+      {
+        "title": "BestEffort",
+        "sub": "零保障档 · 最先被牺牲",
+        "accent": "rose",
+        "badge": "生产慎用",
+        "items": [
+          { "k": "触发判定条件", "v": "Pod 内所有容器都未配置任何 CPU 或内存的 requests 与 limits" },
+          { "k": "本项目出现位置", "v": "第 10 册演练 Pod fault-bad-image（故意省略 resources，实证为 BestEffort）" },
+          { "k": "节点资源告急时", "v": "第 1 顺位被 kubelet 毫不留情杀掉驱逐，最先沦为节点内存风暴牺牲品" },
+          { "k": "HPA 致命后果", "v": "TARGETS 永久显示 <unknown>/70%，HPA 彻底丧失弹性扩缩能力" }
+        ]
+      }
+    ],
+    "note": "CPU 是可压缩资源（超 limit 只会被 CFS 限速变慢，不重启）；内存是不可压缩资源（超 limit 直接被内核 SIGKILL -> OOMKilled / Exit 137）。",
+    "footer": "参考验证：kubectl -n kubeforge get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass"
+  },
+  {
+    "type": "terminal_board",
+    "output": "06f_hpa_v2_resources_evidence_annotated.png",
+    "title": "KubeForge V2 核心资源全景实测输出解读（Pod / Svc / HPA / PDB / NetPol）",
+    "subtitle": "真实摘自 evidence/14-v2-resources.txt（第 1–27 行），一眼核验三层治理基线对象",
+    "tag": "实测证据标注",
+    "term_title": "evidence/14-v2-resources.txt (lines 1-27, whitespace compacted)",
+    "lines": [
+      "NAME                                 READY  STATUS   RESTARTS  AGE",
+      "pod/kubeforge-go-65b6b99f74-fkj7j    1/1    Running  0         28s",
+      "pod/kubeforge-go-65b6b99f74-hzchj    1/1    Running  0         28s",
+      "pod/kubeforge-web-6788777884-6vzk7   1/1    Running  0         12m",
+      "pod/kubeforge-web-6788777884-89ztf   1/1    Running  0         11m",
+      "",
+      "NAME                   TYPE       CLUSTER-IP    EXTERNAL-IP  PORT(S)  AGE",
+      "service/kubeforge-go   ClusterIP  10.30.7.54    <none>       80/TCP   28s",
+      "service/kubeforge-web  ClusterIP  10.30.13.169  <none>       80/TCP   20m",
+      "",
+      "NAME                           READY  UP-TO-DATE  AVAILABLE  AGE",
+      "deployment.apps/kubeforge-go   2/2    2           2          28s",
+      "deployment.apps/kubeforge-web  2/2    2           2          20m",
+      "",
+      "NAME                                      DESIRED  CURRENT  READY  AGE",
+      "replicaset.apps/kubeforge-go-65b6b99f74   2        2        2      28s",
+      "replicaset.apps/kubeforge-web-6788777884  2        2        2      20m",
+      "replicaset.apps/kubeforge-web-dbc654dbc   0        0        0      16m",
+      "",
+      "NAME                                        REFERENCE                TARGETS      MIN MAX REP",
+      "horizontalpodautoscaler.../kubeforge-go     Deployment/kubeforge-go  cpu: 0%/70%  2   5   2",
+      "",
+      "NAME                                     MIN_AVAIL  MAX_UNAVAIL  ALLOWED_DISRUPT  AGE",
+      "poddisruptionbudget.policy/kubeforge-go  1          N/A          1                28s",
+      "",
+      "NAME                                                     POD-SELECTOR      AGE",
+      "networkpolicy.networking.k8s.io/kubeforge-go-allow-http  app=kubeforge-go  28s"
+    ],
+    "callouts": [
+      {
+        "line_start": 7,
+        "line_end": 9,
+        "title": "ClusterIP 落入服务网段",
+        "text": "10.30.7.54 与 10.30.13.169 严格取自 gke-services (10.30.0.0/20)；EXTERNAL-IP 为 <none> 表示仅集群内可达，安全无公网暴露。"
+      },
+      {
+        "line_start": 20,
+        "line_end": 21,
+        "title": "HPA 读数 0%/70% 正常",
+        "text": "metrics-server 采集正常（非 <unknown>）；分母是 requests.cpu (25m)，压测超 17.5m 时副本自动从 2 扩到 5。"
+      },
+      {
+        "line_start": 23,
+        "line_end": 24,
+        "title": "PDB 护盘自愿干扰",
+        "text": "MIN AVAILABLE=1、ALLOWED DISRUPTIONS=1；node drain 或滚动升级期间至少保留 1 个副本存活（不防 Spot 突然抢占）。"
+      },
+      {
+        "line_start": 26,
+        "line_end": 27,
+        "title": "NetworkPolicy 东西向隔离",
+        "text": "kubeforge-go-allow-http 仅放行 8080 入向；配合 Redis 零信任策略确保前端容器无法直连数据库 6379。"
+      }
+    ],
+    "note": "同批文件末尾第 29–33 行记录了 regional Gateway 缺 proxy-only 子网导致的 Unknown 状态，详见第 07 册复盘。",
+    "footer": "实测来源：evidence/14-v2-resources.txt（GKE 1.36.6-gke.1146000 真实输出，已脱敏）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "07d_nodeport_vs_gke_neg_datapath.png",
+    "title": "传统 NodePort 二跳转发 vs GKE Container-Native NEG 直连链路",
+    "subtitle": "为什么 VPC-Native 别名 IP 集群能跳过 kube-proxy，直接把公网流量点对点打到目标 Pod？",
+    "tag": "网络数据面",
+    "rows": [
+      {
+        "label": "传统模式\nNodePort 绕路",
+        "accent": "amber",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "np1",
+            "title": "外部请求 -> 云端 LB",
+            "badge": "NodePort",
+            "body": "请求随机落到某台节点\nNodeIP:31234，LB 不知道\n目标 Pod 真正住在哪台节点",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "np2",
+            "title": "node-1 kube-proxy",
+            "badge": "SNAT 二跳",
+            "body": "iptables/IPVS 查表跨节点转发\n源 IP 易丢失且产生二次封装\n增加网络抖动与节点 CPU 消耗",
+            "accent": "rose",
+            "num": 2
+          },
+          {
+            "id": "np3",
+            "title": "node-2 目标 Pod",
+            "badge": "多一跳",
+            "body": "请求绕行一圈才到达 :8080\n滚动更新时易出现短暂 502\n需要额外配置 ExternalTrafficPolicy",
+            "accent": "slate",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "GKE 原生\nNEG 直连 Pod",
+        "accent": "emerald",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "ng1",
+            "title": "全球 Envoy L7 网关",
+            "badge": "gkegw1",
+            "body": "Forwarding Rule 公网 VIP :80/:443\nURLMap 执行 Path / Header\n与 90/10 权重金丝雀分流",
+            "accent": "sky",
+            "num": 4
+          },
+          {
+            "id": "ng2",
+            "title": "Zonal SNEG 端点组",
+            "badge": "直登 Pod IP",
+            "body": "K8s 自动将健康 Pod IP:8080\n注册进 GCP NEG，跳过 NodePort\nHealthCheckPolicy 直探 /readyz",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 5
+          },
+          {
+            "id": "ng3",
+            "title": "目标 Pod (直连到达!)",
+            "badge": "READINESS GATE",
+            "body": "新 Pod 必须通过云端 LB 健康检查\n(neg-ready=True) 才杀老 Pod\n实现真正的发布零宕机",
+            "accent": "blue",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "np1", "to": "np2", "label": "NodePort", "accent": "amber" },
+      { "from": "np2", "to": "np3", "label": "跨节点 SNAT", "color": "#dc2626" },
+      { "from": "ng1", "to": "ng2", "label": "BackendSvc", "accent": "sky" },
+      { "from": "ng2", "to": "ng3", "label": "直达 Pod IP", "color": "#059669" }
+    ],
+    "note": "VPC 防火墙必须放行 Google 健康检查网段 130.211.0.0/22 与 35.191.0.0/16 至容器端口 8080，否则 NEG 后端全变 UNHEALTHY。",
+    "footer": "实证命令：kubectl -n kubeforge get servicenetworkendpointgroup 与 gcloud compute network-endpoint-groups list"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "07e_gateway_httproute_canary_anatomy.png",
+    "title": "HTTPRoute 金丝雀三层分流规则逐行解剖",
+    "subtitle": "对照仓库 deploy/gateway/02-httproute-canary.yaml：Header 精准灰度 > 90/10 权重 > 兜底前端",
+    "tag": "Gateway 配置解剖",
+    "file_label": "deploy/gateway/02-httproute-canary.yaml (HTTPRoute)",
+    "lines": [
+      "apiVersion: gateway.networking.k8s.io/v1",
+      "kind: HTTPRoute",
+      "metadata:",
+      "  name: kubeforge-route",
+      "  namespace: kubeforge",
+      "spec:",
+      "  parentRefs:",
+      "    - name: kubeforge-gateway",
+      "  rules:",
+      "    - matches:",
+      "        - path: { type: PathPrefix, value: /api }",
+      "          headers:",
+      "            - { name: X-Canary, value: \"always\" }",
+      "      backendRefs:",
+      "        - { name: kubeforge-go-canary, port: 80 }",
+      "    - matches:",
+      "        - path: { type: PathPrefix, value: /api }",
+      "      backendRefs:",
+      "        - { name: kubeforge-go,        port: 80, weight: 90 }",
+      "        - { name: kubeforge-go-canary, port: 80, weight: 10 }",
+      "    - matches:",
+      "        - path: { type: PathPrefix, value: / }",
+      "      backendRefs:",
+      "        - { name: kubeforge-frontend,  port: 80 }"
+    ],
+    "callouts": [
+      {
+        "line_start": 7,
+        "line_end": 8,
+        "title": "挂载到 SRE 网关",
+        "text": "parentRefs 绑定至平台侧管理的 kubeforge-gateway；若跨命名空间引用，目标命名空间须先建 ReferenceGrant 显式授权。",
+        "accent": "sky"
+      },
+      {
+        "line_start": 10,
+        "line_end": 15,
+        "title": "Header 精准灰度 (最高优先级)",
+        "text": "匹配 /api 且带 X-Canary: always 的内部/VIP 流量 100% 路由至金丝雀，不污染普通用户。",
+        "accent": "violet"
+      },
+      {
+        "line_start": 16,
+        "line_end": 20,
+        "title": "原生 90/10 权重分流",
+        "text": "普通 /api 请求按 90:10 分流；金丝雀异常时执行 json patch 将 weight 改为 100/0，3 秒无重启止血！",
+        "accent": "emerald"
+      },
+      {
+        "line_start": 21,
+        "line_end": 24,
+        "title": "兜底路径 / 转前端 Nginx",
+        "text": "最短前缀兜底静态页面。切记保持 Helm values.yaml 中 ingress.enabled: false，防多建一台 $18/月 GCE LB。",
+        "accent": "amber"
+      }
+    ],
+    "note": "配合 deploy/gateway/03-healthcheck-policy.yaml 时 port 必须写容器真实端口 8080（不是 Service 的 80！）。",
+    "footer": "完整清单见仓库 deploy/gateway/gateway-api.yaml、02-httproute-canary.yaml 与 03-healthcheck-policy.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "07f_gateway_vs_ingress_matrix.png",
+    "title": "GCE Ingress vs Global Gateway API vs Regional Gateway 选型矩阵",
+    "subtitle": "为什么新项目一律选 Global Gateway API，而 Regional 网关不建代理子网就会卡在 Unknown？",
+    "tag": "网关选型",
+    "columns": [
+      {
+        "title": "GCE Ingress",
+        "sub": "networking.k8s.io/v1 · 经典方案",
+        "accent": "slate",
+        "badge": "存量项目",
+        "items": [
+          { "k": "职责边界", "v": "运维与业务规则全混在 1 个 YAML 里，开发改路径易误伤 TLS 证书或全局域名" },
+          { "k": "灰度分流能力", "v": "无原生权重/Header 字段，只能靠各家私有 annotations，换控制器即作废" },
+          { "k": "健康检查定制", "v": "需额外维护 GKE 专有 BackendConfig CRD，新手常漏配探针路径" },
+          { "k": "网络与成本", "v": "无需代理子网，共享 1 台 L7 LB（约 $18/月）；旧项目维护可用" }
+        ]
+      },
+      {
+        "title": "Global Gateway API",
+        "sub": "gke-l7-global-external-managed",
+        "accent": "emerald",
+        "badge": "本项目首选",
+        "recommended": true,
+        "items": [
+          { "k": "职责边界", "v": "三层角色解耦：基建管 GatewayClass、SRE 管 Gateway、开发管 HTTPRoute" },
+          { "k": "灰度分流能力", "v": "原生一等公民字段：weight 90/10 权重分流 + headers X-Canary 精准路由" },
+          { "k": "健康检查定制", "v": "GKE HealthCheckPolicy 精准绑定 Service，直探 Pod IP:8080/readyz" },
+          { "k": "网络与成本", "v": "免 Proxy-only 子网开箱即用，自动分配全球 Anycast VIP（约 $18/月）" }
+        ]
+      },
+      {
+        "title": "Regional Gateway",
+        "sub": "gke-l7-regional-external-managed",
+        "accent": "amber",
+        "badge": "合规驻留",
+        "items": [
+          { "k": "职责边界", "v": "与 Global 完全一致的 Gateway API 标准体验，流量严格驻留单一云区域" },
+          { "k": "灰度分流能力", "v": "原生支持权重、Header 与跨命名空间 ReferenceGrant 路由" },
+          { "k": "健康检查定制", "v": "支持区域级 HealthCheckPolicy 及内网 RILB (gke-l7-rilb) 形态" },
+          { "k": "经典踩坑警示", "v": "必须预先创建 REGIONAL_MANAGED_PROXY 代理专用子网，否则卡在 Unknown!" }
+        ]
+      }
+    ],
+    "note": "本项目 Helm values.yaml 已固化 ingress.enabled: false，防止 Gateway API 与旧 GCE Ingress 并存白交双倍 LB 月费。",
+    "footer": "实证对照：evidence/14-v2-resources.txt 记录了 regional 缺子网 Unknown 现场"
+  }
+]

@@ -1,0 +1,261 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "00d_module_dependency_roadmap.png",
+    "title": "KubeForge 24 册模块依赖与三档规格学习路线图",
+    "subtitle": "按 Minimal -> Standard -> Full-Stack 渐进解锁，通关 P0 (00-12 册) 即可投递简历",
+    "tag": "依赖路线图",
+    "row_gap": 54,
+    "rows": [
+      {
+        "label": "阶段 1\nMinimal\n(GKE $0)",
+        "accent": "slate",
+        "height": 156,
+        "nodes": [
+          {
+            "id": "m1",
+            "title": "00-01 蓝图与防扣费",
+            "badge": "P0 必学",
+            "body": "三档规格/赠金核验\ngcloud 代理与 8 API\n200 HKD 预算护栏",
+            "accent": "slate",
+            "num": 1
+          },
+          {
+            "id": "m2",
+            "title": "02 VPC 三段网段",
+            "badge": "P0 必学",
+            "body": "10.10/20 · 10.20/16\n10.30/20 · IAP SSH\n7 端口 SSH -L 隧道",
+            "accent": "slate",
+            "num": 2
+          },
+          {
+            "id": "m3",
+            "title": "03-04 IAM 与镜像",
+            "badge": "P0 必学",
+            "body": "k8s-mgr-sa / WI / RBAC\nUbuntu 管理机工具链\n多阶段 Go + Trivy + AR",
+            "accent": "slate",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "阶段 2\nStandard\n(4C/16G)",
+        "accent": "emerald",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "s1",
+            "title": "05-06 集群与微服务",
+            "badge": "P0 主线",
+            "body": "UBUNTU_CONTAINERD Spot\n0 节点休眠与 2 分钟恢复\nNginx->Go->Redis + HPA",
+            "accent": "emerald",
+            "num": 4,
+            "highlight": true
+          },
+          {
+            "id": "s2",
+            "title": "07-08 网关与 GitOps",
+            "badge": "P0 主线",
+            "body": "Gateway API 90/10 灰度\nJenkins/Helm -> Argo CD\nOutOfSync 漂移自愈",
+            "accent": "emerald",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "s3",
+            "title": "09-12 观测排障面板",
+            "badge": "P0 投递线",
+            "body": "Prom + Grafana + Loki\n8 大故障复盘 + $0 销毁\nKuboard v3 (:10088)",
+            "accent": "emerald",
+            "num": 6,
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "label": "阶段 3\n按需插拔\n(P1/P2)",
+        "accent": "blue",
+        "height": 162,
+        "nodes": [
+          {
+            "id": "e1",
+            "title": "13-14 CNI 与存储",
+            "badge": "Standard",
+            "body": "13: Flannel/Calico(kind)\n14: Rook-Ceph 裸盘\nRBD / CephFS / RGW",
+            "accent": "cyan",
+            "num": 7
+          },
+          {
+            "id": "e2",
+            "title": "15-17 中间件与治理",
+            "badge": "Standard",
+            "body": "RabbitMQ 3节点/Kafka\nGo CRD Operator\nHarbor + Rancher v2.9",
+            "accent": "blue",
+            "num": 8
+          },
+          {
+            "id": "e3",
+            "title": "18-22 网格/日志/AI",
+            "badge": "8C/32G全栈",
+            "body": "Tekton · NGINX/Istio\nELFK 日志削峰 · APM(21)\nOllama + vLLM AIOps",
+            "accent": "violet",
+            "num": 9
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "m1", "to": "m2", "label": "隔离" },
+      { "from": "m2", "to": "m3", "label": "授权" },
+      { "from": "m3", "to": "s3", "label": "前置", "color": "#059669" },
+      { "from": "s1", "to": "s2", "label": "发布" },
+      { "from": "s2", "to": "s3", "label": "观测" },
+      { "from": "s1", "to": "e1", "label": "底层", "color": "#0891b2" },
+      { "from": "s2", "to": "e2", "label": "扩展", "color": "#2563eb" },
+      { "from": "s3", "to": "e3", "label": "进阶", "color": "#7c3aed" }
+    ],
+    "note": "默认 Standard (4C/16G) 覆盖 90% 章节；仅第 21 册双 APM 全量压测或全栈同跑才需切换 Full-Stack (8C/32G)。",
+    "footer": "配套命令：bash scripts/resume_lab.sh --chapter <NN> 自动匹配最低经济档位"
+  },
+  {
+    "type": "arch_flow",
+    "output": "01d_gcloud_adc_init_flow.png",
+    "title": "Windows 本机 gcloud 初始化、代理隔离与双凭证流转图",
+    "subtitle": "理清 CLI 交互凭证与 SDK 应用默认凭证 (ADC) 边界，杜绝代理超时与误操作旧项目",
+    "tag": "初始化链路",
+    "row_gap": 56,
+    "rows": [
+      {
+        "label": "本机终端\n(Win PS5.1)",
+        "accent": "sky",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "p1",
+            "title": "1. Clash 本地代理探活",
+            "badge": ":7890",
+            "body": "Test-NetConnection 7890\n必须返回 TcpTestSucceeded\nproxy/type 固定填 http",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "p2",
+            "title": "2. 命名配置物理隔离",
+            "badge": "Named Cfg",
+            "body": "configurations create\nk8s-learn (IS_ACTIVE=True)\ndefault 旧项目彻底隔离",
+            "accent": "blue",
+            "num": 2
+          },
+          {
+            "id": "p3",
+            "title": "3. 双凭证分别签发",
+            "badge": "OAuth+ADC",
+            "body": "auth login -> credentials.db\napplication-default login\n-> ADC JSON (SDK/Python)",
+            "accent": "violet",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "GCP 入口\n与防扣费",
+        "accent": "emerald",
+        "height": 156,
+        "nodes": [
+          {
+            "id": "g1",
+            "title": "4. 绑定隔离项目与结算",
+            "badge": "HKD 卡",
+            "body": "Project ID: k8s-learn-shy\nNumber: 123456789012\nbillingEnabled = true",
+            "accent": "emerald",
+            "num": 4
+          },
+          {
+            "id": "g2",
+            "title": "5. 批量拉开 8 大 API",
+            "badge": "SERVICES",
+            "body": "compute / container / ar\nbilling / budgets / iam\nmonitoring / logging",
+            "accent": "emerald",
+            "num": 5
+          },
+          {
+            "id": "g3",
+            "title": "6. 200 HKD 预算护栏",
+            "badge": "仅提醒",
+            "body": "50% / 80% / 100% 邮件告警\nfilter 用纯数字项目编号\n不自动停服! 需脚本归零",
+            "accent": "amber",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "p1", "to": "p2", "label": "连通" },
+      { "from": "p2", "to": "p3", "label": "激活" },
+      { "from": "p3", "to": "g3", "label": "TLS 代理", "color": "#7c3aed" },
+      { "from": "g1", "to": "g2", "label": "启用", "color": "#059669" },
+      { "from": "g2", "to": "g3", "label": "护栏", "color": "#d97706" }
+    ],
+    "note": "Billing API 不对外暴露赠金余额：查剩余赠金去网页「奖励」页，查绑定与预算告警用 gcloud CLI。",
+    "footer": "实证参考：tutorials/01 与 docs/g0-env-check.md（敏感信息已脱敏）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "01e_cli_auth_terminal_annotated.png",
+    "title": "gcloud 隔离配置、8 大 API 与零燃烧巡检标准输出",
+    "subtitle": "对照 G0 环境基线验收：每一行关键字段均已脱敏标注，方便新手逐列比对自查",
+    "tag": "G0 验收终端",
+    "term_title": "PS C:\\> gcloud config & FinOps audit (k8s-learn-shy)",
+    "lines": [
+      "$ gcloud config configurations list",
+      "NAME       IS_ACTIVE  ACCOUNT           PROJECT        COMPUTE_DEFAULT_ZONE",
+      "default    False      <OLD_ACCOUNT>     <OLD_PROJECT>  us-west1-b",
+      "k8s-learn  True       <YOUR_GCP_EMAIL>  k8s-learn-shy  us-central1-a",
+      "",
+      "$ gcloud billing projects describe k8s-learn-shy",
+      "billingAccountName: billingAccounts/0197E4-XXXXXX-XXXXXX",
+      "billingEnabled: true",
+      "projectId: k8s-learn-shy",
+      "",
+      "$ gcloud services list --enabled --project=k8s-learn-shy --format='value(config.name)'",
+      "artifactregistry.googleapis.com   billingbudgets.googleapis.com",
+      "cloudbilling.googleapis.com       compute.googleapis.com",
+      "container.googleapis.com          iam.googleapis.com",
+      "logging.googleapis.com            monitoring.googleapis.com",
+      "",
+      "$ gcloud compute instances list --filter='status=RUNNING' --project=k8s-learn-shy",
+      "Listed 0 items.",
+      "$ gcloud compute forwarding-rules list --project=k8s-learn-shy",
+      "Listed 0 items.",
+      "$ gcloud compute disks list --filter='-users:*' --project=k8s-learn-shy",
+      "Listed 0 items."
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 4,
+        "title": "配置集物理隔离",
+        "text": "仅 k8s-learn 处于 IS_ACTIVE=True，默认锁定 k8s-learn-shy 与单可用区 us-central1-a，防止误删旧项目。"
+      },
+      {
+        "line_start": 6,
+        "line_end": 9,
+        "title": "结算开关已核验",
+        "text": "billingEnabled 必须为 true；注意 API 仅暴露绑定关系，赠金 HK$2,351+783 余额需去网页「奖励」页看。"
+      },
+      {
+        "line_start": 11,
+        "line_end": 15,
+        "title": "8 大核心 API 全齐",
+        "text": "漏启任意一个都会在后续脚本中报 403 SERVICE_DISABLED；系统自动关联的依赖 API 无需手动关闭。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 22,
+        "title": "零燃烧三重验收",
+        "text": "睡前必查运行中 VM、LB 转发规则 ($0.025/h) 与孤儿云盘 (-users:*)，全部 Listed 0 items. 才算安全归零。"
+      }
+    ],
+    "note": "全部字段来自 docs/g0-env-check.md 基线实测记录，个人邮箱与结算账号已用占位符脱敏。",
+    "footer": "FinOps 铁律：预算告警只发邮件不自动停服，每次学完请运行 pause_lab.sh 或 down_gke.sh"
+  }
+]

@@ -1,0 +1,722 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "19h_kiali_service_graph_mtls_webui.png",
+    "title": "Kiali (:20001) Service Graph 拓扑、mTLS 小锁与 85/15 分流导览",
+    "subtitle": "通过 port-forward + SSH -L 20001 打开 Kiali 控制台，核验 STRICT mTLS 锁标与 v1 84.8% / v2 15.2% 灰度流量",
+    "tag": "Kiali 拓扑导览",
+    "url": "http://127.0.0.1:20001/kiali/console/graph/namespaces/",
+    "app_name": "Kiali · Service Graph",
+    "header_badge": "Istio 1.24.2 · STRICT mTLS",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "Overview",
+      "*Traffic Graph",
+      "Applications",
+      "Workloads",
+      "Services",
+      "Istio Config"
+    ],
+    "breadcrumbs": "Namespace: kubeforge-mesh  |  Versioned app graph  |  Last 1m  |  Display: [x] Security  [x] Traffic Distribution",
+    "kpis": [
+      { "label": "总吞吐速率", "value": "1.02 rps", "sub": "Last 1m 采样窗口", "accent": "sky" },
+      { "label": "v1 / v2 分流比", "value": "84.8% / 15.2%", "sub": "配置 80/20 (小样本波动)", "accent": "violet" },
+      { "label": "全链路成功率", "value": "100.00%", "sub": "0 错误 · mTLS 已锁", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "Traffic Graph 实时调用拓扑（Display 勾选 Security 后每条边均显示 [LOCK] 双向加密锁标）",
+        "nodes": [
+          { "label": "mesh-caller", "sub": "latest (2/2 Envoy)\n出站 1.02 rps\n[LOCK] mTLS", "accent": "violet" },
+          { "label": "mesh-api (Svc)", "sub": "VirtualService 徽章\nport: http :8080\nSTRICT 校验", "accent": "sky" },
+          { "label": "mesh-api-v1", "sub": "subset: v1 (84.8%)\n0.87 rps · 100% OK\n[LOCK] mTLS", "accent": "emerald" },
+          { "label": "mesh-api-v2", "sub": "subset: v2 (15.2%)\n0.16 rps · 100% OK\n[LOCK] mTLS", "accent": "amber" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "右侧 Current Graph 摘要与 Security 验真（对齐 evidence/27 实测采样）",
+        "headers": ["链路边", "协议与安全状态", "速率 (rps)", "占比", "成功率"],
+        "highlight_row": 1,
+        "rows": [
+          ["mesh-caller -> mesh-api", "[LOCK] STRICT mTLS", "1.02", "100.0%", "100.00% OK"],
+          ["mesh-api -> mesh-api-v1", "[LOCK] STRICT mTLS", "0.87", "84.8%", "100.00% OK"],
+          ["mesh-api -> mesh-api-v2", "[LOCK] STRICT mTLS", "0.16", "15.2%", "100.00% OK"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认安全隧道地址 :20001",
+        "text": "Kiali 默认为 ClusterIP，严禁暴露公网；经 port-forward svc/kiali 20001:20001 与 SSH -L 仅在回环访问。",
+        "action": "打开 127.0.0.1:20001"
+      },
+      {
+        "num": 2,
+        "zone": "nav:1",
+        "title": "切入 Traffic Graph 视图",
+        "text": "顶部选中 kubeforge-mesh 与 Versioned app graph，即可按 v1 / v2 子集拆解并显示 VirtualService 徽章。",
+        "action": "选 Versioned app graph"
+      },
+      {
+        "num": 3,
+        "zone": "panel:0",
+        "title": "勾选 Display -> Security 看锁标",
+        "text": "勾选 Security 后每条绿线均挂小锁图标，直观确认 Envoy Sidecar 间已完成 SPIFFE 证书双向 TLS 握手。",
+        "action": "勾选 Security 与 Traffic"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "理解 84.8% / 15.2% 合理偏差",
+        "text": "60 秒约 61 次请求的标准误约 5.1%，84.8% 属正常波动；0.87+0.16=1.03 为 rate() 两位小数舍入误差。",
+        "action": "切 Last 10m 看收敛"
+      }
+    ],
+    "note": "若拓扑空白，先查 Pod 是否为 2/2（命名空间含 istio-injection=enabled）以及 Service 端口名是否以 http 开头。",
+    "footer": "示意图 · 界面分区导览（真实截图见 19a，数值对齐 evidence/27 与第 5.2 节采样窗口）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "19i_kiali_traffic_animation_rates_webui.png",
+    "title": "Kiali 流量动画、P95/P99 延迟分布与 100% 成功率面板导览",
+    "subtitle": "开启 Traffic Animation 与 Response Time 指标，一眼识别灰度版 v2 是否出现慢响应或错误毛刺",
+    "tag": "Kiali 延迟与动画",
+    "url": "http://127.0.0.1:20001/kiali/console/graph/namespaces/?graphType=versionedApp",
+    "app_name": "Kiali · Traffic & Latency",
+    "header_badge": "Display: Animation + P95/P99",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "Overview",
+      "*Traffic Graph",
+      "Applications",
+      "Workloads",
+      "Services",
+      "Istio Config"
+    ],
+    "breadcrumbs": "kubeforge-mesh  /  Traffic Graph  /  Display: [x] Traffic Animation  [x] Response Time (p95/p99)",
+    "kpis": [
+      { "label": "Inbound 总速率", "value": "1.02 rps", "sub": "3 edges · 2 apps (3 ver)", "accent": "sky" },
+      { "label": "HTTP % Success", "value": "100.00%", "sub": "0.00% 3xx/4xx/5xx/NR", "accent": "emerald" },
+      { "label": "延迟观测口径", "value": "P95 / P99", "sub": "示例区间 (以实测为准)", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "Prometheus 延迟分位分布示意图（Display 切换 Response Time 观察 v1 vs v2 分布）",
+        "query": "histogram_quantile(0.95, sum(rate(istio_request_duration_milliseconds_bucket[1m])) by (le,destination_version))",
+        "bars": [
+          { "k": "v1-P50", "v": 18, "accent": "emerald" },
+          { "k": "v1-P95", "v": 35, "accent": "emerald" },
+          { "k": "v1-P99", "v": 52, "accent": "sky" },
+          { "k": "v2-P50", "v": 20, "accent": "amber" },
+          { "k": "v2-P95", "v": 41, "accent": "amber" },
+          { "k": "v2-P99", "v": 60, "accent": "violet" }
+        ],
+        "result_lines": [
+          "注：柱高为教学分布示意，用于对照 v1/v2 尾延迟形态（实际毫秒数随 GKE 负载变化）。",
+          "Traffic Animation 提示：绿点=HTTP 2xx 正常流 | 黄点=3xx/慢告警 | 红点=4xx/5xx/NR 异常流。"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Current Graph Inbound 状态拆解（对齐 evidence/27 零错误基准）",
+        "headers": ["状态分类", "含义说明", "当前占比", "排查动作"],
+        "highlight_row": 0,
+        "rows": [
+          ["HTTP 2xx (OK)", "正常成功响应 (mesh-api-v1/v2)", "100.00% OK", "保持基线监控"],
+          ["HTTP 3xx / 4xx", "重定向或客户端参数错误", "0.00%", "核查 Header 与路径"],
+          ["HTTP 5xx (Error)", "后端异常或触发熔断", "0.00%", "看 -c istio-proxy 日志"],
+          ["NR / UH / UO", "无路由 / 无健康实例 / 队列满", "0.00%", "跑 istioctl analyze"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:1",
+        "title": "盯紧 100.00% 成功率红线",
+        "text": "灰度放量期间若 % Success 跌破 99% 或边线变黄/变红，立即用 patch vs 将 v2 权重切回 0 止血。",
+        "action": "确认 % Error 为 0.00"
+      },
+      {
+        "num": 2,
+        "zone": "query:0",
+        "title": "用 P95/P99 捕获尾延迟劣化",
+        "text": "平均值易掩盖慢请求；开启 Response Time (p95/p99) 可对比 v2 与 v1 是否出现明显长尾抖动。",
+        "action": "对比 v1 与 v2 P99 柱高"
+      },
+      {
+        "num": 3,
+        "zone": "panel:0",
+        "title": "打开 Traffic Animation 看流动",
+        "text": "粒子速度对应 rps 流量密度，颜色实时映射状态码；一眼看清 85% 粒子流向 v1、15% 流向 v2。",
+        "action": "勾选 Traffic Animation"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:3",
+        "title": "牢记 Envoy 三大失败标志",
+        "text": "出现 NR（无路由）、UH（无健康后端）或 UO（连接池溢出）时，按第 7 章速查表快速定位。",
+        "action": "查 Envoy proxy 访问日志"
+      }
+    ],
+    "note": "切勿只盯 1 分钟瞬时成功率，生产放量需配合 Last 10m 窗口与 Flagger / Argo Rollouts 自动回滚。",
+    "footer": "示意图 · Kiali 观测面板导览（100% 成功率/1.02 rps 为真实采样，延迟柱为形态示意）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "19j_kiali_istio_config_validation_webui.png",
+    "title": "Kiali Istio Config 校验页排查 VirtualService / DestinationRule 红叉导览",
+    "subtitle": "图形化等价 istioctl analyze -n kubeforge-mesh：自动标出 subset 错配、端口命名遗漏与 Host 冲突",
+    "tag": "Istio 配置体检",
+    "url": "http://127.0.0.1:20001/kiali/console/istio?namespaces=kubeforge-mesh",
+    "app_name": "Kiali · Istio Config",
+    "header_badge": "等价 CLI: istioctl analyze",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "Overview",
+      "Traffic Graph",
+      "Applications",
+      "Workloads",
+      "Services",
+      "*Istio Config"
+    ],
+    "breadcrumbs": "Istio Config  /  Namespace: kubeforge-mesh  /  Configuration Validation",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "配置对象校验列表（前 3 行为 kubeforge-mesh 正常态，第 4 行为典型红叉错配演示）",
+        "headers": ["资源名称", "类型 (Kind)", "校验状态", "典型诊断信息"],
+        "highlight_row": 3,
+        "rows": [
+          ["default-strict-mtls", "PeerAuthentication", "OK Valid", "STRICT mTLS 生效"],
+          ["mesh-api-dr", "DestinationRule", "OK Valid", "subsets: v1 / v2 匹配"],
+          ["mesh-api-vs", "VirtualService", "OK Valid", "权重之和 = 100 (80+20)"],
+          ["bad-demo-vs (示例)", "VirtualService", "Error KIA1101", "subset v3 未在 DR 定义"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "点击红叉对象后的 YAML 内联标错（与 istioctl analyze 输出一一对应）",
+        "lines": [
+          "apiVersion: networking.istio.io/v1beta1",
+          "kind: VirtualService",
+          "spec:",
+          "  hosts: [mesh-api]",
+          "  http:",
+          "    - route:",
+          "        - destination: { host: mesh-api, subset: v3 }  # <-- [Error] KIA1101: Subset not found",
+          "# 修复: 在 DestinationRule mesh-api-dr 中补齐 v3，或将此处改回 v2",
+          "# 等价终端体检: istioctl analyze -n kubeforge-mesh"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:5",
+        "title": "进入左侧 Istio Config 页",
+        "text": "集中列出当前命名空间所有 PeerAuthentication、DestinationRule、VirtualService 与校验结果。",
+        "action": "点击 Istio Config"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:2",
+        "title": "核查正常基线三件套全绿",
+        "text": "健康状态下 default-strict-mtls、mesh-api-dr 与 mesh-api-vs 三项必须全部显示 Valid / OK。",
+        "action": "确认三项均无红黄标"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:3",
+        "title": "秒定位红叉与 KIA 错误码",
+        "text": "subset 名拼写错误、weights 相加不等于 100 或 hosts 冲突时，此处会立刻标红并附错误码。",
+        "action": "点开 Error 行看详情"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "内联 YAML 与 CLI 双向互查",
+        "text": "可在页面直接查看标红行并定位到 DR/Service 端口命名，也可配合 istioctl analyze 纳入 CI 门禁。",
+        "action": "跑 istioctl analyze"
+      }
+    ],
+    "note": "CI/CD 流水线上线前建议加跑 istioctl analyze，提前拦截 VirtualService 语法错配引发的 503 NR 故障。",
+    "footer": "示意图 · 界面分区导览（前 3 项对齐 evidence/27；第 4 项为常见错配排障演示）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "19k_istio_grafana_mesh_dashboard_webui.png",
+    "title": "Istio Mesh Dashboard 深色监控大盘（QPS / 4xx / 5xx / mTLS 状态）导览",
+    "subtitle": "配合 Prometheus 与可选 addons/grafana.yaml 大盘，长周期跟踪网格总吞吐、错误率与加密覆盖",
+    "tag": "深色网格大盘",
+    "url": "http://127.0.0.1:13000/d/istio-mesh-dashboard/",
+    "app_name": "Grafana · Istio Mesh Dashboard",
+    "header_badge": "可选 Addon · 只读观测",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "Dashboards",
+      "*Istio Mesh",
+      "Istio Service",
+      "Istio Workload",
+      "Explore PromQL",
+      "Alerting"
+    ],
+    "breadcrumbs": "Istio  /  Istio Mesh Dashboard  |  Datasource: Prometheus  |  Last 15m",
+    "kpis": [
+      { "label": "Global Request Vol", "value": "1.02 req/s", "sub": "kubeforge-mesh 稳态", "accent": "sky" },
+      { "label": "4xx / 5xx Error", "value": "0.00%", "sub": "HTTP 2xx = 100.00%", "accent": "emerald" },
+      { "label": "mTLS 加密覆盖", "value": "100% [LOCK]", "sub": "STRICT security_policy", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "全局 QPS 与响应码趋势（PromQL 驱动，柱图展示分时段流量与分流比例形态）",
+        "query": "sum(rate(istio_requests_total{destination_workload_namespace=\"kubeforge-mesh\"}[1m])) by (response_code)",
+        "bars": [
+          { "k": "08:45", "v": 98, "accent": "emerald" },
+          { "k": "08:46", "v": 102, "accent": "emerald" },
+          { "k": "08:47", "v": 100, "accent": "emerald" },
+          { "k": "08:48", "v": 104, "accent": "emerald" },
+          { "k": "08:49", "v": 101, "accent": "emerald" },
+          { "k": "08:50", "v": 102, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "2xx (OK): 1.02 req/s   |   4xx: 0.00 req/s   |   5xx: 0.00 req/s   |   security_policy: mutual_tls",
+          "注：若需此独立大盘，可额外 apply istio-1.24.2/samples/addons/grafana.yaml 后端口转发访问。"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Service Workloads 汇总表（kubeforge-mesh · 实时连接与 mTLS 模式）",
+        "headers": ["工作负载 (Workload)", "Requests (rps)", "Success %", "4xx / 5xx", "mTLS"],
+        "highlight_row": 0,
+        "rows": [
+          ["mesh-api-v1", "0.87", "100.00% OK", "0 / 0", "[LOCK] STRICT"],
+          ["mesh-api-v2", "0.16", "100.00% OK", "0 / 0", "[LOCK] STRICT"],
+          ["mesh-caller (out)", "1.02", "100.00% OK", "0 / 0", "[LOCK] STRICT"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "看全局 QPS 基线",
+        "text": "与 Kiali 短窗口互补：Grafana 适合拉长到 6h/24h 对比发布前后吞吐变化与周期性峰谷。",
+        "action": "切换 Last 15m / 1h"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:1",
+        "title": "分拆 4xx 与 5xx 告警",
+        "text": "4xx 激增多为参数/鉴权异常，5xx 激增多为下游崩溃或熔断 (UH/UO)，应配置不同告警等级。",
+        "action": "查 Explore 拆解状态码"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "校验全网 mTLS 覆盖率",
+        "text": "基于 connection_security_policy=mutual_tls 标签统计，迁入 STRICT 前须确认覆盖达 100%。",
+        "action": "核查 mutual_tls 标签"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "下钻单版本 Workload 指标",
+        "text": "点击 mesh-api-v2 可跳入 Istio Workload Dashboard 查看 Envoy CPU、内存与连接池排队数。",
+        "action": "点开 Istio Workload"
+      }
+    ],
+    "note": "默认实验仅装了 prometheus + kiali；按需加装官方 grafana.yaml 即可复现本深色大盘并对接 Alertmanager。",
+    "footer": "示意图 · 深色监控大盘导览（指标基准对齐 evidence/27；grafana addon 需按需另装）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "19l_nginx_canary_headers_test_webui.png",
+    "title": "NGINX Ingress Header / Cookie / Weight 灰度切流与 curl 对比导览",
+    "subtitle": "直观对照 GCP LB 146.148.61.190 三组真实压测结果：一眼看穿 X-Canary: never 为何穿透到 20% 权重",
+    "tag": "Canary 响应对比",
+    "url": "http://146.148.61.190/api/items  (Host: kubeforge.local)",
+    "app_name": "NGINX Canary · 切流测试对比面板",
+    "header_badge": "Shared LB: 146.148.61.190",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Primary Ingress",
+      "Canary Annotations",
+      "*curl 响应对比",
+      "Cookie 粘性测试",
+      "never 穿透复盘"
+    ],
+    "breadcrumbs": "kubeforge  /  kubeforge-nginx-primary + kubeforge-nginx-canary  /  实测证据对照",
+    "kpis": [
+      { "label": "X-Canary: always", "value": "5 / 5 Canary", "sub": "100% 命中 v2.2.0-canary", "accent": "emerald" },
+      { "label": "X-Canary: never", "value": "3 v1 / 2 v2", "sub": "Error 陷阱: 穿透 20%!", "accent": "rose" },
+      { "label": "普通流量 (25 次)", "value": "19 v1 / 6 v2", "sub": "76% / 24% (+0.5 sigma)", "accent": "sky" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Header / Cookie / Weight 四类测试对比表（前 3 项摘自 evidence/27 实测）",
+        "headers": ["测试场景", "携带条件", "实测/预期版本分布", "命中机制判定"],
+        "highlight_row": 1,
+        "rows": [
+          ["Test 1 (Header)", "X-Canary: always", "5/5 v2.2.0-canary (100%)", "OK 精确匹配 Header"],
+          ["Test 2 (陷阱)", "X-Canary: never", "3 v2.2.0 / 2 canary (Error)", "穿透到 weight=20!"],
+          ["Cookie (语义)", "Cookie: canary=never", "预期 100% v2.2.0 (不穿透)", "原生二元 always/never"],
+          ["Test 3 (权重)", "无 Header / Cookie", "19 v2.2.0 / 6 canary", "OK 20% 随机分流"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "关键复现 curl 命令与修坑对比（删除 canary-by-header-value 即可消除穿透）",
+        "lines": [
+          "# Test 1: 强制灰度 (实测 5/5 v2.2.0-canary)",
+          "curl -s -H 'Host: kubeforge.local' -H 'X-Canary: always' http://146.148.61.190/api/items",
+          "# Test 2: 设了 canary-by-header-value='always' 时, never 穿透权重 (实测 2/5 漏入灰度!)",
+          "curl -s -H 'Host: kubeforge.local' -H 'X-Canary: never'  http://146.148.61.190/api/items",
+          "# 修复验真: 删 header-value 或用 Cookie 逃生 (canary=never 强制回 Primary)",
+          "curl -s -H 'Host: kubeforge.local' -H 'Cookie: canary=never' http://146.148.61.190/api/items"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "Test 1: always 全中灰度",
+        "text": "X-Canary: always 精确命中 canary-by-header-value，5 次请求 100% 返回 v2.2.0-canary。",
+        "action": "核对 JSON version 字段"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:1",
+        "title": "Test 2: 牢记 never 穿透坑",
+        "text": "显式写了 header-value: always 后，never 被视作未命中并落入 20% 权重（5 次里 2 次进灰度）。",
+        "action": "勿把 never 当逃生开关"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:2",
+        "title": "Cookie 仅认 always / never",
+        "text": "canary-by-cookie 保持二元语义：always 进灰度、never 强回主版本，其余值落入权重随机分流。",
+        "action": "用 Cookie 验证逃生"
+      },
+      {
+        "num": 4,
+        "zone": "kpi:2",
+        "title": "Test 3: 权重符合二项分布",
+        "text": "25 次普通流量实测 19/6（期望 20/5，标准差 2），且 Primary 与 Canary 共用同一 LB IP。",
+        "action": "查 get ing 共用 ADDRESS"
+      }
+    ],
+    "note": "社区 kubernetes/ingress-nginx 已于 2026-03 退役维护；新项目请优先选 Gateway API HTTPRoute 或 Istio。",
+    "footer": "示意图 · 响应对比面板（Test 1/2/3 与 LB IP 146.148.61.190 全部对齐 evidence/27）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "19m_envoy_sidecar_2worker_topology.png",
+    "title": "Istio 1.24.2 控制面 + 双 Worker Envoy Sidecar (iptables) 物理拓扑",
+    "subtitle": "对齐 standard (2 x e2-standard-2 Spot, 4C/16G, UBUNTU_CONTAINERD)：全网关改 ClusterIP 避开 4/4 IP 配额",
+    "tag": "网格物理拓扑",
+    "ingress_bar": "南北向入口: ingress-nginx LB 146.148.61.190 (第 4/4 IP)  |  管理访问: k8s-mgr -> port-forward svc/kiali 20001:20001",
+    "columns": [
+      {
+        "title": "GKE Control Plane",
+        "role": "Google 全托管 · Zonal 控制面",
+        "spec": "apiserver / etcd / Webhook 回调",
+        "accent": "slate",
+        "badge": "托管 Master",
+        "groups": [
+          { "label": "Sidecar 注入拦截入口", "accent": "slate", "pods": [
+            { "name": "kube-apiserver", "meta": "调 istiod MutatingWebhook", "accent": "slate" },
+            { "name": "etcd (托管多副本)", "meta": "存 VS / DR / PeerAuth CR", "accent": "slate" }
+          ] }
+        ],
+        "disks": ["托管状态卷 · 零节点 IP 占用"]
+      },
+      {
+        "title": "k8s-mgr (管理机)",
+        "role": "集群外 VM · e2-medium",
+        "spec": "占区域公网 IP #1/4",
+        "accent": "blue",
+        "badge": "运维控制端",
+        "groups": [
+          { "label": "CLI 与隧道转发", "accent": "blue", "pods": [
+            { "name": "istioctl 1.24.2", "meta": "analyze / proxy-status", "accent": "blue" },
+            { "name": "port-forward :20001", "meta": "-> svc/kiali:20001 (SSH -L)", "accent": "violet" },
+            { "name": "kubectl / helm", "meta": "部署 ingress-nginx & 网格", "accent": "sky" }
+          ] }
+        ],
+        "disks": ["30GB pd-standard 系统盘"]
+      },
+      {
+        "title": "worker-node-1 (Spot)",
+        "role": "e2-standard-2 · 2C/8G Ubuntu",
+        "spec": "占区域公网 IP #2/4",
+        "accent": "emerald",
+        "badge": "Worker A",
+        "groups": [
+          { "label": "istio-system 控制与入口", "accent": "sky", "pods": [
+            { "name": "istiod (1/1)", "meta": "xDS + SPIFFE CA (:15012)", "accent": "sky" },
+            { "name": "istio-ingressgw (1/1)", "meta": "ClusterIP 10.30.4.106", "accent": "blue" },
+            { "name": "prometheus (2/2)", "meta": "ClusterIP :9090 指标库", "accent": "cyan" }
+          ] },
+          { "label": "kubeforge-mesh (已注入)", "accent": "violet", "pods": [
+            { "name": "mesh-caller (2/2)", "meta": "curl + envoy UID 1337", "accent": "violet" },
+            { "name": "ingress-nginx (1/1)", "meta": "LB 146.148.61.190 (#4/4)", "accent": "amber" }
+          ] }
+        ],
+        "disks": ["50GB pd-standard 系统盘"]
+      },
+      {
+        "title": "worker-node-2 (Spot)",
+        "role": "e2-standard-2 · 2C/8G Ubuntu",
+        "spec": "占区域公网 IP #3/4",
+        "accent": "emerald",
+        "badge": "Worker B",
+        "groups": [
+          { "label": "istio-system 观测与出口", "accent": "sky", "pods": [
+            { "name": "kiali (1/1)", "meta": "ClusterIP :20001 拓扑 UI", "accent": "violet" },
+            { "name": "istio-egressgw (1/1)", "meta": "ClusterIP :80/:443", "accent": "blue" }
+          ] },
+          { "label": "kubeforge-mesh (已注入)", "accent": "emerald", "pods": [
+            { "name": "mesh-api-v1 (2/2)", "meta": "app:8080 + envoy:15006", "accent": "emerald" },
+            { "name": "mesh-api-v2 (2/2)", "meta": "app:8080 + envoy:15006", "accent": "amber" }
+          ] }
+        ],
+        "disks": ["50GB pd-standard 系统盘"]
+      }
+    ],
+    "daemonsets": [
+      { "name": "istio-cni-node", "meta": "写 iptables 劫持规则", "accent": "violet" },
+      { "name": "kube-proxy", "meta": "Service ClusterIP 转发", "accent": "slate" },
+      { "name": "gke-metrics-agent", "meta": "托管节点指标采集", "accent": "sky" },
+      { "name": "fluentbit-gke", "meta": "系统日志收集代理", "accent": "cyan" }
+    ],
+    "bottom_compare": "iptables 透明劫持：出站 -> 15001 (Envoy)  |  入站 -> 15006 (Envoy)  |  探针 -> 15021  |  UID 1337 -> RETURN 防死循环",
+    "note": "istio-system 未贴 istio-injection 标签，避免控制面套娃劫持；全部 5 个网格 Service 均为 ClusterIP（零额外 IP）。",
+    "footer": "对齐 evidence/27-nginx-canary-istio.txt（Pod READY 计数与 Service 类型均为实测值）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "19n_canary_precedence_header_cookie_weight.png",
+    "title": "NGINX Ingress Canary 注解优先级（Header > Cookie > Weight）决策全景流",
+    "subtitle": "清晰拆解每级匹配成功与穿透（fall-through）分支，彻底避开 canary-by-header-value 造成的 never 漏流陷阱",
+    "tag": "三级决策全景",
+    "row_gap": 62,
+    "rows": [
+      {
+        "label": "优先级 1\nHeader 路由\n(最高)",
+        "accent": "rose",
+        "height": 134,
+        "gap_x": 88,
+        "nodes": [
+          { "id": "req", "title": "入站 HTTP 请求", "badge": "入口", "body": "Host: kubeforge.local\nPath: /api/items\n进入 Primary+Canary 合并规则", "accent": "slate", "num": 1 },
+          { "id": "hdr", "title": "判 canary-by-header", "badge": "X-Canary", "body": "设 header-value='always' 时:\n仅 'always' 命中进灰度\n'never' 被判未命中并穿透!", "accent": "rose", "highlight": true, "num": 2 },
+          { "id": "h_hit", "title": "命中 -> Canary 分支", "badge": "100%", "body": "直达 kubeforge-go-canary\n(Test 1 实测 5/5 命中)\n不走 Cookie 与 Weight", "accent": "emerald" }
+        ]
+      },
+      {
+        "label": "优先级 2\nCookie 路由\n(次高)",
+        "accent": "amber",
+        "height": 134,
+        "gap_x": 88,
+        "nodes": [
+          { "id": "ck_p", "title": "never -> Primary 主版", "badge": "逃生通道", "body": "强回 kubeforge-go (v2.2.0)\n跳过下方权重抽奖\n适合前端内测强制回退", "accent": "blue" },
+          { "id": "ck", "title": "判 canary-by-cookie", "badge": "canary=", "body": "原生二元语义（不穿透）:\ncanary=always -> 进灰度\ncanary=never -> 强回主版", "accent": "amber", "num": 3 },
+          { "id": "ck_c", "title": "always -> Canary 分支", "badge": "会话粘性", "body": "浏览器携带 Cookie 后\n会话稳定粘在灰度版\n方便 QA 全流程验收", "accent": "emerald" }
+        ]
+      },
+      {
+        "label": "优先级 3\n权重分流\n(兜底)",
+        "accent": "sky",
+        "height": 134,
+        "gap_x": 88,
+        "nodes": [
+          { "id": "w_p", "title": "80% -> Primary 主版", "badge": "实测 19/25", "body": "kubeforge-go (v2.2.0)\n实测占比 76%（期望 80%）\n承担绝大多数稳定流量", "accent": "blue" },
+          { "id": "wt", "title": "判 canary-weight", "badge": "\"20\"", "body": "前两级均未命中时触发\ncanary-weight-total 默认 100\n按 20% 概率随机抽奖", "accent": "sky", "num": 4 },
+          { "id": "w_c", "title": "20% -> Canary 灰度版", "badge": "实测 6/25", "body": "kubeforge-go-canary\n实测占比 24%（+0.5 sigma）\n逐步放量 1->5->20->50->100", "accent": "violet" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "req", "to": "hdr", "label": "检查头" },
+      { "from": "hdr", "to": "h_hit", "label": "always", "color": "#059669" },
+      { "from": "hdr", "to": "ck", "label": "未命中/never 穿透", "color": "#e11d48" },
+      { "from": "ck", "to": "ck_p", "label": "never", "color": "#2563eb" },
+      { "from": "ck", "to": "ck_c", "label": "always", "color": "#059669" },
+      { "from": "ck", "to": "wt", "label": "缺失/其它值", "color": "#d97706" },
+      { "from": "wt", "to": "w_p", "label": "80%", "color": "#2563eb" },
+      { "from": "wt", "to": "w_c", "label": "20%", "color": "#7c3aed" }
+    ],
+    "note": "要让 X-Canary: never 绝不穿透进权重，必须删除 canary-by-header-value 或迁移至 Istio VirtualService 显式规则序！",
+    "footer": "对齐 labs/06-traffic-istio-nginx/nginx-ingress-canary.yaml 与 evidence/27 实测"
+  },
+  {
+    "type": "step_guide",
+    "output": "19o_ip_quota_4of4_clusterip_fix_step.png",
+    "title": "区域外部 IP 4/4 配额撞墙致 istio-ingressgateway <pending> 与改 ClusterIP 四步 SOP",
+    "subtitle": "零提额、零阻塞、省下第 5 个公网 IP 与约 $18/月 LB 费用，快速跑通东西向 Istio 服务网格实验",
+    "tag": "配额撞墙修复",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "识别 <pending> 与配额报错",
+        "badge": "故障定位",
+        "accent": "rose",
+        "where": "k8s-mgr 终端（istio-system）",
+        "desc": "默认装 demo profile 会申请第 5 个公网 LB IP，触发 GCP QUOTA_EXCEEDED: IN_USE_ADDRESSES Limit 4.0。",
+        "cmd": "kubectl -n istio-system describe svc \\\n  istio-ingressgateway | tail -n 12",
+        "verify": "Events 见 IN_USE_ADDRESSES exceeded"
+      },
+      {
+        "num": 2,
+        "title": "核清 us-central1 4/4 配额账",
+        "badge": "先算再改",
+        "accent": "amber",
+        "where": "GCP VPC 外部地址配额核查",
+        "desc": "k8s-mgr(1) + 2 台 GKE 公有节点(2) + ingress-nginx LB(1) = 4/4，免费试用区域外部 IP 已彻底吃满。",
+        "cmd": "gcloud compute addresses list \\\n  --regions=us-central1 --project=k8s-learn-shy",
+        "verify": "确认当前 4 个 IP 占满配额上限"
+      },
+      {
+        "num": 3,
+        "title": "强制改为 ClusterIP 安装/重装",
+        "badge": "破局关键",
+        "accent": "blue",
+        "where": "k8s-mgr 终端（istioctl 1.24.2）",
+        "desc": "本册南北向入口已由 ingress-nginx 演示，Istio 仅需专注东西向网格，故把网关改成 ClusterIP。",
+        "cmd": "istioctl install --set profile=demo \\\n  --set values.gateways.istio-ingressgateway.type=ClusterIP -y",
+        "verify": "输出 Installation complete 无报错"
+      },
+      {
+        "num": 4,
+        "title": "验真 ClusterIP 与规划生产外露",
+        "badge": "省 ~$18/月",
+        "accent": "emerald",
+        "where": "istio-system Service 验收",
+        "desc": "确认网关外部 IP 为 <none>；生产确需外露时，选申请提额、Private Nodes+Cloud NAT 或单入口反代。",
+        "cmd": "kubectl -n istio-system get svc \\\n  istio-ingressgateway",
+        "verify": "TYPE=ClusterIP · EXTERNAL-IP=<none>"
+      }
+    ],
+    "note": "下课务必执行 lab_profile.sh down traffic 与 pause_lab.sh --detach-lb，回收第 4/4 个 IP 防止孤儿 LB 扣费！",
+    "footer": "对齐 evidence/27 真实 ClusterIP (10.30.4.106) 记录与教程第 3.1-3.2 节"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "19p_strict_vs_permissive_mtls_matrix.png",
+    "title": "Istio PeerAuthentication：DISABLE vs PERMISSIVE vs STRICT 对比矩阵",
+    "subtitle": "零信任迁移切忌一把梭 STRICT：按「PERMISSIVE 观察 -> 全网亮锁 -> 分空间 STRICT」三阶段安全落地",
+    "tag": "mTLS 模式对比",
+    "columns": [
+      {
+        "title": "DISABLE (禁用)",
+        "sub": "明文通信 · 仅排查特例",
+        "accent": "rose",
+        "badge": "高风险",
+        "items": [
+          { "k": "入站流量策略", "v": "关闭 mTLS 校验，强制仅接受或按明文 TCP 通信，无双向证书认证。" },
+          { "k": "安全与合规等级", "v": "最低（东西向流量集群内明文裸奔，易被抓包或横向伪造身份）。" },
+          { "k": "未注入 Sidecar 调用方", "v": "可直接明文访问，无任何拦截；但完全失去零信任身份审计。" },
+          { "k": "YAML 声明方式", "v": "spec.mtls.mode: DISABLE\n(仅限 portLevelMtls 排除特定端口)" },
+          { "k": "Kiali 边图标特征", "v": "无小锁图标（纯普通箭头）；仅推荐调试遗留协议时临时使用。" }
+        ]
+      },
+      {
+        "title": "PERMISSIVE (兼容)",
+        "sub": "平滑迁移过渡态首选",
+        "accent": "amber",
+        "badge": "迁移必经",
+        "items": [
+          { "k": "入站流量策略", "v": "双栈兼容：同时接受加密 mTLS 与传统明文 TCP 请求（默认安装态）。" },
+          { "k": "安全与合规等级", "v": "中等（注入侧已加密，未注入旧服务仍可连通，防改造期业务中断）。" },
+          { "k": "未注入 Sidecar 调用方", "v": "外部监控抓取或未迁移老 Pod 仍可正常访问，零断流风险。" },
+          { "k": "YAML 声明方式", "v": "spec.mtls.mode: PERMISSIVE\n(观察全网亮锁后再逐空间收紧)" },
+          { "k": "Kiali 边图标特征", "v": "部分边带锁、未迁移边无锁；可直观排查还剩哪些调用源没注入。" }
+        ]
+      },
+      {
+        "title": "STRICT (强制双向 TLS)",
+        "sub": "本册 kubeforge-mesh 实测态",
+        "accent": "emerald",
+        "badge": "零信任推荐",
+        "recommended": true,
+        "items": [
+          { "k": "入站流量策略", "v": "强制校验 SPIFFE/X.509 双向证书，拒绝一切未加密明文直连。" },
+          { "k": "安全与合规等级", "v": "最高（防嗅探、防中间人、强服务身份认证，满足金融/强合规审计）。" },
+          { "k": "未注入 Sidecar 调用方", "v": "直接断流！default 空间 plain-curl 返回 Connection reset (exit 56)。" },
+          { "k": "YAML 声明方式", "v": "spec.mtls.mode: STRICT\n(probe 靠 15021 Rewrite 自动放行)" },
+          { "k": "Kiali 边图标特征", "v": "勾选 Display -> Security 后，所有入站边 100% 亮起小锁图标！" }
+        ]
+      }
+    ],
+    "note": "外部 Prometheus 抓指标遇 STRICT 阻断时，可用 portLevelMtls 为指标端口单设 PERMISSIVE 或将其接入网格。",
+    "footer": "对齐 labs/06-traffic-istio-nginx/istio-kubeforge-mesh.yaml default-strict-mtls 策略"
+  },
+  {
+    "type": "step_guide",
+    "output": "19q_outlier_circuit_breaker_step.png",
+    "title": "Istio outlierDetection 熔断器剔除异常实例与自动恢复四步验证 SOP",
+    "subtitle": "对照 mesh-api-dr 参数（连续 3 次 5xx / 每 10s 扫描 / 驱逐 30s），验证坏实例摘除与半开自愈闭环",
+    "tag": "熔断自愈验证",
+    "layout": "2x2",
+    "card_height": 260,
+    "steps": [
+      {
+        "num": 1,
+        "title": "核对 DestinationRule 熔断参数",
+        "badge": "阈值基线",
+        "accent": "blue",
+        "where": "kubeforge-mesh / mesh-api-dr",
+        "desc": "确认已配置连接池队列上限 50（防 UO）及异常点检测：连续 3 次 5xx、10s 扫描间隔、首次驱逐 30s。",
+        "cmd": "kubectl -n kubeforge-mesh get dr mesh-api-dr \\\n  -o jsonpath='{.spec.trafficPolicy}'",
+        "verify": "见 consecutive5xxErrors:3 & 30s"
+      },
+      {
+        "num": 2,
+        "title": "对单一副本注入 5xx 故障",
+        "badge": "模拟故障",
+        "accent": "rose",
+        "where": "k8s-mgr（实验沙箱验证）",
+        "desc": "将 mesh-api-v2 的 ENABLE_DEBUG_FAULT 设为 true（或临时加 VS fault.abort 500），连续发请求触发 5xx。",
+        "cmd": "kubectl -n kubeforge-mesh set env deploy/mesh-api-v2 \\\n  ENABLE_DEBUG_FAULT=true",
+        "verify": "连续命中 v2 返回 >= 3 次 HTTP 500"
+      },
+      {
+        "num": 3,
+        "title": "观测熔断摘除与 Envoy 标志",
+        "badge": "UH / Ejection",
+        "accent": "amber",
+        "where": "Envoy proxy 状态与日志",
+        "desc": "达到阈值后坏实例被暂时踢出负载均衡池；查 endpoints 健康标记或日志中 UH（全摘除时触发）。",
+        "cmd": "kubectl -n kubeforge-mesh logs deploy/mesh-caller \\\n  -c istio-proxy --tail=30 | grep -E '503|UH|UO'",
+        "verify": "坏副本标记 unhealthy，不再接收流量"
+      },
+      {
+        "num": 4,
+        "title": "等待 30s 冷却自动半开恢复",
+        "badge": "自动自愈",
+        "accent": "emerald",
+        "where": "恢复配置并观察 Kiali",
+        "desc": "关闭故障开关后等待 baseEjectionTime(30s) 到期（重复故障按 60s/90s 递增），实例自动重新入池。",
+        "cmd": "kubectl -n kubeforge-mesh set env deploy/mesh-api-v2 \\\n  ENABLE_DEBUG_FAULT=false && sleep 35",
+        "verify": "Kiali 流量恢复至 85/15 且 100% OK"
+      }
+    ],
+    "note": "默认 istio-kubeforge-mesh.yaml 中 ENABLE_DEBUG_FAULT 为 false；实操前确认应用已实现故障路由或改用 VS fault.abort。",
+    "footer": "对齐 labs/06-traffic-istio-nginx/istio-kubeforge-mesh.yaml outlierDetection 配置"
+  }
+]

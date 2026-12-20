@@ -1,0 +1,694 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "09j_prometheus_targets_webui.png",
+    "title": "Prometheus (:19090/targets) 抓取端点 UP/DOWN 排查导览",
+    "subtitle": "通过 SSH 隧道打开 Status -> Target health，秒判 ServiceMonitor 是否握手成功与端点为何 DOWN",
+    "tag": "Targets 排查",
+    "url": "http://127.0.0.1:19090/targets",
+    "app_name": "Prometheus · Targets",
+    "header_badge": "monitoring :19090",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Alerts",
+      "Query",
+      "*Target health",
+      "Service Discovery",
+      "Rules",
+      "Configuration",
+      "Flags"
+    ],
+    "breadcrumbs": "Status  /  Target health  /  过滤词: kubeforge（直接抓取真实 Pod IP）",
+    "kpis": [
+      { "label": "业务 Target 池", "value": "2 / 2 UP", "sub": "kubeforge-go 副本", "accent": "emerald" },
+      { "label": "抓取间隔", "value": "15s / 10s", "sub": "interval / timeout", "accent": "blue" },
+      { "label": "抓取路径", "value": "/metrics", "sub": "容器命名端口 http", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "serviceMonitor/kubeforge/kubeforge-go/0（含 DOWN 异常排障示例行）",
+        "headers": ["Endpoint (真实 Pod IP)", "State", "Last Scrape / 耗时", "Error / 说明"],
+        "highlight_row": 2,
+        "rows": [
+          ["10.20.0.26:8080/metrics", "up (UP)", "14.391s / 2.1ms", "正常 HTTP 200"],
+          ["10.20.1.17:8080/metrics", "up (UP)", "14.388s / 1.9ms", "正常 HTTP 200"],
+          ["10.20.0.99:8080/metrics", "Error DOWN", "4.12s / timeout", "示例: conn refused"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "等价 CLI 验证与 DOWN 高发排查三板斧（k8s-mgr 终端 A）",
+        "lines": [
+          "curl -fsS http://127.0.0.1:19090/api/v1/targets \\",
+          "  | jq '.data.activeTargets[] | select(.labels.namespace==\"kubeforge\") | {ip: .labels.instance, health}'",
+          "# 1) connection refused -> 容器未监听 :8080 或 Readiness 异常",
+          "# 2) HTTP 404 -> ServiceMonitor path 写错（应为 /metrics）",
+          "# 3) 整池消失 -> 检查 release: kube-prom-stack 与 port: http"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认隧道与路径",
+        "text": "Prometheus 仅经 SSH -L 19090 暴露到本机；浏览器打不开时先确认 port-forward 仍在运行。",
+        "action": "打开 /targets 页面"
+      },
+      {
+        "num": 2,
+        "zone": "nav_active",
+        "title": "Target health 入口",
+        "text": "顶部 Status -> Target health 查看全集群抓取池；搜索框输入 kubeforge 可快速隐藏无关系统池。",
+        "action": "进入 Target health"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:0",
+        "title": "直接抓取真实 Pod IP",
+        "text": "Prometheus 从 EndpointSlice 拿到每个 Pod IP:8080 逐个 Pull，绝不经 Service ClusterIP 轮询，避免指标失真。",
+        "action": "核验 2/2 绿灯 UP"
+      },
+      {
+        "num": 4,
+        "zone": "row:0:2",
+        "title": "DOWN 报错就地展开",
+        "text": "红灯行（此为排障示例）直接显示 connection refused 或 404，配合 ServiceMonitor 检查即可 30 秒定位。",
+        "action": "展开 Error 列看根因"
+      }
+    ],
+    "note": "前两行 IP 与耗时对齐本册 09a 实测记录；第 3 行为 DOWN 故障排障示例，生产看到红灯按 code 框三步排查。",
+    "footer": "示意图 · 界面分区导览（对齐 monitoring/servicemonitor.yaml 与本册 09a 实拍截图）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "09k_prometheus_promql_graph_webui.png",
+    "title": "Prometheus Query PromQL 曲线导览：rate() 拆解与故障尖峰识别",
+    "subtitle": "对照通用模板 rate(http_requests_total[5m]) 与 KubeForge 真实指标 kubeforge_http_requests_total",
+    "tag": "PromQL 曲线",
+    "url": "http://127.0.0.1:19090/query",
+    "app_name": "Prometheus · Query",
+    "header_badge": "Graph 视图",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Alerts",
+      "*Query (Graph)",
+      "Target health",
+      "Rules",
+      "Service Discovery",
+      "TSDB Status"
+    ],
+    "breadcrumbs": "Query  /  Graph  /  时间窗: 30m  /  步长: 15s（通用写法: rate(http_requests_total[5m])）",
+    "kpis": [
+      { "label": "真实指标名", "value": "kubeforge_*", "sub": "Counter 累加计数器", "accent": "amber" },
+      { "label": "200 速率", "value": "0.063 req/s", "sub": "/api/items 正常流量", "accent": "emerald" },
+      { "label": "500 尖峰", "value": "0.042 req/s", "sub": "/debug/fault 注入窗口", "accent": "rose" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "PromQL 表达式与 Graph 曲线示意（17:33-17:38 注入 5xx 方波尖峰）",
+        "query": "sum by (route, status) (rate(kubeforge_http_requests_total[5m]))",
+        "bars": [
+          { "k": "17:25", "v": 4, "accent": "emerald" },
+          { "k": "17:29", "v": 5, "accent": "emerald" },
+          { "k": "17:33", "v": 65, "accent": "amber" },
+          { "k": "17:35", "v": 98, "accent": "rose" },
+          { "k": "17:37", "v": 92, "accent": "rose" },
+          { "k": "17:39", "v": 24, "accent": "amber" },
+          { "k": "17:43", "v": 5, "accent": "emerald" },
+          { "k": "17:46", "v": 4, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "Legend /api/items [200]   -> 正常请求约 0.063 req/s（绿色平顶）",
+          "Legend /api/items [500]   -> 错误请求约 0.042 req/s（故障注入）",
+          "Legend /debug/fault [200] -> 注入/恢复指令本身约 0.008 req/s"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "写 PromQL 新手必避三陷阱（对照 app-go/cmd/server/main.go）",
+        "headers": ["指标类型", "正确写法", "新手踩坑"],
+        "rows": [
+          ["Counter 累加", "rate(..._requests_total[5m])", "直画原值只升不降无意义"],
+          ["比值防 NaN", "clamp_min(分母, 0.001)", "凌晨零流量除零断开告警"],
+          ["Histogram P95", "sum by (le, route)(rate(...))", "丢失 le 标签算不出分位"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "打开 Query 并切 Graph",
+        "text": "Table 标签只看当前瞬时值；切到 Graph 标签后，调整时间窗 30m 即可观察完整故障尖峰与恢复拐点。",
+        "action": "切到 Graph 标签"
+      },
+      {
+        "num": 2,
+        "zone": "query:0",
+        "title": "PromQL 表达式拆解",
+        "text": "通用教程写作 rate(http_requests_total[5m])；本仓 Go 服务实名为 kubeforge_http_requests_total，按 route 与 status 分组。",
+        "action": "输入公式点 Execute"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "一眼识别异常抬升",
+        "text": "17:33-17:38 注入 5xx 后 500 曲线明显抬升到 0.042 req/s，归零恢复后随 5m 滑动窗口回落。",
+        "action": "点击图例单看 500 线"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "记住防除零护栏",
+        "text": "计算 5xx 错误率百分比时务必套 clamp_min(..., 0.001)，确保无流量低峰期也不会输出 NaN。",
+        "action": "核对分母 clamp_min"
+      }
+    ],
+    "note": "速率数值对齐本册 09b 实拍曲线；按 Shift+Enter 可快速重算，不必每次挪鼠标点 Execute。",
+    "footer": "示意图 · 界面分区导览（指标定义对齐 app-go/cmd/server/main.go 与 09b 实拍截图）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "09l_alertmanager_firing_webui.png",
+    "title": "Alertmanager (:19093) 告警分组、静默 Silence 与抑制状态导览",
+    "subtitle": "看懂活跃告警、Inhibited 根因抑制与计划维护 Silence 弹窗的正确打开方式",
+    "tag": "Alertmanager 导览",
+    "url": "http://127.0.0.1:19093/#/alerts",
+    "app_name": "Alertmanager · Alerts",
+    "header_badge": "monitoring :19093",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "*Alerts",
+      "Silences",
+      "Status",
+      "Settings"
+    ],
+    "breadcrumbs": "Alerts  /  按 group_by: [alertname, namespace] 分组聚合（勾选可显隐 Inhibited / Silenced）",
+    "kpis": [
+      { "label": "group_wait", "value": "10s", "sub": "首次聚合等待窗口", "accent": "blue" },
+      { "label": "repeat_interval", "value": "1h", "sub": "未恢复重发间隔", "accent": "amber" },
+      { "label": "resolve_timeout", "value": "5m", "sub": "静默自动标 Resolved", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "告警分组列表（含 KubeForge 根因抑制演练与 Watchdog 心跳灯）",
+        "btn": "New Silence",
+        "headers": ["Alertname (告警名)", "级别 / 命名空间", "State", "Route / 说明"],
+        "highlight_row": 0,
+        "rows": [
+          ["KubeForgeServiceNoEndpoints", "critical / kubeforge", "FIRING", "kubeforge-webhook"],
+          ["KubeForgeHighErrorRate", "warning / kubeforge", "Inhibited", "被零端点根因抑制"],
+          ["KubeCPUOvercommit", "warning / cluster", "FIRING", "小集群常见 warning"],
+          ["Watchdog", "none / monitoring", "ACTIVE", "心跳灯 永不删除"]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "New Silence 维护静默表单（发布期间免打扰，不关闭采集）",
+        "fields": [
+          { "k": "Matchers", "v": "namespace=\"kubeforge\"" },
+          { "k": "Duration", "v": "30m  (自动过期恢复提醒)" },
+          { "k": "Comment", "v": "planned helm upgrade", "btn": "Create" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认 19093 转发",
+        "text": "Alertmanager 只负责分组/抑制/静默/路由通知，不执行 PromQL；通过 SSH -L 19093 本地打开。",
+        "action": "访问 127.0.0.1:19093"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0:btn",
+        "title": "计划维护点 New Silence",
+        "text": "发版前填好 Matcher 与 30m 时长即可静音手机通知；Prometheus 照常保留历史记录。",
+        "action": "点 New Silence 建规则"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:0",
+        "title": "严重根因告警路由",
+        "text": "severity=critical 命中子路由 kubeforge-webhook；演练时可把 fault-broken-svc 逼至 FIRING。",
+        "action": "展开 + Info 看描述"
+      },
+      {
+        "num": 4,
+        "zone": "row:0:1",
+        "title": "Inhibition 自动闭嘴症状",
+        "text": "因 inhibit_rules 生效，同 namespace 零端点期间会压制 HighErrorRate，避免告警群炸屏。",
+        "action": "勾选 Show Inhibited 查看"
+      }
+    ],
+    "note": "Watchdog 是死人开关（Dead Man's Switch），证明告警链路本身存活，切勿手动删除或长期静默。",
+    "footer": "示意图 · 界面分区导览（规则参数对齐 monitoring/prom-stack-values.yaml 与 09c 实拍截图）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "09m_grafana_datasource_webui.png",
+    "title": "Grafana (:13000) 双数据源（Prometheus & Loki）与 Trace 关联导览",
+    "subtitle": "核对 Helm 自动注入的 Prometheus/Loki 代理配置，以及 Derived Fields 从日志跳 Trace 的预留配置",
+    "tag": "数据源配置",
+    "url": "http://127.0.0.1:13000/connections/datasources",
+    "app_name": "Grafana · Data Sources",
+    "header_badge": "admin / proxy 模式",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "Home",
+      "Dashboards",
+      "Explore",
+      "Alerting",
+      "*Data sources",
+      "Administration"
+    ],
+    "breadcrumbs": "Connections  /  Data sources  /  自动注入自 monitoring/prom-stack-values.yaml",
+    "kpis": [
+      { "label": "默认指标源", "value": "Prometheus", "sub": "isDefault: true", "accent": "amber" },
+      { "label": "日志源", "value": "Loki", "sub": "additionalDataSources", "accent": "cyan" },
+      { "label": "关联字段", "value": "request_id", "sub": "V2 日志串联 (Trace 预留)", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "cards",
+        "title": "已配置与进阶可扩展数据源卡片",
+        "cards": [
+          { "title": "Prometheus", "sub": ":9090 内网 Service", "status": "Default · OK", "accent": "amber" },
+          { "title": "Loki", "sub": "loki.logging.svc:3100", "status": "Proxy · OK", "accent": "cyan" },
+          { "title": "Tempo / SkyWalking", "sub": "Trace 后端 (进阶扩展)", "status": "第 21 册接入", "accent": "violet" }
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "Loki 数据源核心参数与 Derived Fields（Trace 关联预留）",
+        "fields": [
+          { "k": "HTTP URL", "v": "http://loki.logging.svc.cluster.local:3100" },
+          { "k": "Access Mode", "v": "Server (proxy)  由 Grafana 服务端代查内网" },
+          { "k": "Derived Field", "v": "TraceID <- regex \"request_id\":\"(\\w+)\"", "btn": "Test" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "本地隧道登录入口",
+        "text": "打开 127.0.0.1:13000 用 admin 登录；实验密码见 prom-stack-values.yaml（生产改用 Secret）。",
+        "action": "进入 Data sources"
+      },
+      {
+        "num": 2,
+        "zone": "card:0:0",
+        "title": "默认 Prometheus 源",
+        "text": "kube-prom-stack 自动注册 Prometheus 为默认数据源，导入 RED 大盘时无需手工填内网地址。",
+        "action": "核对 Save & test 绿灯"
+      },
+      {
+        "num": 3,
+        "zone": "card:0:1",
+        "title": "自动注入 Loki 数据源",
+        "text": "通过 values.yaml 的 additionalDataSources 注入，access=proxy 表示由 Pod 内网访问 loki:3100。",
+        "action": "点 Loki 查 URL 拼写"
+      },
+      {
+        "num": 4,
+        "zone": "field:1:2",
+        "title": "Derived Fields 关联 Trace",
+        "text": "当前 V2 用 X-Request-ID 串联日志；第 21 册接入链路追踪后，配此正则即可点日志直跳调用链。",
+        "action": "点击 Test 验证连通"
+      }
+    ],
+    "note": "若 Explore 选 Loki 报 502，优先检查 kubectl -n logging get pods,svc loki 与 URL 端口 :3100。",
+    "footer": "示意图 · 界面分区导览（对齐 monitoring/prom-stack-values.yaml · 深色控制台主题）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "09n_grafana_loki_explore_webui.png",
+    "title": "Grafana Explore LogQL 导览：定位 JSON 错误日志与 request_id",
+    "subtitle": "先用低基数标签与 |= \"error\" 快速粗筛，再拼接 | json 解包锁定单次异常请求",
+    "tag": "Loki Explore",
+    "url": "http://127.0.0.1:13000/explore",
+    "app_name": "Grafana · Explore (Loki)",
+    "header_badge": "Last 1 hour",
+    "accent": "sky",
+    "theme": "dark",
+    "sidebar": [
+      "Home",
+      "Dashboards",
+      "*Explore",
+      "Alerting",
+      "Data sources"
+    ],
+    "breadcrumbs": "Explore  /  数据源: Loki  /  先按低基数标签缩小流，再做文本与 JSON 过滤",
+    "kpis": [
+      { "label": "索引标签", "value": "level (低基数)", "sub": "info / warning / error", "accent": "emerald" },
+      { "label": "命中错误数", "value": "37 error", "sub": "09e 实测直方图参考", "accent": "rose" },
+      { "label": "未解析文本", "value": "855 unknown", "sub": "Nginx 非 JSON 访问日志", "accent": "slate" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "LogQL 查询栏与分时日志直方图（粗筛 |= \"error\"）",
+        "query": "{namespace=\"kubeforge\"} |= \"error\"",
+        "bars": [
+          { "k": "15:07", "v": 6, "accent": "sky" },
+          { "k": "15:08", "v": 10, "accent": "sky" },
+          { "k": "15:09", "v": 18, "accent": "amber" },
+          { "k": "15:10", "v": 96, "accent": "rose" },
+          { "k": "15:11", "v": 48, "accent": "rose" },
+          { "k": "15:12", "v": 12, "accent": "sky" },
+          { "k": "15:13", "v": 8, "accent": "sky" },
+          { "k": "15:14", "v": 6, "accent": "sky" }
+        ],
+        "result_lines": [
+          "ERR status=500 GET /api/items request_id=714b6249704fcc46 v2.0.0",
+          "ERR status=500 GET /api/items request_id=3241877dceb2022b v2.0.0",
+          "ERR status=500 GET /api/items request_id=0efeeb8daefd6f0f v2.0.0"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "进阶下钻 3 条常用 LogQL（复制即用，避免高基数 Label）",
+        "lines": [
+          "{namespace=\"kubeforge\"} |= \"error\" | json",
+          "{namespace=\"kubeforge\"} | json | status >= 500 and latency_ms > 50",
+          "{namespace=\"kubeforge\"} | json | request_id=\"714b6249704fcc46\""
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "打开 Explore 页面",
+        "text": "在左侧栏点击指南针图标进入 Explore，无需建大盘即可交互式查日志与核验字段。",
+        "action": "点击左侧 Explore"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:0",
+        "title": "切到 Loki 与低基数过滤",
+        "text": "确认顶部数据源为 Loki；Alloy 仅将 level 枚举设为 Label，保障内存占用稳定可控。",
+        "action": "数据源下拉选 Loki"
+      },
+      {
+        "num": 3,
+        "zone": "query:0",
+        "title": "先文本过滤再 JSON 解包",
+        "text": "用 {namespace=\"kubeforge\"} |= \"error\" 秒筛报错行，再补 | json 提取 request_id 与 version。",
+        "action": "输入 LogQL 点 Run"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "追查单次请求全貌",
+        "text": "复制报错行的 request_id 到第 3 条语句即可锁死单请求；Nginx 纯文本行无 level 会落入 unknown。",
+        "action": "展开日志复制 request_id"
+      }
+    ],
+    "note": "JSON 样本摘自 evidence/17-v2-json-logs.txt，直方图统计参考 09e 实拍；生产建议把 Nginx 日志也改成 JSON。",
+    "footer": "示意图 · 界面分区导览（对齐 logging/alloy-values.yaml 与 evidence/17-v2-json-logs.txt）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "09o_grafana_512mi_oom_fix_flow.png",
+    "title": "Grafana 256Mi OOMKilled (Exit 137) 根因复盘与 512Mi + Sidecar 持久化修复流",
+    "subtitle": "还原真实踩坑 #4：从并发查双源触发内核强杀、emptyDir 丢面板，到 512Mi 配额与 ConfigMap 声明式热加载",
+    "tag": "踩坑修复流",
+    "rows": [
+      {
+        "label": "踩坑根因\n(256Mi 强杀)",
+        "accent": "rose",
+        "height": 168,
+        "nodes": [
+          { "id": "o1", "title": "内存 limit 过紧", "badge": "旧配置", "body": "limits.memory: 256Mi\n无 PVC，默认 SQLite\n放在临时 emptyDir", "accent": "amber", "num": 1 },
+          { "id": "o2", "title": "双源并发查询", "badge": "峰值冲高", "body": "同时查 Prom + Loki\n渲染 6 面板大盘\n工作集达 200-350Mi", "accent": "rose", "num": 2 },
+          { "id": "o3", "title": "内核 OOMKilled", "badge": "Exit 137", "body": "触发 SIGKILL 强杀\nPod 累计重启 4 次\n大盘接口短暂 502", "accent": "rose", "highlight": true, "num": 3 },
+          { "id": "o4", "title": "看板清零蒸发", "badge": "连锁后果", "body": "Pod 重建 emptyDir 清空\n网页手工 Import 大盘\n瞬间全部丢失", "accent": "rose", "num": 4 }
+        ]
+      },
+      {
+        "label": "根治方案\n(512Mi 持久)",
+        "accent": "emerald",
+        "height": 168,
+        "nodes": [
+          { "id": "f1", "title": "调大内存配额", "badge": "核心修复", "body": "requests: 192Mi\nlimits:   512Mi\n预留并发查询缓冲", "accent": "emerald", "highlight": true, "num": 5 },
+          { "id": "f2", "title": "ConfigMap 大盘", "badge": "GitOps", "body": "打标 grafana_dashboard\n等于 \"1\" 声明式管理\n彻底告别手工 Import", "accent": "blue", "num": 6 },
+          { "id": "f3", "title": "Sidecar 热加载", "badge": "3/3 Pod", "body": "主容器 + 看板/数据源\n两个边车自动扫描\n重启秒级恢复大盘", "accent": "cyan", "num": 7 },
+          { "id": "f4", "title": "稳态运行验收", "badge": "RESTARTS=0", "body": "双源同屏不再强杀\n亦可按需开 PVC 持久\ngrafana.persistence", "accent": "emerald", "num": 8 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "o1", "to": "o2", "label": "叠加" },
+      { "from": "o2", "to": "o3", "label": "越界" },
+      { "from": "o3", "to": "o4", "label": "重建" },
+      { "from": "o4", "to": "f1", "label": "修复", "color": "#059669" },
+      { "from": "f1", "to": "f2", "label": "进阶" },
+      { "from": "f2", "to": "f3", "label": "挂载" },
+      { "from": "f3", "to": "f4", "label": "闭环" }
+    ],
+    "note": "已在 monitoring/prom-stack-values.yaml 固化 requests 192Mi / limits 512Mi；生产强烈建议走 ConfigMap Sidecar。",
+    "footer": "对齐 monitoring/prom-stack-values.yaml 与本册 2.2 节真实踩坑实录 #4"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "09p_observability_pod_topology.png",
+    "title": "monitoring / logging 命名空间双 Worker 放置拓扑与 5Gi PVC 挂载",
+    "subtitle": "直观展示 Prometheus、Alertmanager、Grafana、Loki 5Gi 云盘与两大 DaemonSet 的分布及资源预算",
+    "tag": "组件放置拓扑",
+    "ingress_bar": "本机 SSH -L 隧道：Prometheus :19090 | Grafana :13000 | Alertmanager :19093 | Loki API :13100 (-> 集群内 :3100)",
+    "columns": [
+      {
+        "title": "k8s-mgr (管理机)",
+        "role": "集群外运维跳板 · e2-medium",
+        "spec": "仅跑 CLI/转发 · 不占 GKE RAM",
+        "accent": "blue",
+        "badge": "转发入口",
+        "groups": [
+          {
+            "label": "本册运维命令执行点",
+            "accent": "blue",
+            "pods": [
+              { "name": "helm upgrade --install", "meta": "部署 prom-stack / loki / alloy", "accent": "blue" },
+              { "name": "port-forward (3 端口)", "meta": "19090 / 13000 / 19093 后台驻留", "accent": "sky" },
+              { "name": "curl + jq 巡检脚本", "meta": "核验 /targets /rules /alerts API", "accent": "slate" }
+            ]
+          }
+        ],
+        "disks": ["30GB pd-standard 系统盘", "无 TSDB / 日志数据落盘"]
+      },
+      {
+        "title": "worker-node-1 (Spot)",
+        "role": "standard 池节点 A · UBUNTU_CONTAINERD",
+        "spec": "示例调度落点（实际由调度器动态决定）",
+        "accent": "emerald",
+        "badge": "Worker A",
+        "groups": [
+          {
+            "label": "monitoring 命名空间 (核心Stateful/UI)",
+            "accent": "amber",
+            "pods": [
+              { "name": "prometheus-...-prometheus-0 (2/2)", "meta": "100m/256Mi -> 500m/768Mi · 24h", "accent": "amber" },
+              { "name": "alertmanager-...-alertmanager-0 (2/2)", "meta": "20m/64Mi -> 100m/128Mi", "accent": "rose" },
+              { "name": "kube-prom-stack-grafana (3/3)", "meta": "50m/192Mi -> 500m/512Mi (已修复)", "accent": "emerald" }
+            ]
+          },
+          {
+            "label": "logging 命名空间 (存储单体)",
+            "accent": "cyan",
+            "pods": [
+              { "name": "loki-0 SingleBinary (2/2)", "meta": "50m/128Mi -> 300m/384Mi · :3100", "accent": "cyan" }
+            ]
+          }
+        ],
+        "disks": ["PVC: storage-loki-0 (5Gi RWO standard-rwo)", "50GB pd-standard 节点系统盘"]
+      },
+      {
+        "title": "worker-node-2 (Spot)",
+        "role": "standard 池节点 B · UBUNTU_CONTAINERD",
+        "spec": "示例调度落点（实际由调度器动态决定）",
+        "accent": "sky",
+        "badge": "Worker B",
+        "groups": [
+          {
+            "label": "monitoring 命名空间 (控制与状态)",
+            "accent": "blue",
+            "pods": [
+              { "name": "kube-prome-operator (1/1)", "meta": "调谐 ServiceMonitor & Rule CRD", "accent": "blue" },
+              { "name": "kube-state-metrics (1/1)", "meta": "翻译 K8s 对象状态为指标", "accent": "sky" }
+            ]
+          },
+          {
+            "label": "kubeforge 被观测目标 (对比视角)",
+            "accent": "emerald",
+            "pods": [
+              { "name": "kubeforge-go (HPA 2..5)", "meta": ":8080/metrics + JSON stdout", "accent": "emerald" },
+              { "name": "kubeforge-frontend (Nginx)", "meta": "纯文本 stdout (unknown 类别)", "accent": "slate" }
+            ]
+          }
+        ],
+        "disks": ["50GB pd-standard 节点系统盘", "Grafana 默认 emptyDir (宜改 ConfigMap)"]
+      }
+    ],
+    "daemonsets": [
+      { "name": "node-exporter (2/2)", "meta": "monitoring · 采节点 CPU/内存/盘", "accent": "amber" },
+      { "name": "alloy (2/2)", "meta": "logging · 25m/64Mi -> 150m/192Mi", "accent": "cyan" },
+      { "name": "loki-canary (2/2)", "meta": "logging · 端到端写入/查询探针", "accent": "emerald" }
+    ],
+    "bottom_compare": "退场避坑：先删 loki-0 / helm uninstall loki，再删 PVC storage-loki-0，否则 5Gi pd-standard 云盘变孤儿持续扣费！",
+    "note": "Pod 名称与 PVC 对齐 evidence/11-monitoring.txt 与 12-logging.txt；两 Worker 上各组件实际落点由 kube-scheduler 动态决定。",
+    "footer": "对齐 monitoring/prom-stack-values.yaml、logging/loki-values.yaml 与 logging/alloy-values.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "09q_red_golden_signals_matrix.png",
+    "title": "SRE RED 黄金三指标对照矩阵：PromQL 公式、告警阈值与避坑指南",
+    "subtitle": "把 kubeforge-red-dashboard.json 与 prometheus-rules.yaml 的核心公式浓缩成一页速查卡",
+    "tag": "RED 指标矩阵",
+    "columns": [
+      {
+        "title": "R · Rate 请求速率",
+        "sub": "衡量系统有多忙（吞吐）",
+        "accent": "blue",
+        "badge": "Counter",
+        "items": [
+          { "k": "业务含义", "v": "每秒处理多少 HTTP 请求，按路由与状态码拆分，第一时间发现流量跌零或突增。" },
+          { "k": "真实 PromQL", "v": "sum by (route, status) (\n  rate(kubeforge_http_requests_total[1m])\n)" },
+          { "k": "参考基线 / 关注点", "v": "日常观察 200 vs 500 比例突变；入口断流时 Rate 跌零常与零端点告警并发。" },
+          { "k": "新手必避陷阱", "v": "绝不能直接画 Counter 原值（只升不降的斜坡），必须套 rate() 或 increase()。" }
+        ]
+      },
+      {
+        "title": "E · Errors 错误率",
+        "sub": "衡量多少请求失败（质量）",
+        "accent": "rose",
+        "badge": "核心告警",
+        "recommended": true,
+        "items": [
+          { "k": "业务含义", "v": "HTTP 5xx 占总请求数的百分比，直接映射用户体验受损程度。" },
+          { "k": "真实 PromQL", "v": "sum by (route) (rate(kubeforge_http_requests_total{status=~\"5..\"}[2m]))\n/ clamp_min(sum by (route) (rate(kubeforge_http_requests_total[2m])), 0.001)" },
+          { "k": "告警阈值 (规则文件)", "v": "> 0.05 (5%) 持续 for: 1m\nKubeForgeHighErrorRate (warning)" },
+          { "k": "新手必避陷阱", "v": "凌晨无流量时分母为 0 会变 NaN 断开告警！分母必须套 clamp_min(..., 0.001)。" }
+        ]
+      },
+      {
+        "title": "D · Duration 延迟分布",
+        "sub": "衡量用户等多久（P95）",
+        "accent": "amber",
+        "badge": "Histogram",
+        "items": [
+          { "k": "业务含义", "v": "95% 请求的耗时上限，比平均值更能暴露卡顿长尾请求。" },
+          { "k": "真实 PromQL", "v": "histogram_quantile(0.95,\n  sum by (le, route) (\n    rate(kubeforge_http_request_duration_seconds_bucket[5m])\n  )\n)" },
+          { "k": "参考基线 / 关联指标", "v": "实验稳态约 4.8ms（注入微升至 6.2ms）；变慢但 CPU 未满时查 CFS 节流。" },
+          { "k": "新手必避陷阱", "v": "必须保留 le 分桶标签先 sum(rate()) 再求分位；严禁对多 Pod 分位数直接 avg()。" }
+        ]
+      }
+    ],
+    "note": "搭配饱和度告警 KubeForgeHighMemoryUsage (working_set_bytes / limits.memory > 0.85, for: 1m)，构成完整 RED + Saturation。",
+    "footer": "公式 100% 对齐 monitoring/prometheus-rules.yaml 与 monitoring/dashboards/kubeforge-red-dashboard.json"
+  },
+  {
+    "type": "step_guide",
+    "output": "09r_loki_low_cardinality_step.png",
+    "title": "Loki 低基数标签设计铁律与 4 步日志下钻排障 SOP",
+    "subtitle": "守住「只索引枚举、不索引随机 ID」红线，从大盘告警 60 秒锁定单次请求 request_id 与版本",
+    "tag": "低基数 SOP",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "铁律：只索引低基数 Label",
+        "badge": "设计红线",
+        "accent": "emerald",
+        "where": "logging/alloy-values.yaml",
+        "desc": "Label 组合决定索引 Stream 数量。仅放有限枚举：namespace、pod、app、version 与 level。",
+        "cmd": "stage.json { expressions = { level = \"level\" } }",
+        "verify": "level 仅 3 值，索引体积稳控几十 MB"
+      },
+      {
+        "num": 2,
+        "title": "禁区：高基数 ID 绝不入 Label",
+        "badge": "严禁踩坑",
+        "accent": "rose",
+        "where": "Alloy process 阶段审查",
+        "desc": "request_id、user_id、IP 每请求唯一；若设为 Label，100 万请求造 100 万 Stream 直接打爆内存。",
+        "cmd": "# 反例: stage.labels { values = { request_id = \"\" } }",
+        "verify": "高基数字段留在 JSON 正文里按需查询"
+      },
+      {
+        "num": 3,
+        "title": "粗筛：按时间窗与关键词过滤",
+        "badge": "排障 Step 1",
+        "accent": "blue",
+        "where": "Grafana Explore -> Loki",
+        "desc": "对着 RED 大盘 5xx 尖峰时间段，先用低基数标签加 |= 文本过滤大幅缩减扫描量。",
+        "cmd": "{namespace=\"kubeforge\", level=\"error\"} |= \"/api/items\"",
+        "verify": "秒出错误日志直方图与异常状态码 500"
+      },
+      {
+        "num": 4,
+        "title": "深挖：| json 锁死 request_id",
+        "badge": "排障 Step 2",
+        "accent": "violet",
+        "where": "Grafana Explore / Loki API",
+        "desc": "复制报错行的 request_id，在查询期用 | json 动态解包，还原路径、耗时与灰度版本号。",
+        "cmd": "{namespace=\"kubeforge\"} | json | request_id=\"714b6249704fcc46\"",
+        "verify": "精准定位 version / git_sha / latency_ms"
+      }
+    ],
+    "note": "前端 Nginx 若保留纯文本 access log，| json 解不出 level 会显示为 unknown；改造 JSON log_format 可统一检索。",
+    "footer": "对齐 logging/alloy-values.yaml 与 evidence/17-v2-json-logs.txt"
+  },
+  {
+    "type": "arch_flow",
+    "output": "09s_servicemonitor_match_flow.png",
+    "title": "ServiceMonitor -> Selector -> Service -> /metrics 抓取链路与漏抓排障",
+    "subtitle": "拆解跨命名空间「暗号标签握手」原理，快速排除 Targets 空池、0 目标与双倍抓取四大高频坑",
+    "tag": "抓取链路图",
+    "rows": [
+      {
+        "label": "正常抓取\n(四步握手)",
+        "accent": "emerald",
+        "height": 168,
+        "nodes": [
+          { "id": "s1", "title": "Prom Operator", "badge": "监听 CRD", "body": "监测 ServiceMonitor\n生成抓取配置 Secret\n热加载至 Prometheus", "accent": "blue", "num": 1 },
+          { "id": "s2", "title": "ServiceMonitor", "badge": "暗号标签", "body": "label:\nrelease: kube-prom-stack\n跨 ns 选 kubeforge", "accent": "emerald", "highlight": true, "num": 2 },
+          { "id": "s3", "title": "目标 Service", "badge": "命名端口", "body": "label: app: kubeforge-go\nport 必写名 \"http\"\n(严禁写数字 80!)", "accent": "sky", "num": 3 },
+          { "id": "s4", "title": "Pod IP /metrics", "badge": "15s Pull", "body": "逐个直抓 Pod IP:8080\n路径 /metrics\n状态 200 -> 绿灯 UP", "accent": "emerald", "num": 4 }
+        ]
+      },
+      {
+        "label": "漏抓排障\n(常见四坑)",
+        "accent": "amber",
+        "height": 168,
+        "nodes": [
+          { "id": "e1", "title": "Targets 里消失", "badge": "坑 1", "body": "漏打 release 标签\n或 Values 里 NilUses\n未设为 false", "accent": "amber" },
+          { "id": "e2", "title": "有池但 0/0 目标", "badge": "坑 2", "body": "namespaceSelector 或\nmatchLabels 与 Service\n标签拼写不匹配", "accent": "amber" },
+          { "id": "e3", "title": "目标红灯 DOWN", "badge": "坑 3", "body": "port 错填数字 80\n或 /metrics 返回 404\n或容器端口 refused", "accent": "rose" },
+          { "id": "e4", "title": "双倍重复样本", "badge": "坑 4", "body": "Helm Chart 内置 SM 与\n独立 servicemonitor.yaml\n并存，保留一份即可", "accent": "violet" }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "s1", "to": "s2", "label": "筛选" },
+      { "from": "s2", "to": "s3", "label": "匹配" },
+      { "from": "s3", "to": "s4", "label": "展开 IP" },
+      { "from": "s2", "to": "e1", "label": "漏标", "color": "#d97706" },
+      { "from": "s3", "to": "e2", "label": "失配", "color": "#d97706" },
+      { "from": "s4", "to": "e3", "label": "失败", "color": "#e11d48" }
+    ],
+    "note": "本仓 Helm Chart (templates/app.yaml) 已内置一份 ServiceMonitor；应用独立 monitoring/servicemonitor.yaml 时注意去重。",
+    "footer": "对齐 monitoring/servicemonitor.yaml、monitoring/prom-stack-values.yaml 与 deploy/helm/kube-forge/templates/app.yaml"
+  }
+]

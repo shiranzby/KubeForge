@@ -1,0 +1,428 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "01f_gcp_signup_credit_safety_flow.png",
+    "title": "GCP 注册领赠金与绝对不扣真钱安全闭环（零基础必读）",
+    "subtitle": "从绑卡验证到预算告警与自动止损：确保学习全程只消耗免费试用赠金，信用卡实付严格 $0.00",
+    "tag": "防扣费闭环",
+    "rows": [
+      {
+        "label": "第 1 步\n账号与赠金",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          {"id": "a1", "title": "注册 Google Cloud", "badge": "新账号", "body": "绑定外币信用卡仅作身份验证\n默认不会自动扣费升级正式账号", "accent": "sky", "num": 1},
+          {"id": "a2", "title": "领取 $300 / 90天赠金", "badge": "HK$2,351", "body": "迎新赠金自动抵扣 GKE/VM/LB\n到期不手动点升级自动暂停服务", "accent": "emerald", "highlight": true, "num": 2},
+          {"id": "a3", "title": "创建独立学习项目", "badge": "k8s-learn-<id>", "body": "建议加随机后缀避免 409 重名\n隔离生产项目，学完可整项销毁", "accent": "blue", "num": 3}
+        ]
+      },
+      {
+        "label": "第 2 步\n预算与监控",
+        "accent": "amber",
+        "height": 146,
+        "nodes": [
+          {"id": "b1", "title": "绑定结算账号", "badge": "Billing Link", "body": "仅给学习项目关联赠金结算\n绝不误选公司或付费结算账户", "accent": "amber", "num": 4},
+          {"id": "b2", "title": "建 HKD 200 预算护栏", "badge": "50/80/100%", "body": "注意：Budget Alert 只发邮件\n不会自动帮你关停集群!", "accent": "rose", "num": 5},
+          {"id": "b3", "title": "每日下课关停验真", "badge": "pause_lab.sh", "body": "隔夜 0 节点休眠或跨周销毁\n对照成本账单确认实付 $0.00", "accent": "emerald", "num": 6}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "a1", "to": "a2", "label": "激活"},
+      {"from": "a2", "to": "a3", "label": "建项"},
+      {"from": "a3", "to": "b1", "label": "关联"},
+      {"from": "b1", "to": "b2", "label": "设护栏"},
+      {"from": "b2", "to": "b3", "label": "养成习惯"}
+    ],
+    "note": "千万记住：GCP 的预算告警(Budget Alert)默认只发通知邮件，不会自动停机！真省钱靠每次学完运行本机 pause_lab.sh / cleanup_gcp_api.py。",
+    "footer": "KubeForge 第 01 册 · 零基础防误扣费速查海报"
+  },
+  {
+    "type": "arch_flow",
+    "output": "02g_cidr_overlap_and_4091_math.png",
+    "title": "VPC-Native 三段 CIDR 划分与 /20 子网 4,091 个 IP 怎么算？",
+    "subtitle": "GKE 节点、Pod、Service 三段地址绝不能重叠；每台节点默认保留头尾 4 个系统 IP",
+    "tag": "网络数学",
+    "rows": [
+      {
+        "label": "三段地址池\n(互不重叠)",
+        "accent": "sky",
+        "height": 156,
+        "nodes": [
+          {"id": "n1", "title": "主网段：Nodes / VM", "badge": "10.10.0.0/20", "body": "2^12 = 4,096 总地址\n减 4 个 GCP 保留地址 =\n4,092 可用 (常见口误 4,091)", "accent": "sky", "highlight": true, "num": 1},
+          {"id": "n2", "title": "辅网段 1：Pods", "badge": "10.20.0.0/16", "body": "2^16 = 65,536 个 Pod IP\n按节点分配 /24 (每节点上限\n110 Pod)，零 VXLAN 封装", "accent": "emerald", "num": 2},
+          {"id": "n3", "title": "辅网段 2：Services", "badge": "10.30.0.0/20", "body": "4,096 个 ClusterIP 虚拟地址\n仅供 K8s 内部服务发现使用\n不占用任何物理网卡 IP", "accent": "violet", "num": 3}
+        ]
+      },
+      {
+        "label": "避坑警示\n(重叠与保留)",
+        "accent": "rose",
+        "height": 134,
+        "nodes": [
+          {"id": "c1", "title": "GCP 固定保留 4 个 IP", "badge": "首2 + 尾2", "body": "10.10.0.0 (网络地址) · 10.10.0.1 (默认网关)\n10.10.15.254 (倒数第二保留) · 10.10.15.255 (广播)", "accent": "amber"},
+          {"id": "c2", "title": "严禁与内网或 Cloud SQL 重叠", "badge": "高频面试坑", "body": "若公司 VPN 或 default 子网已用 10.128.0.0/20\nVPC 对等互联会直接报错失败；提前规划 10.10/20/30 最稳", "accent": "rose"}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "n1", "to": "n2", "label": "Alias IP"},
+      {"from": "n2", "to": "n3", "label": "Svc 路由"},
+      {"from": "n1", "to": "c1", "label": "扣除保留"}
+    ],
+    "note": "为什么 kube-proxy 不用担心 Pod 跨节点封装？因为 GCP 底层 VPC 路由表直接认识 10.20.x.y 别名网段，流量点对点直达！",
+    "footer": "KubeForge 第 02 册 · CIDR 计算与 VPC-Native 规划图解"
+  },
+  {
+    "type": "arch_flow",
+    "output": "03g_workload_identity_3step_handshake.png",
+    "title": "Workload Identity 三步免密钥握手：Pod 如何安全访问 GCP API？",
+    "subtitle": "告别高危 JSON 长期密钥文件，用 Kubernetes 短期 JWT 自动换取 GCP IAM 临时凭证",
+    "tag": "零信任鉴权",
+    "rows": [
+      {
+        "label": "双向绑定\n(一次性配置)",
+        "accent": "violet",
+        "height": 146,
+        "nodes": [
+          {"id": "w1", "title": "1. KSA 注解绑定 GSA", "badge": "K8s 侧", "body": "iam.gke.io/gcp-service-account\n= gsa@project.iam.gservice...\n声明「我代表哪个云账号」", "accent": "violet", "num": 1},
+          {"id": "w2", "title": "2. IAM 反向授权绑定", "badge": "GCP 侧", "body": "授予 workloadIdentityUser 角色给\nsvc.id.goog[ns/ksa-name]\n防止任意 Pod 冒充特权 GSA", "accent": "blue", "num": 2}
+        ]
+      },
+      {
+        "label": "运行时换票\n(自动轮转)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {"id": "r1", "title": "Pod 挂载短期 OIDC JWT", "badge": "1 小时自动续期", "body": "K8s 注入 projected token\n不包含任何永久私钥文件\n泄漏后极短时间自动失效", "accent": "sky", "num": 3},
+          {"id": "r2", "title": "GKE Metadata Server", "badge": "本地 169.254", "body": "拦截并校验 Pod 身份与双向绑定\n向 GCP STS 换取短期 Access Token", "accent": "emerald", "highlight": true, "num": 4},
+          {"id": "r3", "title": "合法调用 AR / GCS / SQL", "badge": "最小权限", "body": "仅放行 GSA 绑定的窄角色\n例如 artifactregistry.reader\nCloud Audit Log 可精准溯源", "accent": "emerald", "num": 5}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "w1", "to": "w2", "label": "双向校验"},
+      {"from": "w2", "to": "r2", "label": "放行策略"},
+      {"from": "r1", "to": "r2", "label": "出示 JWT"},
+      {"from": "r2", "to": "r3", "label": "临时 Token"}
+    ],
+    "note": "对比传统静态 JSON Key：Workload Identity 必须「KSA 注解 + IAM workloadIdentityUser」双向匹配才生效，少配任意一边都会 403！",
+    "footer": "KubeForge 第 03 册 · GCP IAM 与 K8s RBAC 双层权限图解"
+  },
+  {
+    "type": "arch_flow",
+    "output": "04f_ssh_keypair_and_dual_terminal_sop.png",
+    "title": "SSH 密钥对生成与「本机 vs k8s-mgr」双终端分工图",
+    "subtitle": "新手 90% 的操作报错源自「命令贴错了终端窗口」——先分清哪个窗口干哪件事",
+    "tag": "新手防晕",
+    "rows": [
+      {
+        "label": "本机电脑\nWin / Mac",
+        "accent": "sky",
+        "height": 152,
+        "nodes": [
+          {"id": "l1", "title": "生成专用 SSH 密钥对", "badge": "id_k8s_learn", "body": "ssh-keygen -t ed25519\n-f ~/.ssh/id_k8s_learn\n私钥留本机，公钥传 GCP", "accent": "sky", "num": 1},
+          {"id": "l2", "title": "开关机与计费脚本", "badge": "Git Bash/WSL", "body": "运行 pause_lab.sh / resume_lab.sh\n与 cleanup_gcp_api.py\n切勿在 k8s-mgr 内自停自己!", "accent": "amber", "num": 2},
+          {"id": "l3", "title": "浏览器 + 7 端口隧道", "badge": "PowerShell", "body": "运行 scripts/tunnel_helper.ps1\n把 10088/8080/13000/18443\n安全加密映射回 127.0.0.1", "accent": "emerald", "num": 3}
+        ]
+      },
+      {
+        "label": "管理机\nk8s-mgr",
+        "accent": "violet",
+        "height": 144,
+        "nodes": [
+          {"id": "m1", "title": "构建镜像与推送 AR", "badge": "Docker", "body": "docker build/push 走内网\n速度飞快且免消耗本地带宽", "accent": "violet", "num": 4},
+          {"id": "m2", "title": "kubectl / helm / istioctl", "badge": "集群中枢", "body": "操作 GKE 1.36、部署各册实验\n拉起 Jenkins & Kuboard 容器", "accent": "blue", "num": 5},
+          {"id": "m3", "title": "port-forward 监听本地", "badge": "127.0.0.1", "body": "不给管理后台绑公网 IP!\n靠本机 SSH -L 隧道安全访问", "accent": "slate", "num": 6}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "l1", "to": "m1", "label": "公钥登录"},
+      {"from": "l3", "to": "m3", "label": "SSH -L 隧道", "color": "#059669"},
+      {"from": "m1", "to": "m2", "label": "部署验证"},
+      {"from": "m2", "to": "m3", "label": "暴露 UI"}
+    ],
+    "note": "本教程每个代码块开头均标注执行位置：【本机 PowerShell / Git Bash】或【k8s-mgr SSH】，照着窗口粘贴零失误。",
+    "footer": "KubeForge 第 04 册 · SSH 密钥管理与零公网暴露双终端规范"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "05h_kubeconfig_three_blocks_anatomy.png",
+    "title": "~/.kube/config 三大核心块逐行解剖：kubectl 如何连上 GKE？",
+    "subtitle": "看懂 clusters、users 与 contexts 的三角关系，以后同时管理本地 kind、测试 GKE 和生产集群不迷路",
+    "tag": "kubeconfig 解剖",
+    "file_label": "~/.kube/config (redacted structure)",
+    "lines": [
+      "apiVersion: v1",
+      "kind: Config",
+      "current-context: gke_k8s-learn-shy_us-central1-a_k8s-learn-gke",
+      "clusters:",
+      "  - name: gke_k8s-learn-shy_us-central1-a_k8s-learn-gke",
+      "    cluster:",
+      "      server: https://<API_SERVER_IP>",
+      "      certificate-authority-data: <BASE64_CA_CERT>",
+      "users:",
+      "  - name: gke_k8s-learn-shy_us-central1-a_k8s-learn-gke",
+      "    user:",
+      "      exec:",
+      "        command: gke-gcloud-auth-plugin",
+      "        apiVersion: client.authentication.k8s.io/v1beta1",
+      "contexts:",
+      "  - name: gke_k8s-learn-shy_us-central1-a_k8s-learn-gke",
+      "    context:",
+      "      cluster: gke_k8s-learn-shy_us-central1-a_k8s-learn-gke",
+      "      user: gke_k8s-learn-shy_us-central1-a_k8s-learn-gke"
+    ],
+    "callouts": [
+      {"line_start": 3, "line_end": 3, "title": "当前默认激活环境", "text": "执行 kubectl get pods 时默认打向此处；用 kubectl config use-context <名> 秒切集群。", "accent": "sky"},
+      {"line_start": 4, "line_end": 8, "title": "1) Clusters：去哪连 + 验真", "text": "记录 API Server HTTPS 地址与 CA 根证书，防止中间人伪造集群控制面。", "accent": "blue"},
+      {"line_start": 9, "line_end": 14, "title": "2) Users：你是谁（插件鉴权）", "text": "GKE 不存永久管理员私钥，而是每次调用 gke-gcloud-auth-plugin 用 GCP IAM 换取短期令牌！", "accent": "emerald"},
+      {"line_start": 15, "line_end": 19, "title": "3) Contexts：粘合剂", "text": "将某集群 + 某用户 + 可选默认 namespace 绑成一条快捷切换项。", "accent": "violet"}
+    ],
+    "note": "绝对不要把 kubeconfig 上传到 Git！若提示 missing gke-gcloud-auth-plugin，安装 google-cloud-cli-gke-gcloud-auth-plugin 即可。",
+    "footer": "KubeForge 第 05 册 · 执行 gcloud container clusters get-credentials 后自动生成"
+  },
+  {
+    "type": "arch_flow",
+    "output": "06g_eight_k8s_objects_apartment_map.png",
+    "title": "零基础秒懂 8 大核心 K8s 对象：「精装公寓楼」生活类比图",
+    "subtitle": "把抽象的 YAML 资源翻译成现实中的小区、物业和租客，一次彻底搞懂谁管谁",
+    "tag": "零基础图解",
+    "rows": [
+      {
+        "label": "计算与调度\n(谁干活/住哪)",
+        "accent": "sky",
+        "height": 172,
+        "nodes": [
+          {"id": "o1", "title": "Namespace", "badge": "楼栋分区", "body": "逻辑隔离小区 (kubeforge/\nmonitoring/rook-ceph)\n防不同团队名字冲突", "accent": "slate", "num": 1},
+          {"id": "o2", "title": "Deployment", "badge": "物业经理", "body": "只声明「我要 2 个副本」\n挂了自动补、升级滚动替换\n通过 ReplicaSet 管数量", "accent": "blue", "highlight": true, "num": 2},
+          {"id": "o3", "title": "Pod 单元", "badge": "出租屋", "body": "1+ 容器共享 IP 与磁盘\n命短会重建，IP 会变\n绝不能写死 Pod IP!", "accent": "sky", "num": 3},
+          {"id": "o4", "title": "HPA 扩缩", "badge": "潮汐保洁", "body": "CPU > 70% 自动加副本\n(2 -> 5)，高峰过了缩回\n必须先配 requests.cpu", "accent": "emerald", "num": 4}
+        ]
+      },
+      {
+        "label": "网络与配置\n(怎么找/存啥)",
+        "accent": "violet",
+        "height": 172,
+        "nodes": [
+          {"id": "o5", "title": "Service", "badge": "固定门牌", "body": "稳定 DNS 与 ClusterIP\n后端 Pod 死几个换几个\n前端只管访问 svc 名", "accent": "violet", "highlight": true, "num": 5},
+          {"id": "o6", "title": "CM / Secret", "badge": "卡与钥匙", "body": "普通配置放 ConfigMap\n密码令牌放 Secret\n(Base64 不是加密!)", "accent": "amber", "num": 6},
+          {"id": "o7", "title": "PDB 预算", "badge": "营业底线", "body": "minAvailable: 1 告知\n维护排空最少留 1 副本\n不防 Spot 突然抢占", "accent": "cyan", "num": 7},
+          {"id": "o8", "title": "NetPolicy", "badge": "门禁刷卡", "body": "只许 Go 后端进 Redis\n前端敲 6379 直接丢包\n须开启 Calico 才生效", "accent": "rose", "num": 8}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "o2", "to": "o3", "label": "维护副本"},
+      {"from": "o4", "to": "o2", "label": "改 replicas"},
+      {"from": "o5", "to": "o3", "label": "标签选人"},
+      {"from": "o6", "to": "o3", "label": "环境变量注入"},
+      {"from": "o8", "to": "o3", "label": "出入站门禁"}
+    ],
+    "note": "掌握这 8 个对象就已经覆盖了日常 85% 的 K8s YAML 工作；第 06 册会逐个亲手部署并在 Kuboard 里可视化查看。",
+    "footer": "KubeForge 第 06 册 · 面向零基础初学者的 K8s 对象全景类比"
+  },
+  {
+    "type": "terminal_board",
+    "output": "06h_networkpolicy_redis_allow_deny_terminal.png",
+    "title": "Redis 零信任 NetworkPolicy 正反双测终端验证（白名单 vs 拦截）",
+    "subtitle": "不要只看 YAML apply 成功！必须分别用后端标签与前端标签发真实 TCP 探测验证放行与阻断",
+    "tag": "安全实证",
+    "term_title": "k8s-mgr · NetworkPolicy east-west isolation test",
+    "lines": [
+      "$ kubectl -n kubeforge get networkpolicy",
+      "NAME                      POD-SELECTOR        AGE",
+      "kubeforge-go-allow-http   app=kubeforge-go    15m",
+      "kubeforge-redis-isolate   app=kubeforge-redis 15m",
+      "",
+      "# [ALLOW] Simulate kubeforge-go (label app=kubeforge-go) -> Redis 6379",
+      "$ kubectl -n kubeforge run test-ok --rm -it --restart=Never \\",
+      "    --labels='app=kubeforge-go' --image=busybox:1.36 -- nc -vz -w 3 kubeforge-redis 6379",
+      "kubeforge-redis (10.30.x.x:6379) open",
+      "",
+      "# [DENY] Simulate kubeforge-frontend (unauthorized) -> Redis 6379",
+      "$ kubectl -n kubeforge run test-deny --rm -it --restart=Never \\",
+      "    --labels='app=kubeforge-frontend' --image=busybox:1.36 -- nc -vz -w 3 kubeforge-redis 6379",
+      "nc: kubeforge-redis (10.30.x.x:6379): Connection timed out",
+      "pod \"test-deny\" deleted",
+      "",
+      "# NOTE: GKE without Calico/Dataplane V2 silently ignores NetworkPolicy!",
+      "$ gcloud container clusters describe k8s-learn-gke --format='value(networkPolicy)'",
+      "enabled=True;provider=CALICO"
+    ],
+    "callouts": [
+      {"line_start": 6, "line_end": 9, "title": "正测：授权身份秒通", "text": "携带 app=kubeforge-go 标签的临时 Pod 成功打通 6379（open），证明白名单规则未误伤正常业务。"},
+      {"line_start": 11, "line_end": 15, "title": "反测：越权访问被内核丢包", "text": "前端标签连接出现 Connection timed out（DROP 丢包而非拒绝），有效阻断 SSRF/前端失陷后的横向移动。"},
+      {"line_start": 17, "line_end": 19, "title": "新手最大隐形坑", "text": "如果建集群忘加 --enable-network-policy，YAML 照样 apply 成功但策略完全不生效！务必核验 enabled=True。"}
+    ],
+    "note": "本图演示第 06 册东西向零信任隔离标准双测手法；执行前请确认 GKE 已开启 Calico 或 Dataplane V2。",
+    "footer": "KubeForge 第 06 册 · 东西向微服务最小权限隔离实操"
+  },
+  {
+    "type": "arch_flow",
+    "output": "07g_ingress_502_warmup_timeline.png",
+    "title": "GKE Global Gateway / Ingress 创建前 5 分钟为什么总报 502？",
+    "subtitle": "云端 Envoy 全球负载均衡配置下发、NEG 注册与健康检查预热时间线（别急着以为配错了！）",
+    "tag": "排障时间线",
+    "rows": [
+      {
+        "label": "正常预热\n时间线",
+        "accent": "sky",
+        "height": 168,
+        "nodes": [
+          {"id": "t0", "title": "0-30s 下发", "badge": "Pending", "body": "apply Gateway / HTTPRoute\n控制器调用 GCP API\n申请全球 Anycast VIP", "accent": "slate", "num": 1},
+          {"id": "t1", "title": "30-120s 建 VIP", "badge": "502/404", "body": "VIP 可见但全球 Envoy\n尚未同步完成 URLMap\n此时 curl 暂报 502", "accent": "amber", "num": 2},
+          {"id": "t2", "title": "2-4m 探针", "badge": "预热中", "body": "Google 探针网段探测\nPod IP:8080/readyz\n连续成功后切绿灯", "accent": "sky", "num": 3},
+          {"id": "t3", "title": "4-5m 就绪", "badge": "READY", "body": "全球 Edge Pop 同步完成\nHeader 与 90:10 生效\n此时再执行金丝雀压测", "accent": "emerald", "highlight": true, "num": 4}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "t0", "to": "t1", "label": "申请 VIP"},
+      {"from": "t1", "to": "t2", "label": "挂后端 NEG"},
+      {"from": "t2", "to": "t3", "label": "探针全绿"}
+    ],
+    "note": "超过 8 分钟仍报 502 时再按顺序查：① HealthCheckPolicy 端口是否错填 80（应填容器端口 8080）；② 防火墙是否放行 130.211.0.0/22 与 35.191.0.0/16。",
+    "footer": "KubeForge 第 07 册 · 告别盲目删重建 Gateway 的预热时间线指南"
+  },
+  {
+    "type": "arch_flow",
+    "output": "08g_incluster_git_dual_url_flow.png",
+    "title": "Jenkins + 集群内 Git 仓 + Argo CD 双 URL 闭环流程图",
+    "subtitle": "为什么 Jenkins 推送地址和 Argo CD 拉取地址不一样？看懂集群外 vs 集群内 DNS 解析边界",
+    "tag": "GitOps 双地址",
+    "rows": [
+      {
+        "label": "CI 推送侧\n(Jenkins)",
+        "accent": "amber",
+        "height": 146,
+        "nodes": [
+          {"id": "g1", "title": "开发者 / Jenkins", "badge": "k8s-mgr 容器", "body": "不在 GKE Pod 网段内!\n无法直接解析 *.svc.cluster.local\n先编译推送镜像至 AR (带 SHA)", "accent": "amber", "num": 1},
+          {"id": "g2", "title": "kubectl port-forward", "badge": "127.0.0.1:30080", "body": "安全映射集群内 git-server\n推入 kubeforge-gitops.git\n绝不把 Git 裸露到公网", "accent": "sky", "num": 2}
+        ]
+      },
+      {
+        "label": "CD 拉取侧\n(Argo CD)",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {"id": "g3", "title": "集群内 git-server", "badge": "Pod Service", "body": "存储 Helm values.yaml\n记录唯一期望态 image.tag\n所有变更皆有 Git 提交历史", "accent": "violet", "highlight": true, "num": 3},
+          {"id": "g4", "title": "Argo CD Controller", "badge": "集群内 DNS", "body": "走 http://git-server.argocd\n.svc.cluster.local/kubeforge\n发现新 Tag 自动 Sync 自愈!", "accent": "emerald", "num": 4}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "g1", "to": "g2", "label": "外部回写 Tag"},
+      {"from": "g2", "to": "g3", "label": "git push"},
+      {"from": "g3", "to": "g4", "label": "svc DNS 拉取", "color": "#059669"}
+    ],
+    "note": "面试高频题：如果你直接 kubectl edit 改生产副本数，开启 selfHeal 的 Argo CD 会在数秒内把它改回 Git 声明的值（漂移自愈）！",
+    "footer": "KubeForge 第 08 册 · 从 Jenkins 推模式升级 Pull 式 GitOps 双地址详解"
+  },
+  {
+    "type": "arch_flow",
+    "output": "09i_alloy_loki_cardinality_pipeline.png",
+    "title": "Alloy + Loki 低基数标签管道：为什么别把 trace_id 做成 Label？",
+    "subtitle": "Grafana Loki 只索引轻量级标签，把高基数 ID 留在 JSON 日志正文中才能省下 90% 内存",
+    "tag": "日志基数红线",
+    "rows": [
+      {
+        "label": "采集与分流\n(严控 Label)",
+        "accent": "cyan",
+        "height": 146,
+        "nodes": [
+          {"id": "p1", "title": "Pod JSON stdout", "badge": "结构化日志", "body": "{\"level\":\"error\",\"trace_id\":\"abc...\",\n\"path\":\"/api/items\",\"status\":500}", "accent": "slate", "num": 1},
+          {"id": "p2", "title": "Grafana Alloy", "badge": "DaemonSet", "body": "替代已停维的 Promtail\n仅提取低基数标签：\nnamespace / app / container", "accent": "cyan", "num": 2},
+          {"id": "p3", "title": "Loki (5Gi PVC)", "badge": "仅索引标签", "body": "将相同标签日志打包成压缩 Chunk\n查询：{app=\"kubeforge-go\"}\n|= \"trace_id\" (全文扫描过滤)", "accent": "emerald", "highlight": true, "num": 3}
+        ]
+      },
+      {
+        "label": "高基数反例\n(直接打爆)",
+        "accent": "rose",
+        "height": 130,
+        "nodes": [
+          {"id": "bad", "title": "错误：把 trace_id / request_id / user_id / pod_ip 放进 Loki labels 或 Prometheus labels", "badge": "内存爆炸 OOM", "body": "每出现 1 个新 trace_id 就创建 1 条全新 Index Stream/TSDB Series，百万次请求瞬间产生百万条索引流，直接把 Loki 或 Prometheus 打到 OOMKilled！", "accent": "rose"}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "p1", "to": "p2", "label": "tail 日志"},
+      {"from": "p2", "to": "p3", "label": "低基数"},
+      {"from": "p2", "to": "bad", "label": "严禁反例", "color": "#e11d48"}
+    ],
+    "note": "正确用法：Label 只放值集合有限的枚举（<100 种：env/app/route/status）；trace_id/user_id 放日志体用 |= 或 | json 过滤！",
+    "footer": "KubeForge 第 09 册 · 可观测性基数控制与 LogQL 高效排障"
+  },
+  {
+    "type": "arch_flow",
+    "output": "10h_5min_sre_triage_decision_poster.png",
+    "title": "SRE 故障 5 分钟标准排障决策树海报（打印贴墙版）",
+    "subtitle": "线上报警别慌乱重启！按症状分流 5 分钟锁定根因，并区分「先止血恢复」与「后复盘根治」",
+    "tag": "值班速查海报",
+    "rows": [
+      {
+        "label": "第一步\n看 Pod 状态",
+        "accent": "sky",
+        "height": 168,
+        "nodes": [
+          {"id": "s1", "title": "Pending 调度", "badge": "Events", "body": "kubectl describe pod\n常见：CPU/内存不够、\nPVC 未绑定、污点缺失", "accent": "amber", "num": 1},
+          {"id": "s2", "title": "ImagePull", "badge": "404/403", "body": "404=镜像名/Tag 拼错\n403=节点 SA 缺 Reader\n或私仓缺 pullSecret", "accent": "violet", "num": 2},
+          {"id": "s3", "title": "Crash / OOM", "badge": "previous", "body": "logs --previous 看死前\nExit 137=超 limits.mem\nExit 1/2=配置/进程错", "accent": "rose", "num": 3},
+          {"id": "s4", "title": "0/1 或 5xx", "badge": "探针依赖", "body": "readiness 503 查 Redis\n全量 502 查 EndpointSlice\n与 Service targetPort", "accent": "blue", "num": 4}
+        ]
+      },
+      {
+        "label": "第二步\n止血与复盘",
+        "accent": "emerald",
+        "height": 128,
+        "nodes": [
+          {"id": "f1", "title": "先止血 (MTTR 优先)：Argo CD / Helm 回滚上一版 · Gateway 权重切 100/0 · 确认 Grafana 5xx 归零", "badge": "1-3 分钟", "body": "严禁在未保留 logs --previous 与 describe 现场前直接 delete pod；保留证据才能写出合格的 Blameless 复盘报告。", "accent": "emerald", "highlight": true}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "s1", "to": "f1", "label": "扩容/修PVC"},
+      {"from": "s2", "to": "f1", "label": "修Tag/IAM"},
+      {"from": "s3", "to": "f1", "label": "回滚/调限额"},
+      {"from": "s4", "to": "f1", "label": "修依赖/切流"}
+    ],
+    "note": "面试问「线上突发 5xx/OOM 怎么排？」直接按本图口述：看状态 -> 保现场 -> 止血回滚 -> 查指标日志链路 -> Blameless 复盘防复发。",
+    "footer": "KubeForge 第 10 册 · 混沌演练与 SRE On-Call 五分钟值班速查表"
+  },
+  {
+    "type": "arch_flow",
+    "output": "12i_kuboard_mouse_to_yaml_bridge.png",
+    "title": "初学者「Kuboard 图形界面 vs kubectl YAML」双轨学习桥",
+    "subtitle": "鼠标点起来直观，但面试与生产必须懂 YAML 和命令行——每次操作后顺手看一眼对应 YAML",
+    "tag": "图形到命令",
+    "rows": [
+      {
+        "label": "小白可视化\n(建立直觉)",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          {"id": "k1", "title": "拓扑视图看全链路", "badge": "Kuboard :10088", "body": "一眼看清 Frontend->Go->Redis\nPod 绿/红灯与挂载关系", "accent": "sky", "num": 1},
+          {"id": "k2", "title": "浏览器点开容器日志/终端", "badge": "Web Exec", "body": "免记长串 Pod 哈希名\n快速切换多副本容器排错", "accent": "blue", "num": 2},
+          {"id": "k3", "title": "滑块伸缩副本/看事件", "badge": "仅实验演示!", "body": "点击编辑查看 Diff 差异\n理解哪些字段变更会触发重建", "accent": "amber", "num": 3}
+        ]
+      },
+      {
+        "label": "工程师标准\n(GitOps 留痕)",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {"id": "y1", "title": "kubectl get -o yaml", "badge": "看懂期望态", "body": "对照 Kuboard YAML 标签页\n把鼠标点击翻译成声明式字段", "accent": "violet", "num": 4},
+          {"id": "y2", "title": "kubectl logs / describe", "badge": "无界面可救火", "body": "隧道断开或面板挂掉时\n依然能用 CLI 3 分钟排查完", "accent": "emerald", "num": 5},
+          {"id": "y3", "title": "提交 GitOps 仓同步", "badge": "生产唯一真源", "body": "生产禁用 Kuboard 手改 Deployment!\n改动提交 Git 由 Argo CD 发布", "accent": "emerald", "highlight": true, "num": 6}
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "k1", "to": "y1", "label": "看拓扑对应的 YAML"},
+      {"from": "k2", "to": "y2", "label": "记住等效命令"},
+      {"from": "k3", "to": "y3", "label": "切勿跳过 GitOps", "color": "#059669"}
+    ],
+    "note": "Kuboard 是极好的「学习放大镜」与「只读巡检台」，但切记：开启 Argo CD selfHeal 后在界面手改副本数会被秒级覆盖还原！",
+    "footer": "KubeForge 第 12 册 · 可视化运维面板与 GitOps 生产边界对照"
+  }
+]

@@ -1,0 +1,145 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "12g_kuboard_gke_token_443_flow.png",
+    "title": "Kuboard v3 集群外安全接入 GKE 1.36 全链路（避开 10080 与 X509 坑）",
+    "subtitle": "零公网暴露 + kuboard_data 跨停机持久化 + Token 显式 :443 接入 + 管理员/只读双 SA 隔离",
+    "tag": "安全接入链路",
+    "rows": [
+      {
+        "label": "本机安全入口\n零公网暴露",
+        "accent": "sky",
+        "height": 134,
+        "nodes": [
+          {
+            "id": "k1",
+            "title": "Chrome 浏览器 :10088",
+            "badge": "避开 10080!",
+            "body": "http://127.0.0.1:10088\n规避 Chrome ERR_UNSAFE_PORT 拦截",
+            "accent": "sky",
+            "num": 1
+          },
+          {
+            "id": "k2",
+            "title": "SSH -L 加密隧道",
+            "badge": "tunnel_helper",
+            "body": "仅持有私钥的本机可连通\nGCP 防火墙零开放管理端口",
+            "accent": "blue",
+            "num": 2
+          }
+        ]
+      },
+      {
+        "label": "管理机 k8s-mgr\n带外运维隔离",
+        "accent": "emerald",
+        "height": 148,
+        "nodes": [
+          {
+            "id": "m1",
+            "title": "Kuboard v3.5.2.9 容器",
+            "badge": "kuboard_data 卷",
+            "body": "绑定 127.0.0.1:10088:80\n集群故障仍可带外救火；停机重启\n后数据卷完好保留无需重装!",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 3
+          },
+          {
+            "id": "m2",
+            "title": "Token 选项卡 + :443",
+            "badge": "避开 X509 坑",
+            "body": "禁用 KubeConfig 选项卡证书校验\ngen_kuboard_kubeconfig.sh 自动补全\nhttps://<API_IP>:443 与静态 JWT",
+            "accent": "violet",
+            "num": 4
+          }
+        ]
+      },
+      {
+        "label": "GKE 1.36 API\n双身份 RBAC",
+        "accent": "amber",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "a1",
+            "title": "kube-apiserver :443",
+            "badge": "免 Cloud SDK",
+            "body": "HTTPS + ServiceAccount JWT\n零依赖 gke-gcloud-auth-plugin\n重建集群后须重跑脚本刷新 Token",
+            "accent": "amber",
+            "num": 5
+          },
+          {
+            "id": "a2",
+            "title": "kuboard-admin SA",
+            "badge": "cluster-admin",
+            "body": "教学演示与排障全权限\n生产变更仍应走 Argo CD GitOps",
+            "accent": "sky"
+          },
+          {
+            "id": "a3",
+            "title": "kuboard-viewer SA",
+            "badge": "view 只读",
+            "body": "查 Pod/Events/日志全部放行\n读 Secret / 删 Deploy 返 403 拦截",
+            "accent": "rose"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "k1", "to": "k2", "label": "HTTP", "accent": "sky" },
+      { "from": "k2", "to": "m1", "label": "SSH 转发", "accent": "blue" },
+      { "from": "m1", "to": "m2", "label": "静态 JWT", "accent": "violet" },
+      { "from": "m2", "to": "a1", "label": "HTTPS :443", "color": "#059669" },
+      { "from": "a1", "to": "a2", "label": "全权", "accent": "sky" },
+      { "from": "a1", "to": "a3", "label": "只读", "color": "#e11d48" }
+    ],
+    "note": "Kuboard 容器挂载的 kuboard_data Docker 卷随 k8s-mgr 30GB 系统盘持久化保存；跨停机重启不丢账号、审计与集群配置。",
+    "footer": "对应脚本：scripts/start_kuboard.sh、scripts/gen_kuboard_kubeconfig.sh 与 deploy/kuboard/kuboard-sa.yaml"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "12h_kubeadm_vs_gke_kuboard_import.png",
+    "title": "自建 kubeadm vs 托管 GKE vs 私有集群接入 Kuboard v3 对照矩阵",
+    "subtitle": "一次搞懂为什么照搬本地 kubeadm 导入步骤会在 GKE 上连撞 X509KeyPair 与缺少端口报错",
+    "tag": "kubeadm ↔ GKE",
+    "columns": [
+      {
+        "title": "kubeadm 自建集群",
+        "sub": "本地 VMware / 物理机",
+        "accent": "sky",
+        "badge": "X509 证书",
+        "items": [
+          { "k": "默认 kubeconfig 特征", "v": "内含 client-certificate-data 与 client-key-data 双向 TLS 证书" },
+          { "k": "推荐导入选项卡", "v": "可直接用 KubeConfig 选项卡粘贴导入，无需额外建 SA" },
+          { "k": "ApiServer 端口格式", "v": "默认自带 :6443 端口，天然通过 Kuboard 前端格式校验" },
+          { "k": "维护与刷新周期", "v": "仅需关注每年证书轮换，平时 IP 与凭据固定不变" }
+        ]
+      },
+      {
+        "title": "GKE 托管集群（本册）",
+        "sub": "Token 直连模式 · 零开销",
+        "accent": "emerald",
+        "badge": "本项目采用",
+        "recommended": true,
+        "items": [
+          { "k": "默认 kubeconfig 特征", "v": "通过 exec 调用 gke-gcloud-auth-plugin 动态换短期 Token；容器内无 SDK 无法使用！" },
+          { "k": "推荐导入选项卡", "v": "必选 Token 选项卡，粘贴 K8s 1.24+ 手动声明的 SA Token Secret JWT" },
+          { "k": "ApiServer 端口格式", "v": "默认省略端口报「必须包含端口号」，须显式补全 https://<IP>:443" },
+          { "k": "维护与刷新周期", "v": "跨周删集群重建后 IP 与 Token 全换，重跑 gen_kuboard_kubeconfig.sh 刷新" }
+        ]
+      },
+      {
+        "title": "内网私有 / kind 集群",
+        "sub": "Kuboard Agent 反向模式",
+        "accent": "violet",
+        "badge": "跨 NAT 穿透",
+        "items": [
+          { "k": "默认网络可达性", "v": "集群位于公司防火墙或家用 NAT 后，管理机无法主动直连其 ApiServer" },
+          { "k": "推荐导入方式", "v": "使用 Kuboard Agent 模式：集群内 Agent 主动反向连接 :10081" },
+          { "k": "ApiServer 端口要求", "v": "无需对外暴露 API 端口，仅需保证目标集群出站可达 k8s-mgr:10081" },
+          { "k": "资源开销与权衡", "v": "目标集群额外常驻约 100–200Mi Agent 内存，但最适合混合云多集群统一纳管" }
+        ]
+      }
+    ],
+    "note": "日常团队排障优先切换到 kuboard-viewer 只读身份；备份 kuboard_data_*.tar.gz 内含敏感 Token，严禁提交到 Git！",
+    "footer": "实证对照：第 12 册图文 12b2（报错现场）、12b（Token 正确导入）与 12b3（双身份选择）"
+  }
+]

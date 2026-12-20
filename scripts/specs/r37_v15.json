@@ -1,0 +1,714 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "15g_rabbitmq_overview_3nodes_webui.png",
+    "title": "RabbitMQ 管理 UI (:15672) Overview 总览页：3 节点全绿与水位线导览",
+    "subtitle": "经 SSH -L 15672 隧道打开 Overview 页，一眼核对 3 节点组网、FD/Socket 与内存高水位陷阱",
+    "tag": "RabbitMQ 总览",
+    "url": "http://127.0.0.1:15672/#/",
+    "app_name": "RabbitMQ 3.13.7 · Management UI",
+    "header_badge": "Erlang 26.2.5.16 | Cluster OK",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "*Overview (总览)",
+      "Connections (连接)",
+      "Channels (信道)",
+      "Exchanges (交换机)",
+      "Queues and Streams",
+      "Admin (权限/策略)"
+    ],
+    "breadcrumbs": "RabbitMQ Cluster: rabbit@rabbitmq-0.rabbitmq-headless  /  Overview  /  Nodes (3/3 Ready)",
+    "kpis": [
+      { "label": "在线集群节点", "value": "3 / 3 Ready", "sub": "0/1/2 全绿 Disk Nodes", "accent": "emerald" },
+      { "label": "集群总逻辑核", "value": "12 Cores", "sub": "每节点识别 4 Cores", "accent": "sky" },
+      { "label": "内存高水位陷阱", "value": "relative = 0.6", "sub": "误读宿主内存需改 absolute", "accent": "rose" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Nodes（3 节点健康矩阵 · 实测值对齐 evidence/23 与图 15a）",
+        "headers": ["节点名 (FQDN 简称)", "FD 已用/上限", "Socket", "Erlang 进程", "内存 / 磁盘剩余", "状态"],
+        "highlight_row": 0,
+        "rows": [
+          ["rabbit@rabbitmq-0", "52 / 1,048,576", "0 / 943,629", "456 / 1M", "156 MiB / 36 GiB", "Running"],
+          ["rabbit@rabbitmq-1", "46 / 1,048,576", "0 / 943,629", "450 / 1M", "154 MiB / 35 GiB", "Running"],
+          ["rabbit@rabbitmq-2", "46 / 1,048,576", "0 / 943,629", "450 / 1M", "154 MiB / 36 GiB", "Running"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "监听端口与告警状态（三节点一致 · rabbitmq-statefulset.yaml）",
+        "lines": [
+          "Listeners : 5672 (AMQP) | 15672 (HTTP UI) | 15692 (Prometheus) | 25672 (Dist)",
+          "Alarms    : (none)   |   Network Partitions : (none)   |   Feature: quorum_queue ON",
+          "Watermark : 现配 relative=0.6 (standard 8G 算成 ~4.8GiB, 历史 32G 算成 ~19GiB)",
+          "建议修正  : vm_memory_high_watermark.absolute = 350MiB (低于 limits 512Mi!)"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "先建 15672 本地端口转发",
+        "text": "管理 UI 仅暴露在 ClusterIP :15672，须通过 port-forward 加 SSH -L 隧道在本地打开，切勿裸露公网。",
+        "action": "访问 127.0.0.1:15672"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:0",
+        "title": "确认 3/3 节点全绿组网",
+        "text": "看到 rabbitmq-0/1/2 三台 Disk Nodes 全绿，说明 Headless DNS、Erlang Cookie 与 K8s 发现均成功。",
+        "action": "核对 Nodes 计数为 3/3"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:0",
+        "title": "盯紧 FD、Socket 与磁盘水位",
+        "text": "实测 FD 仅 46-52（上限百万级），磁盘剩 35-36 GiB 远高于 48 MiB 告警线；任意飘红立即暂停写入排查。",
+        "action": "点进单节点看详细指标"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "识破 0.6 相对内存水位陷阱",
+        "text": "limits.memory 仅 512Mi，但 relative=0.6 会按宿主机物理内存算高水位，堆积时必先被 OOMKilled。",
+        "action": "生产改 absolute=350MiB"
+      }
+    ],
+    "note": "等价命令：kubectl -n middleware exec rabbitmq-0 -- rabbitmqctl cluster_status，确认 Alarms 与 Partitions 均为 (none)。",
+    "footer": "示意图 · RabbitMQ 3.13.7 管理界面导览（实测值对齐 evidence/23-rabbitmq-kafka-zk.txt 与图 15a）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "15h_rabbitmq_queues_quorum_webui.png",
+    "title": "RabbitMQ Queues and Streams 页：识别 Quorum 仲裁队列与积压导览",
+    "subtitle": "对比 quorum 与 classic 队列类型，盯紧 Ready/Unacked 积压指标定位消费卡死或宕机风险",
+    "tag": "Quorum 队列",
+    "url": "http://127.0.0.1:15672/#/queues",
+    "app_name": "RabbitMQ 3.13.7 · Queues and Streams",
+    "header_badge": "vhost: / | Raft Quorum",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "Overview (总览)",
+      "Connections (连接)",
+      "Channels (信道)",
+      "Exchanges (交换机)",
+      "*Queues and Streams",
+      "Admin (权限/策略)"
+    ],
+    "breadcrumbs": "vhost: /  /  Queues and Streams  /  查看队列类型、Leader 分布与 Ready / Unacked 积压",
+    "kpis": [
+      { "label": "推荐队列类型", "value": "quorum", "sub": "基于 Raft 多数派防丢数", "accent": "emerald" },
+      { "label": "待消费 Ready", "value": "124", "sub": "上涨=消费能力不足", "accent": "amber" },
+      { "label": "未确认 Unacked", "value": "18", "sub": "长期高=消费者卡死", "accent": "sky" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "All queues（关注 Type、Leader 与 Ready / Unacked 三列）",
+        "btn": "+ Add a new queue",
+        "headers": ["Queue 名称", "Type", "Leader / 成员", "Ready", "Unacked", "状态"],
+        "highlight_row": 0,
+        "rows": [
+          ["kubeforge.orders.quorum", "quorum", "rmq-0 (3 成员)", "0", "0", "Running"],
+          ["kubeforge.pay.quorum", "quorum", "rmq-1 (3 成员)", "124", "18", "Running"],
+          ["kubeforge.dlq.orders", "quorum", "rmq-2 (3 成员)", "3", "0", "Running"],
+          ["legacy.notify.classic", "classic", "rmq-0 (单点!)", "4500", "2", "Degraded"]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "Add a new queue 关键字段（生产新队列务必选 Quorum）",
+        "fields": [
+          { "k": "Name / Type", "v": "kubeforge.orders.quorum   |   x-queue-type: quorum" },
+          { "k": "Durability", "v": "Durable（Quorum 强制持久化，自动 3 副本 Raft 复制）" },
+          { "k": "DLX 死信策略", "v": "x-dead-letter-exchange: dlx.kubeforge", "btn": "Add queue" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:4",
+        "title": "进入 Queues and Streams 页",
+        "text": "该页汇总默认 vhost 下全部队列与流；重点先按 Type 筛查仍留在老旧 classic 单点的核心业务队列。",
+        "action": "点击左侧 Queues and Streams"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "核验 Quorum 3 成员分散度",
+        "text": "kubeforge.orders.quorum 应显示 3 成员并分布于 rabbitmq-0/1/2；任意挂 1 台仍可 Raft 选主保不丢。",
+        "action": "点队列名查看 members"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:1",
+        "title": "区分 Ready 与 Unacked 积压",
+        "text": "Ready 飙升代表消费者太慢或实例挂了；Unacked 飙升且不降代表消费代码抛错未发 ACK 或卡在 IO。",
+        "action": "排查 Consumers 数量"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "新建队列强制选 Quorum 类型",
+        "text": "经典镜像队列已弃用；生产新建队列应设置 x-queue-type=quorum 并按需挂载死信交换机 DLX 兜底。",
+        "action": "填完参数点 Add queue"
+      }
+    ],
+    "note": "声明后用 rabbitmqctl list_queues name type leader members messages 复核成员是否打散在 3 台节点。",
+    "footer": "示意图 · RabbitMQ Quorum 队列与积压排查导览（对齐 tutorials/15 第 4.4 节命令）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "15i_rabbitmq_exchanges_bindings_webui.png",
+    "title": "RabbitMQ Exchanges 页：Routing Key 路由与死信交换机 (DLX) 绑定导览",
+    "subtitle": "拆解订单事件如何经 Direct/Topic 交换机分发，以及超时或拒收消息怎样自动转入死信队列",
+    "tag": "交换机与死信",
+    "url": "http://127.0.0.1:15672/#/exchanges",
+    "app_name": "RabbitMQ 3.13.7 · Exchanges & Bindings",
+    "header_badge": "Built-in: 7 | Custom: 2",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "Overview (总览)",
+      "Connections (连接)",
+      "Channels (信道)",
+      "*Exchanges (交换机)",
+      "Queues and Streams",
+      "Admin (权限/策略)"
+    ],
+    "breadcrumbs": "vhost: /  /  Exchanges  /  kubeforge.events  /  Bindings & Dead-Letter Flow",
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "消息精细分拣与死信兜底流向（订单 / 支付异步状态机典型链路）",
+        "nodes": [
+          { "label": "Producer 发布", "sub": "routing_key:\norder.paid", "accent": "blue" },
+          { "label": "Topic 交换机", "sub": "kubeforge.events\n匹配 order.*", "accent": "violet" },
+          { "label": "Quorum 主队列", "sub": "orders.quorum\nTTL/NACK 触发", "accent": "emerald" },
+          { "label": "DLX 死信交换机", "sub": "dlx.kubeforge ->\nkubeforge.dlq", "accent": "rose" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Exchanges 列表与 Bindings 绑定规则（内置 7 个 + 自定义业务交换机）",
+        "btn": "Bind queue",
+        "headers": ["Exchange 名称", "Type", "目标队列 (To)", "Routing Key", "特性"],
+        "highlight_row": 2,
+        "rows": [
+          ["(AMQP default)", "direct", "(按队列名直投)", "queue_name", "OK 内置"],
+          ["amq.fanout / amq.topic", "fanout/topic", "(内置标准交换机)", "*", "OK 内置"],
+          ["kubeforge.events", "topic", "kubeforge.orders.quorum", "order.*", "durable"],
+          ["dlx.kubeforge", "direct", "kubeforge.dlq.orders", "order.dead", "durable"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:3",
+        "title": "切到 Exchanges 管理页签",
+        "text": "集群默认自带 7 个内置交换机（amq.direct/fanout/topic 等）；业务生产应按域自建 durable 交换机。",
+        "action": "点击左侧 Exchanges"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:1",
+        "title": "分清 Direct / Topic / Fanout",
+        "text": "Direct 精确匹配 key；Topic 支持 * 单段与 # 多段通配（如 order.*）；Fanout 忽略 key 广播全部队列。",
+        "action": "点进交换机查看 Bindings"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:2",
+        "title": "绑定 Routing Key 与队列",
+        "text": "生产者永远只发给 Exchange 而非直连 Queue；若 key 未命中任何 binding，消息将被静默丢弃或退回。",
+        "action": "配置 To queue 与 Key"
+      },
+      {
+        "num": 4,
+        "zone": "topo:0:3",
+        "title": "DLX 承接异常消息防丢失",
+        "text": "消息被 nack(requeue=false)、TTL 过期或达最大重试次数时，自动投进 dlx.kubeforge 供人工复核。",
+        "action": "定期巡检 kubeforge.dlq"
+      }
+    ],
+    "note": "面试高频：RabbitMQ 相比 Kafka 的核心优势就是灵活的 Exchange/Routing Key 分拣与原生 DLX/延迟队列。",
+    "footer": "示意图 · RabbitMQ Exchange 路由与死信绑定导览（默认 7 个内置交换机见图 15a）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "15j_kafka_topics_isr_panel_webui.png",
+    "title": "Kafka Topics 与 ISR 监控面板导览（对齐 kubeforge-logs 实测数据）",
+    "subtitle": "参考 Kafka UI / AKHQ 常见布局，直观核对 Partition Leader 均衡分布与 In-Sync Replicas 完整性",
+    "tag": "Kafka Topic 面板",
+    "url": "http://127.0.0.1:8080/ui/clusters/k8s-kafka/all-topics/kubeforge-logs",
+    "app_name": "Kafka UI 布局参考 · Topics & ISR",
+    "header_badge": "cp-kafka:7.7.1 | 3 Brokers",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "Dashboard (总览)",
+      "Brokers (0/1/2)",
+      "*Topics (主题列表)",
+      "Consumers (消费组)",
+      "Schema Registry"
+    ],
+    "breadcrumbs": "k8s-kafka (kafka:9092)  /  Topics  /  kubeforge-logs (TopicId: zydI-jIGRuS_NM-h-KJFnQ)",
+    "kpis": [
+      { "label": "分区 / 副本因子", "value": "3 P / RF 2", "sub": "容忍任意 1 台 Broker 宕机", "accent": "sky" },
+      { "label": "在线同步副本", "value": "6 / 6 ISR", "sub": "Under-Replicated: 0", "accent": "emerald" },
+      { "label": "内部位移副本", "value": "__offsets RF 2", "sub": "防单 Broker 丢位移", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Partitions 明细（实测摘自 evidence/23-rabbitmq-kafka-zk.txt）",
+        "headers": ["Partition", "Leader Broker", "Replicas", "ISR (同步集)", "URP 滞后", "状态"],
+        "highlight_row": 1,
+        "rows": [
+          ["0", "Broker 0 (kafka-0)", "0, 2", "0, 2", "0", "Healthy"],
+          ["1", "Broker 2 (kafka-2)", "2, 1", "2, 1", "0", "Healthy"],
+          ["2", "Broker 1 (kafka-1)", "1, 0", "1, 0", "0", "Healthy"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "等价 CLI 验收命令与真实 JSON 消息抽样（无第三方 UI 亦可验真）",
+        "lines": [
+          "$ kubectl -n middleware exec kafka-0 -- kafka-topics --bootstrap-server kafka:9092 \\",
+          "    --describe --topic kubeforge-logs",
+          "Latest Message : {\"msg\":\"hello-kafka-zk\",\"ts\":\"2026-12-23\"}",
+          "Config Advice  : 生产建议 RF=3, min.insync.replicas=2, acks=all"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "确认分区与副本配比合理",
+        "text": "kubeforge-logs 设 3 分区 2 副本，兼顾并发消费吞吐与单节点容灾；生产核心主题建议 RF=3。",
+        "action": "核对 3P / RF2 与 URP=0"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "Leader 均匀落在 0 / 2 / 1",
+        "text": "三台 Broker 各担 1 个分区 Leader，无热点倾斜；每行 Replicas 与 ISR 完全一致代表零同步滞后。",
+        "action": "关注 URP 列是否 > 0"
+      },
+      {
+        "num": 3,
+        "zone": "kpi:2",
+        "title": "警惕内部 __consumer_offsets",
+        "text": "清单已将位移与事务主题副本因子设为 2（默认 1 会因单台宕机导致全组消费位移丢失）。",
+        "action": "排查副本因子是否 >=2"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "命令行最可靠不受 UI 影响",
+        "text": "本仓库默认不常驻重型 Kafka UI 以省内存，日常排障优先用 kafka-topics --describe 直接查元数据。",
+        "action": "执行 --describe 复核"
+      }
+    ],
+    "note": "本页为 Kafka UI 通用分区布局示意图；若 ISR 收缩且 min.insync.replicas=2，acks=all 写入将被主动拒绝。",
+    "footer": "示意图 · Kafka Topics & ISR 面板导览（分区与 TopicId 实测对齐 evidence/23）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "15k_kafka_consumer_lag_webui.png",
+    "title": "Kafka Consumer Group 消费延迟 (Lag) 告警排查与重置 Offset 界面导览",
+    "subtitle": "读懂 Log End Offset 与 Current Offset 差值，安全执行 --reset-offsets 应对积压或毒消息",
+    "tag": "消费延迟排查",
+    "url": "http://127.0.0.1:8080/ui/clusters/k8s-kafka/consumer-groups/elfk-logstash",
+    "app_name": "Kafka UI 布局参考 · Consumer Lag",
+    "header_badge": "Group: elfk-logstash (3 members)",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "Dashboard (总览)",
+      "Brokers (0/1/2)",
+      "Topics (主题列表)",
+      "*Consumers (消费组)",
+      "Offset Reset (重置)"
+    ],
+    "breadcrumbs": "k8s-kafka  /  Consumer Groups  /  elfk-logstash  /  kubeforge-logs (Lag 诊断)",
+    "kpis": [
+      { "label": "全组总积压 Lag", "value": "1,480", "sub": "P1 单分区占比 97% 告警", "accent": "rose" },
+      { "label": "消费速率对比", "value": "120 vs 850/s", "sub": "消费低于生产速度", "accent": "amber" },
+      { "label": "活跃消费者数", "value": "3 / 3 active", "sub": "与 3 分区 1:1 匹配", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "各分区 Lag 分布柱状图（Log End Offset - Current Offset）",
+        "query": "kafka-consumer-groups --bootstrap-server kafka:9092 --describe --group elfk-logstash",
+        "bars": [
+          { "k": "P0 (20)", "v": 20, "accent": "emerald" },
+          { "k": "P1 (1435)", "v": 1435, "accent": "rose" },
+          { "k": "P2 (25)", "v": 25, "accent": "emerald" }
+        ],
+        "result_lines": [
+          "PARTITION 0  |  CUR 42080  |  END 42100  |  LAG 20     |  consumer-a  (正常)",
+          "PARTITION 1  |  CUR 40665  |  END 42100  |  LAG 1435   |  consumer-b  (ERR 卡慢/倾斜!)",
+          "PARTITION 2  |  CUR 42075  |  END 42100  |  LAG 25     |  consumer-c  (正常)"
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "重置 Offset 危险操作护栏（须先停消费组且必先 --dry-run!）",
+        "fields": [
+          { "k": "目标策略", "v": "--to-latest (跳过积压) | --to-earliest (重放) | --shift-by" },
+          { "k": "前置校验", "v": "组状态必须为 Empty（有活跃成员将被拒绝重置）", "btn": "Dry Run" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "先判整体慢还是单分区倾斜",
+        "text": "若 3 个分区同步上涨是下游 DB/ES 慢；若仅 P1 暴涨，多半是某 hotkey 倾斜或 consumer-b 卡死。",
+        "action": "对比 P0/P1/P2 的 Lag"
+      },
+      {
+        "num": 2,
+        "zone": "query:0",
+        "title": "等价 CLI 命令直查实时位移",
+        "text": "重点看 CURRENT-OFFSET、LOG-END-OFFSET 与 LAG 三列；消费者数超过分区数会导致多余实例空转。",
+        "action": "核对 3 消费者<=3 分区"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "重置 Offset 必走 Dry Run",
+        "text": "先停消费组至 Empty，再加 --dry-run 预览目标位移；确认无误再换 --execute，防误跳订单消息。",
+        "action": "先 --dry-run 再执行"
+      },
+      {
+        "num": 4,
+        "zone": "nav:3",
+        "title": "联动第 20 册 ELFK 日志削峰",
+        "text": "第 20 册 Filebeat->Kafka->Logstash 链路中，ES 写入抖动时就靠该指标判断 Kafka 缓冲水位。",
+        "action": "扩容前先查 ES 写入瓶颈"
+      }
+    ],
+    "note": "示意图数据用于演练 Lag 定位方法；重置生产 Offset 属高危操作，建议双人复核并留存变更前位移。",
+    "footer": "示意图 · Kafka Consumer Group Lag 排查与 Offset 重置导览（:9092 接口对齐 labs/03）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "15l_rmq_kafka_zk_pod_topology.png",
+    "title": "middleware 命名空间双 Worker 真实放置与 Headless DNS 拓扑图",
+    "subtitle": "RabbitMQ ×3 + ZooKeeper ×1(实验)/×3(生产) + Kafka ×3 共 7 个 StatefulSet Pod 跨 s4hn / hppv 分布",
+    "tag": "集群拓扑实测",
+    "ingress_bar": "ClusterIP 统一业务入口: rabbitmq (10.30.4.243:5672/15672/15692)  |  zookeeper (10.30.4.88:2181)  |  kafka (10.30.8.5:9092)",
+    "columns": [
+      {
+        "title": "Worker · s4hn",
+        "role": "GKE Spot · UBUNTU_CONTAINERD",
+        "spec": "standard 4C16G / fullstack 8C32G",
+        "accent": "blue",
+        "badge": "4 个中间件 Pod",
+        "groups": [
+          {
+            "label": "RabbitMQ 有状态分片 (2/3)",
+            "accent": "amber",
+            "pods": [
+              { "name": "rabbitmq-0 (10.20.1.22)", "meta": "5672/15672/15692 · :25672 dist", "accent": "amber" },
+              { "name": "rabbitmq-2 (10.20.1.23)", "meta": "rabbit@rabbitmq-2.rabbitmq-headless", "accent": "amber" }
+            ]
+          },
+          {
+            "label": "Kafka 3-Broker 分片 (2/3)",
+            "accent": "violet",
+            "pods": [
+              { "name": "kafka-0 (10.20.1.21)", "meta": "broker.id=0 | P0 Leader, P2 副本", "accent": "violet" },
+              { "name": "kafka-2 (10.20.1.24)", "meta": "broker.id=2 | P1 Leader, P0 副本", "accent": "violet" }
+            ]
+          }
+        ],
+        "disks": [
+          "实验: emptyDir (轻量快速拉起)",
+          "生产: data-{pod} -> rook-ceph-block"
+        ]
+      },
+      {
+        "title": "Worker · hppv",
+        "role": "GKE Spot · UBUNTU_CONTAINERD",
+        "spec": "standard 4C16G / fullstack 8C32G",
+        "accent": "emerald",
+        "badge": "3 个中间件 Pod",
+        "groups": [
+          {
+            "label": "RabbitMQ 有状态分片 (1/3)",
+            "accent": "amber",
+            "pods": [
+              { "name": "rabbitmq-1 (10.20.0.22)", "meta": "5672/15672/15692 · :4369 epmd", "accent": "amber" }
+            ]
+          },
+          {
+            "label": "ZooKeeper 协调器 (实验×1/生产×3)",
+            "accent": "emerald",
+            "pods": [
+              { "name": "zookeeper-0 (10.20.0.21)", "meta": "2181 client | 2888/3888 选主", "accent": "emerald" }
+            ]
+          },
+          {
+            "label": "Kafka 3-Broker 分片 (1/3)",
+            "accent": "violet",
+            "pods": [
+              { "name": "kafka-1 (10.20.0.23)", "meta": "broker.id=1 | P2 Leader, P1 副本", "accent": "violet" }
+            ]
+          }
+        ],
+        "disks": [
+          "zookeeper 堆: -Xms128m -Xmx256m",
+          "kafka 堆: -Xms256m -Xmx512m"
+        ]
+      },
+      {
+        "title": "Headless DNS 平面",
+        "role": "clusterIP: None (CoreDNS)",
+        "spec": "publishNotReadyAddresses: true",
+        "accent": "sky",
+        "badge": "稳定域名解析",
+        "groups": [
+          {
+            "label": "rabbitmq-headless A 记录",
+            "accent": "amber",
+            "pods": [
+              { "name": "rabbitmq-{0,1,2}.rabbitmq-headless", "meta": ".middleware.svc.cluster.local", "accent": "amber" }
+            ]
+          },
+          {
+            "label": "zookeeper-headless A 记录",
+            "accent": "emerald",
+            "pods": [
+              { "name": "zookeeper-0.zookeeper-headless", "meta": "生产改 replicas:3 防单点脑裂", "accent": "emerald" }
+            ]
+          },
+          {
+            "label": "kafka-headless A 记录",
+            "accent": "violet",
+            "pods": [
+              { "name": "kafka-{0,1,2}.kafka-headless", "meta": "供 ADVERTISED_LISTENERS 直连", "accent": "violet" }
+            ]
+          }
+        ],
+        "disks": [
+          "ClusterIP 供外部客户端统一入口",
+          "Headless 供节点互联与直连 Leader"
+        ]
+      }
+    ],
+    "bottom_compare": "真实工作集约 ~2.5 GiB（standard 4C/16G 绰绰有余）  |  生产须扩至 >=3 Worker + podAntiAffinity 避免单机挂掉 2 副本！",
+    "note": "所有 Pod IP、Service IP 与 Node 尾号均摘自真实 evidence/23-rabbitmq-kafka-zk.txt（7/7 Running, 0 RESTARTS）。",
+    "footer": "对齐 labs/03-middleware/ 与 evidence/23-rabbitmq-kafka-zk.txt（双节点实验 vs 三节点生产反亲和）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "15m_rmq_1s_probe_storm_fix_flow.png",
+    "title": "RabbitMQ 冷启超 1s 探针重启风暴 + OrderedReady 锁死与修复流",
+    "subtitle": "复盘上云真实 SRE 故障：为什么改完 YAML 后 rabbitmq-0 仍保留旧 exec 探针死循环？",
+    "tag": "真实踩坑复盘 #1",
+    "row_gap": 74,
+    "rows": [
+      {
+        "label": "故障链\n(错误初版)",
+        "accent": "rose",
+        "height": 152,
+        "nodes": [
+          { "id": "f1", "title": "exec 探针冷启 VM", "badge": "1.2-3.0s", "body": "rabbitmq-diagnostics\n-q ping 每次临时拉起\nErlang VM（500m 限核）", "accent": "rose", "num": 1 },
+          { "id": "f2", "title": "撞上默认 1s 超时", "badge": "默认 1s", "body": "K8s 探针未填超时秒数\n每次刚启动就被判超时\n连挂 3 次即发 SIGKILL", "accent": "rose", "num": 2, "highlight": true },
+          { "id": "f3", "title": "无限 CrashLoop", "badge": "45s 重启", "body": "冷启动 -> 超时 -> 被杀\n进程刚暖机又归零重启\nrabbitmq-1/2 永远干等", "accent": "rose", "num": 3 },
+          { "id": "f4", "title": "OrderedReady 锁死", "badge": "拒不滚动", "body": "apply 新模板后控制器见\npod-0 未 Ready 拒绝滚动\n竟仍保留旧 exec 探针!", "accent": "amber", "num": 4, "highlight": true }
+        ]
+      },
+      {
+        "label": "修复链\n(两步根治)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          { "id": "s1", "title": "改轻量 tcpSocket", "badge": "tcp:5672", "body": "readiness/liveness 改\ntcpSocket: { port: amqp }\n毫秒级直连零 VM 开销", "accent": "emerald", "num": 5, "highlight": true },
+          { "id": "s2", "title": "显式放大超时延迟", "badge": "超时 3s", "body": "timeoutSeconds: 3\ninitialDelay: 20s / 45s\nperiod: 10s / 20s", "accent": "sky", "num": 6 },
+          { "id": "s3", "title": "手动删卡死 pod-0", "badge": "删 pod-0", "body": "delete pod rabbitmq-0\n强制 StatefulSet 用新模板\n立即重建 ordinal-0!", "accent": "blue", "num": 7 },
+          { "id": "s4", "title": "0->1->2 顺序全绿", "badge": "3/3 全绿", "body": "85s 内三节点全 1/1\n0 RESTARTS 自动组网\n同步改 absolute=350MiB", "accent": "emerald", "num": 8 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "f1", "to": "f2", "label": "超 1s", "accent": "rose" },
+      { "from": "f2", "to": "f3", "label": "SIGKILL", "accent": "rose" },
+      { "from": "f3", "to": "f4", "label": "阻断滚动", "accent": "amber" },
+      { "from": "f4", "to": "s4", "label": "修复后", "color": "#059669" },
+      { "from": "s1", "to": "s2", "label": "配参数", "accent": "emerald" },
+      { "from": "s2", "to": "s3", "label": "解锁", "accent": "blue" },
+      { "from": "s3", "to": "s4", "label": "验收", "accent": "emerald" }
+    ],
+    "note": "若必须做协议层 exec 校验，应给 timeoutSeconds>=10s 且仅放 startupProbe/readinessProbe，切勿放激进 livenessProbe！",
+    "footer": "对齐 labs/03-middleware/rabbitmq-statefulset.yaml 与 tutorials/15 第 3.2 节真实事故复盘"
+  },
+  {
+    "type": "step_guide",
+    "output": "15n_kafka_port_env_collision_step.png",
+    "title": "同名 Service kafka 注入 KAFKA_PORT 击穿 cp-kafka:7.7.1 四步排查 SOP",
+    "subtitle": "复盘上云真实 SRE 故障 #2：K8s Docker Link 兼容变量撞车 Confluent 镜像脚本的精准根治法",
+    "tag": "真实踩坑复盘 #2",
+    "layout": "2x2",
+    "card_height": 252,
+    "steps": [
+      {
+        "num": 1,
+        "title": "抓崩溃日志定位非法参数",
+        "badge": "现象识别",
+        "accent": "rose",
+        "where": "k8s-mgr 终端查看 kafka-0 日志",
+        "desc": "部署后 kafka-0 秒崩 CrashLoopBackOff，日志提示 KAFKA_PORT=tcp://10.30.8.5:9092 格式非法导致配置校验失败退出。",
+        "cmd": "kubectl -n middleware logs kafka-0 --previous",
+        "verify": "日志出现 tcp://10.30.8.5:9092"
+      },
+      {
+        "num": 2,
+        "title": "锁定同名 Service 自动注入",
+        "badge": "根因剖析",
+        "accent": "amber",
+        "where": "middleware 命名空间 env 注入机制",
+        "desc": "因同空间存在 service/kafka，kubelet 会强塞 KAFKA_PORT、KAFKA_SERVICE_HOST 等变量；cp-kafka 把所有 KAFKA_* 误当 server.properties。",
+        "cmd": "KAFKA_PORT=tcp://10.30.8.5:9092",
+        "verify": "确认与 kafka ClusterIP 完全一致"
+      },
+      {
+        "num": 3,
+        "title": "首行 unset 并用 exec 接管",
+        "badge": "精准根治",
+        "accent": "blue",
+        "where": "zookeeper-kafka-statefulset.yaml",
+        "desc": "在 command 脚本首行加 unset KAFKA_PORT（或 Pod spec 设 enableServiceLinks: false），末尾 exec 让 JVM 成 PID 1 接管 SIGTERM。",
+        "cmd": "unset KAFKA_PORT; export KAFKA_BROKER_ID=\"${POD_NAME##*-}\"; exec /etc/confluent/docker/run",
+        "verify": "同时设置稳定 Headless 广播域名"
+      },
+      {
+        "num": 4,
+        "title": "重新应用并核验 3-Broker 就绪",
+        "badge": "闭环验收",
+        "accent": "emerald",
+        "where": "k8s-mgr 终端验收 Topic",
+        "desc": "重新 apply 清单后等待 kafka-0/1/2 全部 1/1 Running，再建 3 分区 2 副本主题验证收发链路。",
+        "cmd": "kubectl -n middleware get pods -l app=kafka -w",
+        "verify": "kafka-0/1/2 全 Running 且 0 RESTARTS"
+      }
+    ],
+    "note": "现代 K8s 服务发现一律走 CoreDNS；新编排有状态 Pod 推荐默认加上 enableServiceLinks: false 彻底免疫 *_PORT 撞车。",
+    "footer": "对齐 labs/03-middleware/zookeeper-kafka-statefulset.yaml 与 tutorials/15 第 4.2 节"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "15o_zk_vs_kraft_rmq_vs_kafka_matrix.png",
+    "title": "RabbitMQ vs Kafka vs ZooKeeper 模式 vs KRaft 模式选型与内存矩阵",
+    "subtitle": "对照仓库真实 image 与 resources 预算，一眼分清业务路由、日志削峰与元数据共识架构演进",
+    "tag": "选型与开销矩阵",
+    "columns": [
+      {
+        "title": "RabbitMQ 3.13.7 HA",
+        "sub": "3 节点 · 精细路由分拣台",
+        "accent": "amber",
+        "badge": "业务消息首选",
+        "items": [
+          { "k": "核心定位", "v": "Exchange/RoutingKey 复杂路由、ACK 签收、死信/延迟队列（订单与支付）" },
+          { "k": "吞吐与回放", "v": "万级 TPS；消费 ACK 后默认即删，不擅长长期海量历史回放" },
+          { "k": "集群共识", "v": "Erlang + K8s Peer Discovery\n新队列用 Raft Quorum 队列" },
+          { "k": "本仓库内存开销", "v": "3 节点 req 768Mi / lim 1.5Gi\n实测 RSS 约 154-156MiB ×3" },
+          { "k": "最大踩坑点", "v": "exec 超 1s 风暴 + relative=0.6 误读宿主机内存 OOM" }
+        ]
+      },
+      {
+        "title": "Kafka 经典数据面",
+        "sub": "cp-kafka:7.7.1 · 3-Broker",
+        "accent": "violet",
+        "badge": "日志削峰总线",
+        "items": [
+          { "k": "核心定位", "v": "磁盘顺序写滚动日志账本、多消费组独立 Offset 回放（第 20 册 ELFK）" },
+          { "k": "吞吐与回放", "v": "百万级 TPS；按天/容量留存，可随时重置 Offset 历史重放" },
+          { "k": "分区高可用", "v": "Leader/Follower + ISR 集合\nacks=all + RF>=2 防丢数" },
+          { "k": "本仓库内存开销", "v": "3 Broker req 1.5Gi / lim 3Gi\nJVM 堆 -Xms256m -Xmx512m" },
+          { "k": "最大踩坑点", "v": "同名 Service 注入 KAFKA_PORT 崩溃；Advertised 域名误填" }
+        ]
+      },
+      {
+        "title": "ZooKeeper 协调模式",
+        "sub": "cp-zookeeper:7.7.1 · 旧主线",
+        "accent": "slate",
+        "badge": "Kafka 4.0 已移除",
+        "items": [
+          { "k": "核心定位", "v": "外置元数据与选举协调器（管 Broker 注册、选 Controller 与 ACL）" },
+          { "k": "故障切换", "v": "Controller 宕机需向 ZK 全量重拉元数据，分区大时抖动数十秒" },
+          { "k": "运维负担", "v": "额外维护一套 3/5 节点 JVM 集群；存量老系统及 HBase 仍常用" },
+          { "k": "本仓库内存开销", "v": "实验 ×1: req 256Mi / lim 512Mi\n生产 ×3: req 768Mi / lim 1.5Gi" },
+          { "k": "演进建议", "v": "仅用于老项目兼容与原理学习，新建 Kafka 平台勿再选 ZK" }
+        ]
+      },
+      {
+        "title": "KRaft 内置共识模式",
+        "sub": "apache/kafka:3.8.1 · 新主线",
+        "accent": "emerald",
+        "badge": "新建平台推荐",
+        "recommended": true,
+        "items": [
+          { "k": "核心定位", "v": "去 ZooKeeper 化！元数据写入内置 __cluster_metadata 主题" },
+          { "k": "故障切换", "v": "新增 :9093 CONTROLLER 端口走 Raft 热备，切换降至毫秒~秒级" },
+          { "k": "运维负担", "v": "只需维护一套 Kafka；生产须拆开 controller 与 broker 角色" },
+          { "k": "本仓库内存开销", "v": "单机实验 req 512Mi / lim 1Gi\n直接省去整套 ZK 集群内存!" },
+          { "k": "关键参数", "v": "NODE_ID + PROCESS_ROLES + CLUSTER_ID (全局一致 Base64)" }
+        ]
+      }
+    ],
+    "note": "订单/支付复杂路由选 RabbitMQ Quorum；海量日志削峰与历史回放选 Kafka（新项目直上 KRaft 模式并拆分角色）。",
+    "footer": "对齐 labs/03-middleware/ 全部清单（总工作集实测 ~2.5 GiB）与 tutorials/15 第 1/5 节"
+  },
+  {
+    "type": "arch_flow",
+    "output": "15p_statefulset_headless_dns_flow.png",
+    "title": "StatefulSet 有序 Pod + Headless DNS 稳定身份与 PVC 独立绑定链路",
+    "subtitle": "拆解为什么有状态集群必须成对建 ClusterIP + clusterIP: None（且必开 publishNotReadyAddresses）",
+    "tag": "核心原理解剖",
+    "row_gap": 76,
+    "rows": [
+      {
+        "label": "1. 双 Service\n流量分工",
+        "accent": "sky",
+        "height": 146,
+        "nodes": [
+          { "id": "cli", "title": "外部业务客户端", "badge": "Producer/Consumer", "body": "订单微服务 / Filebeat\n连统一入口拉取元数据\n不直接关心 Pod IP 变更", "accent": "blue", "num": 1 },
+          { "id": "cip", "title": "ClusterIP Service", "badge": "随机负载均衡", "body": "rabbitmq (10.30.4.243)\nkafka (10.30.8.5)\n只适合首跳或 HTTP API", "accent": "sky", "num": 2 },
+          { "id": "hl", "title": "Headless Service", "badge": "clusterIP: None", "body": "publishNotReadyAddresses:\ntrue（冷启动防互相失联!）\n返回每个 Pod 独立 A 记录", "accent": "amber", "num": 3, "highlight": true }
+        ]
+      },
+      {
+        "label": "2. 稳定身份\n与专属存储",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          { "id": "pvc", "title": "volumeClaimTemplates", "badge": "独立 RWO 块盘", "body": "data-rabbitmq-0 / 1 / 2\n缩容或删 STS 默认留 PVC\n重启后自动挂回原盘!", "accent": "cyan", "num": 6 },
+          { "id": "sts", "title": "有序 StatefulSet Pod", "badge": "0 / 1 / 2 编号", "body": "rabbitmq-0/1/2 (Erlang)\nkafka-0/1/2 (broker.id)\n节点间直连复制与选主", "accent": "emerald", "num": 5 },
+          { "id": "dns", "title": "CoreDNS 专属域名", "badge": "永不变 FQDN", "body": "<pod>.<headless-svc>\n.<ns>.svc.cluster.local\n重启换 IP 仍精确寻址!", "accent": "violet", "num": 4, "highlight": true }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "cli", "to": "cip", "label": "首跳接入", "accent": "blue" },
+      { "from": "cip", "to": "sts", "label": "转发", "accent": "sky" },
+      { "from": "hl", "to": "dns", "label": "发布记录", "accent": "amber" },
+      { "from": "dns", "to": "sts", "label": "解析直连", "accent": "violet" },
+      { "from": "sts", "to": "pvc", "label": "1:1 绑定", "accent": "cyan" }
+    ],
+    "note": "StatefulSet 的 volumeClaimTemplates 创建后不可原地改大小或 StorageClass；在线扩容须 patch PVC（需开启 allowVolumeExpansion）。",
+    "footer": "对齐 tutorials/15 第 1.2 / 4.5 节与 Q1/Q6（实验轻量化用 emptyDir，生产务必切 rook-ceph-block / standard-rwo）"
+  }
+]

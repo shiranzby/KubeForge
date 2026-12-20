@@ -1,0 +1,349 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "04c_multistage_trivy_digest_flow.png",
+    "title": "多阶段构建、Trivy 免费门禁与不可变 Digest 全链路追踪图",
+    "subtitle": "从源码到 Pod imageID 的每一步均可防篡改校验，镜像仅 6.7 MB 且省掉 GCP $0.26/镜像扫描费",
+    "tag": "镜像工程",
+    "row_gap": 52,
+    "rows": [
+      {
+        "label": "构建与瘦身\n(k8s-mgr)",
+        "accent": "blue",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "b1",
+            "title": "1. Stage 1: builder",
+            "badge": "Go 1.23",
+            "body": "先 COPY go.mod 复用缓存\nCGO_ENABLED=0 静态编译\n-trimpath -ldflags=\"-s -w\"",
+            "accent": "blue",
+            "num": 1
+          },
+          {
+            "id": "b2",
+            "title": "2. Stage 2: runtime",
+            "badge": "6.7 MB",
+            "body": "alpine:3.20 扔掉编译器\n写死 OCI LABEL (Git SHA)\nUSER 10001 (纯数字非root)",
+            "accent": "emerald",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "b3",
+            "title": "3. Trivy 免费安检",
+            "badge": "$0 / 次",
+            "body": "HIGH/CRITICAL 漏洞扫描\n替代 AR 付费扫描 ($0.26/个)\nCI 中设 --exit-code 1 阻断",
+            "accent": "amber",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "免密入库\n与运行反查",
+        "accent": "violet",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "p1",
+            "title": "4. credHelpers 免密推",
+            "badge": "零密码",
+            "body": "docker-credential-gcloud\n向 Metadata 换短期 Token\n走 us-central1 内网千兆",
+            "accent": "sky",
+            "num": 4
+          },
+          {
+            "id": "p2",
+            "title": "5. AR 不可变 Digest",
+            "badge": "sha256",
+            "body": "Tag 只是可改的便利贴\nDigest 才是唯一指纹!\n0.5 GiB 免费存储额度内",
+            "accent": "violet",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "p3",
+            "title": "6. Pod imageID 溯源",
+            "badge": "闭环审计",
+            "body": "查 status.containerStatuses\n核对 sha256 与 OCI Labels\n出故障秒定位 Git Commit",
+            "accent": "emerald",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "b1", "to": "b2", "label": "仅拷贝成品" },
+      { "from": "b2", "to": "b3", "label": "本地安检" },
+      { "from": "b3", "to": "p1", "label": "放行推送", "color": "#d97706" },
+      { "from": "p1", "to": "p2", "label": "计算指纹" },
+      { "from": "p2", "to": "p3", "label": "GKE 拉取" }
+    ],
+    "note": "切记保持 Artifact Registry 付费扫描 API 为「已停用」；生产 GitOps 推荐直接钉死 image@sha256:...。",
+    "footer": "链路公式：Git SHA -> OCI Labels + 语义 Tag -> AR sha256 Digest -> Pod containerStatuses[].imageID"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "04d_go_dockerfile_anatomy.png",
+    "title": "非 root 多阶段 Go Dockerfile 逐行解剖（app-go/Dockerfile）",
+    "subtitle": "真实生产级 27 行模板：兼顾构建层缓存、极小攻击面、K8s runAsNonRoot 与默认安全开关",
+    "tag": "Dockerfile 解剖",
+    "file_label": "app-go/Dockerfile",
+    "lines": [
+      "FROM golang:1.23-alpine AS builder",
+      "WORKDIR /src",
+      "",
+      "COPY go.mod ./",
+      "RUN go mod download || true",
+      "COPY . .",
+      "RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build \\",
+      "    -trimpath -ldflags=\"-s -w\" -o /out/server ./cmd/server",
+      "",
+      "FROM alpine:3.20",
+      "ARG APP_VERSION=v2.2.0",
+      "ARG GIT_SHA=dev",
+      "",
+      "LABEL org.opencontainers.image.title=\"kubeforge-go\" \\",
+      "      org.opencontainers.image.version=\"${APP_VERSION}\" \\",
+      "      org.opencontainers.image.revision=\"${GIT_SHA}\" \\",
+      "      org.opencontainers.image.source=\"https://github.com/...\"",
+      "",
+      "RUN adduser -D -u 10001 appuser",
+      "COPY --from=builder /out/server /usr/local/bin/server",
+      "ENV APP_VERSION=${APP_VERSION} \\",
+      "    GIT_SHA=${GIT_SHA} \\",
+      "    PORT=8080 \\",
+      "    ENABLE_DEBUG_FAULT=false",
+      "",
+      "USER 10001",
+      "EXPOSE 8080",
+      "ENTRYPOINT [\"/usr/local/bin/server\"]"
+    ],
+    "callouts": [
+      {
+        "line_start": 4,
+        "line_end": 8,
+        "title": "层缓存与纯静态编译",
+        "text": "go.mod 先于源码拷贝，改业务代码不重下依赖；CGO_ENABLED=0 生成无 glibc 依赖二进制，-s -w 瘦身约 30%。",
+        "accent": "blue"
+      },
+      {
+        "line_start": 10,
+        "line_end": 17,
+        "title": "OCI 铭牌元数据溯源",
+        "text": "第二阶段彻底丢弃 Go 编译器；把 version 与 git_sha 刻入标准 LABEL，docker inspect 可秒查源码版本。",
+        "accent": "violet"
+      },
+      {
+        "line_start": 19,
+        "line_end": 24,
+        "title": "默认安全 (Secure by Default)",
+        "text": "PORT=8080 避开 <1024 特权端口限制；ENABLE_DEBUG_FAULT=false 保证误发生产也不会暴露混沌注入接口。",
+        "accent": "amber"
+      },
+      {
+        "line_start": 26,
+        "line_end": 28,
+        "title": "必须写纯数字 USER 10001！",
+        "text": "kubelet 校验 runAsNonRoot: true 时不解析用户名！若写 USER appuser 会直接报 CreateContainerConfigError。",
+        "accent": "emerald"
+      }
+    ],
+    "note": "切勿把 Dockerfile 写成 shell 字符串形式的 ENTRYPOINT；exec 数组形式才能让进程成为 PID 1 接收 SIGTERM。",
+    "footer": "完整源码见仓库 app-go/Dockerfile（kubeforge-go 镜像实测虚拟体积仅 6.7 MB）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "04e_ar_push_digest_terminal_annotated.png",
+    "title": "AR 免密配置、镜像摘要清单与 Pod imageID 溯源实录",
+    "subtitle": "核验零明文密码 credHelpers、kubeforge-go/nginx 不可变 sha256 与 0.5 GiB 免费容量线",
+    "tag": "AR 实测终端",
+    "term_title": "shiran@k8s-mgr: ~/k8s-learn-gcp (Artifact Registry)",
+    "lines": [
+      "$ cat ~/.docker/config.json",
+      "{ \"credHelpers\": { \"us-central1-docker.pkg.dev\": \"gcloud\" } }",
+      "",
+      "$ sudo trivy image --exit-code 0 --severity HIGH,CRITICAL \\",
+      "  us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/kubeforge-go:v2.2.0",
+      "Total: 0 (HIGH: 0, CRITICAL: 0)  # Free local scan vs $0.26/img GCP fee!",
+      "",
+      "$ gcloud artifacts docker images list \\",
+      "  us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge --include-tags",
+      "PACKAGE          VERSION (DIGEST)                 TAGS",
+      "kubeforge-go     sha256:fa40cc7d...               v2.2.0",
+      "kubeforge-go     sha256:58b89c11aace... (6.7 MB)  v2.1.0",
+      "kubeforge-go     sha256:25f2ed58eb5ab02e...       v2.0.0",
+      "kubeforge-nginx  sha256:082588952c960569...       v1.0.1",
+      "kubeforge-nginx  sha256:4178df1fb3ca122c...       v1.0.0",
+      "",
+      "$ kubectl -n kubeforge get pods -l app=kubeforge-go \\",
+      "  -o jsonpath='{.items[0].status.containerStatuses[0].imageID}'",
+      "us-central1-docker.pkg.dev/k8s-learn-shy/kube-forge/",
+      "  kubeforge-go@sha256:58b89c11aace..."
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 2,
+        "title": "零明文密码认证",
+        "text": "无 auths Base64 密码字段！sudo docker push 前记得对 root 也跑一次 sudo gcloud auth configure-docker。"
+      },
+      {
+        "line_start": 4,
+        "line_end": 6,
+        "title": "Trivy 免费替代付费扫描",
+        "text": "生产 CI 流水线把 --exit-code 0 改为 1 即可硬阻断高危漏洞镜像，同时每月省下大笔 AR 扫描费。"
+      },
+      {
+        "line_start": 10,
+        "line_end": 15,
+        "title": "不可变 sha256 回滚版本库",
+        "text": "v2.2.0/v2.1.0/v2.0.0 等真实 Digest 永久对应唯一内容；如新版本异常，直接切回历史 Digest 无需重编译。"
+      },
+      {
+        "line_start": 17,
+        "line_end": 20,
+        "title": "线上 Pod 全链路验真",
+        "text": "Pod 的 imageID 与 AR 摘要逐字核对一致，证明集群跑的就是通过安检的那个精确构建产物。"
+      }
+    ],
+    "note": "Digest 摘要值摘自 docs/g0-env-check.md 与 tutorials/04 实测记录；Trivy 汇总行用于演示门禁格式。",
+    "footer": "省钱提醒：Artifact Registry 免费额度为 0.5 GiB/月，废弃测试 Tag 请及时用 images delete 清理"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "05f_kubeadm_master_vs_gke_controlplane.png",
+    "title": "控制面与节点池选型对照：本地 kubeadm vs GKE Standard vs Full-Stack",
+    "subtitle": "看懂自建与托管边界，并用 UBUNTU_CONTAINERD 一次打通 Core 微服务到第 14 册 Rook-Ceph",
+    "tag": "集群选型",
+    "columns": [
+      {
+        "title": "本地 kubeadm 自建",
+        "sub": "VMware / 物理机 1M+2W",
+        "accent": "slate",
+        "badge": "底层原理",
+        "items": [
+          { "k": "控制面与 etcd", "v": "自管 apiserver/scheduler\netcd 定期快照与恢复\n手动续期 X509 证书 (1年)" },
+          { "k": "Worker OS 与运行时", "v": "Ubuntu / Rocky Linux\n手动装 containerd + cgroup\n自装 Flannel / Calico CNI" },
+          { "k": "成本与故障排查", "v": "占本机内存 8-16G\n可 SSH Master 看静态 Pod\n/etc/kubernetes/manifests" },
+          { "k": "何时必须掌握", "v": "私有化机房交付与\nCKA 证书排障面试题" }
+        ]
+      },
+      {
+        "title": "GKE Standard (默认)",
+        "sub": "2 x e2-standard-2 Spot",
+        "accent": "emerald",
+        "badge": "默认推荐",
+        "recommended": true,
+        "items": [
+          { "k": "控制面与 etcd", "v": "Google 全托管 (Zonal 免费)\n免维 etcd 与证书轮换\n支持 0 节点休眠保留状态" },
+          { "k": "Worker OS 与运行时", "v": "UBUNTU_CONTAINERD\n原生带 rbd/ceph 内核模块\n切 Rook-Ceph 无需重建!" },
+          { "k": "算力与费用", "v": "4 vCPU / 16 GiB RAM\n可分配 ~11.8 GiB\n约 $0.04/h (Spot)" },
+          { "k": "适用课程范围", "v": "90% 章节 (05-12、14-22)\nCore + 任意 1-2 实验模块" }
+        ]
+      },
+      {
+        "title": "GKE Full-Stack (全栈)",
+        "sub": "2 x n2-standard-4 Spot",
+        "accent": "blue",
+        "badge": "24 组件同跑",
+        "items": [
+          { "k": "控制面与 etcd", "v": "同左：Zonal 托管免费\n仅改 Worker 规格即可\n无额外控制面费用" },
+          { "k": "Worker OS 与运行时", "v": "UBUNTU_CONTAINERD\n50GB pd-standard 盘\n预装 Calico NetPol + WI" },
+          { "k": "算力与费用", "v": "8 vCPU / 32 GiB RAM\n可分配 ~27.0 GiB\n约 $0.08/h (Spot)" },
+          { "k": "适用课程范围", "v": "全栈 24 组件同时常驻\n及第 21 册双 APM 全量压测" }
+        ]
+      }
+    ],
+    "note": "日常分节学习用 Standard 4C/16G（Core + 单模块）即可；需要全栈 24 组件同时在线或双 APM 同场压测时切 Full-Stack 8C/32G。",
+    "footer": "启动命令：up_gke.sh --mode=standard (默认 4C/16G) | --mode=fullstack (8C/32G)"
+  },
+  {
+    "type": "arch_flow",
+    "output": "05g_cordon_drain_rolling_upgrade.png",
+    "title": "节点无损维护与滚动升级：cordon -> drain -> uncordon 全流程",
+    "subtitle": "配合 PDB 最低可用副本与 podAntiAffinity 反亲和性，确保单台 Spot 节点下线业务零中断",
+    "tag": "Day-2 维护",
+    "row_gap": 52,
+    "rows": [
+      {
+        "label": "标准维护\n四步法",
+        "accent": "blue",
+        "height": 154,
+        "nodes": [
+          {
+            "id": "c1",
+            "title": "1. cordon 封锁节点",
+            "badge": "禁新调度",
+            "body": "打上 NoSchedule 污点\nSTATUS 变 SchedulingDisabled\n已有老 Pod 暂不中断",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "c2",
+            "title": "2. drain 温和驱逐",
+            "badge": "PDB 护盘",
+            "body": "--ignore-daemonsets\n--grace-period=30 (SIGTERM)\n按 PDB minAvailable 限速",
+            "accent": "rose",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "c3",
+            "title": "3. 节点升级或替换",
+            "badge": "零业务",
+            "body": "老业务平滑迁到节点 2\n内核补丁/池升版/换机器\n持续验证 curl 200 OK",
+            "accent": "sky",
+            "num": 3
+          },
+          {
+            "id": "c4",
+            "title": "4. uncordon 恢复",
+            "badge": "重新接单",
+            "body": "移除 SchedulingDisabled\n旧 Pod 不会自动迁回!\n仅新创建 Pod 重新打散",
+            "accent": "emerald",
+            "num": 4
+          }
+        ]
+      },
+      {
+        "label": "护栏与\n常见卡点",
+        "accent": "emerald",
+        "height": 144,
+        "nodes": [
+          {
+            "id": "g1",
+            "title": "PDB 阻断驱逐怎么办?",
+            "badge": "别硬删!",
+            "body": "提示 violate PDB 是好事!\n先查对端节点是否够资源\n禁随意加 --disable-eviction",
+            "accent": "rose"
+          },
+          {
+            "id": "g2",
+            "title": "DaemonSet / emptyDir",
+            "badge": "必加参数",
+            "body": "alloy 等 DS 无法迁走\n须加 --ignore-daemonsets\nemptyDir 须知数据会清空",
+            "accent": "amber"
+          },
+          {
+            "id": "g3",
+            "title": "podAntiAffinity 协同",
+            "badge": "防全军覆没",
+            "body": "推荐 preferred 软反亲和\n平时打散到两台不同节点\n单机故障仍能保活与调度",
+            "accent": "emerald"
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "c1", "to": "c2", "label": "封道" },
+      { "from": "c2", "to": "c3", "label": "疏散" },
+      { "from": "c3", "to": "c4", "label": "完工" },
+      { "from": "c2", "to": "g1", "label": "受控", "color": "#e11d48" },
+      { "from": "c2", "to": "g2", "label": "跳过", "color": "#d97706" },
+      { "from": "c3", "to": "g3", "label": "保活", "color": "#059669" }
+    ],
+    "note": "Spot 抢占回收前只有约 30 秒终止通知，必须配 preStop/SIGTERM 优雅停机 + 反亲和 + Readiness 摘流。",
+    "footer": "命令参考：tutorials/05 第 6、8 节（节点池扩缩容、污点容忍与反亲和性实战）"
+  }
+]

@@ -1,0 +1,1113 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "16g_crd_list_shc_gke_webui.png",
+    "title": "K8s CRD 列表页查看 servicehealthchecks.ops.kubeforge.io 注册与版本状态导览",
+    "subtitle": "先确认 CRD 处于 Established=True 且 storage=true，再创建 ServiceHealthCheck CR 实例",
+    "tag": "CRD 注册巡检",
+    "url": "http://127.0.0.1:10088/kubernetes/k8s-learn-gke/cluster/crds",
+    "app_name": "Kuboard v3 · CRD 管理",
+    "header_badge": "apiextensions.k8s.io/v1",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "集群概要",
+      "*自定义资源 (CRD)",
+      "名称空间: kubeforge",
+      "RBAC (Role)",
+      "集群事件"
+    ],
+    "breadcrumbs": "k8s-learn-gke  /  集群范围  /  CustomResourceDefinition 列表",
+    "kpis": [
+      {
+        "label": "CRD API 组",
+        "value": "ops.kubeforge.io",
+        "sub": "反转域名防冲突",
+        "accent": "blue"
+      },
+      {
+        "label": "服务与存储版本",
+        "value": "v1alpha1",
+        "sub": "served + storage: true",
+        "accent": "sky"
+      },
+      {
+        "label": "注册与作用域",
+        "value": "Established",
+        "sub": "Namespaced · 简称 shc",
+        "accent": "emerald"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "集群已注册 CRD 列表（高亮为本册手写 ServiceHealthCheck）",
+        "btn": "刷新状态",
+        "headers": [
+          "CRD 名称 (<plural>.<group>)",
+          "API 组",
+          "版本",
+          "作用域",
+          "状态"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "servicehealthchecks.ops.kubeforge.io",
+            "ops.kubeforge.io",
+            "v1alpha1",
+            "Namespaced",
+            "Ready"
+          ],
+          [
+            "applications.argoproj.io",
+            "argoproj.io",
+            "v1alpha1",
+            "Namespaced",
+            "Ready"
+          ],
+          [
+            "servicemonitors.monitoring.coreos.com",
+            "monitoring.coreos.com",
+            "v1",
+            "Namespaced",
+            "Ready"
+          ],
+          [
+            "cephclusters.ceph.rook.io",
+            "ceph.rook.io",
+            "v1",
+            "Namespaced",
+            "Ready"
+          ]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "servicehealthchecks.ops.kubeforge.io 注册详情核对",
+        "fields": [
+          {
+            "k": "Kind / ShortName",
+            "v": "ServiceHealthCheck  /  shc（支持 kubectl get shc）"
+          },
+          {
+            "k": "OpenAPI 校验",
+            "v": "required: [targetUrl] · intervalSeconds >= 5 · expectStatus 100..599"
+          },
+          {
+            "k": "Subresources",
+            "v": "status: {}（启用 /status 独立子资源端点）"
+          },
+          {
+            "k": "Conditions",
+            "v": "Established=True · NamesAccepted=True（2026-12-22T20:10:59Z）"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "row:0:0",
+        "title": "核对 CRD 命名铁律",
+        "text": "metadata.name 必须严格等于 plural.group（servicehealthchecks.ops.kubeforge.io），否则 API Server 直接拒绝创建。",
+        "action": "搜索 ops.kubeforge.io"
+      },
+      {
+        "num": 2,
+        "zone": "field:1:0",
+        "title": "记住简称 shc 省敲命令",
+        "text": "shortNames 配了 shc，部署后可直接敲 kubectl -n kubeforge get shc，等价于完整复数名查询。",
+        "action": "确认 shortNames 为 shc"
+      },
+      {
+        "num": 3,
+        "zone": "field:1:2",
+        "title": "检查 status 子资源已开启",
+        "text": "若未开启 subresources.status: {}，Operator PATCH .../status 会报 HTTP 404，也无法与 spec 权限分离。",
+        "action": "核对 status 子资源"
+      },
+      {
+        "num": 4,
+        "zone": "field:1:3",
+        "title": "等 Established 再下发 CR",
+        "text": "kubectl apply CRD 后需等 Established=True，否则立即创建 CR 会报 no matches for kind ServiceHealthCheck。",
+        "action": "wait Established 条件"
+      }
+    ],
+    "note": "等价 CLI 验收：kubectl get crd servicehealthchecks.ops.kubeforge.io && kubectl wait --for=condition=Established crd/servicehealthchecks.ops.kubeforge.io",
+    "footer": "示意图 · 界面分区导览（对齐 operator/crd-servicehealthcheck.yaml 与 evidence/24-operator-crd.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "16h_shc_custom_resource_status_webui.png",
+    "title": "控制台查看 ServiceHealthCheck 实例列表与 .status.phase 回写结果导览",
+    "subtitle": "对应 kubectl get shc 默认打印列：一眼分辨 Healthy 200 绿灯与 fault-broken-svc Degraded 0 告警",
+    "tag": "CR 状态大屏",
+    "url": "http://127.0.0.1:10088/kubernetes/k8s-learn-gke/ns/kubeforge/shc",
+    "app_name": "Kuboard v3 · ServiceHealthCheck",
+    "header_badge": "ops.kubeforge.io/v1alpha1",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "集群概要",
+      "CRD 定义",
+      "*ServiceHealthCheck",
+      "Operator Pod",
+      "Events"
+    ],
+    "breadcrumbs": "k8s-learn-gke  /  kubeforge  /  ServiceHealthCheck (shc) 自定义资源实例",
+    "kpis": [
+      {
+        "label": "CR 实例总数",
+        "value": "3 个 (shc)",
+        "sub": "来自 sample-shc.yaml",
+        "accent": "blue"
+      },
+      {
+        "label": "Healthy 正常项",
+        "value": "2 / 3",
+        "sub": "go & frontend 返 200",
+        "accent": "emerald"
+      },
+      {
+        "label": "Degraded 异常项",
+        "value": "1 / 3",
+        "sub": "broken-svc DNS 失败",
+        "accent": "rose"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "additionalPrinterColumns 映射表（等价 kubectl -n kubeforge get shc）",
+        "btn": "描述 CR",
+        "headers": [
+          "NAME",
+          "TARGET (节选)",
+          "PHASE",
+          "HTTP",
+          "FAILURES"
+        ],
+        "highlight_row": 2,
+        "rows": [
+          [
+            "kubeforge-go-health",
+            "kubeforge-go.../readyz",
+            "Healthy",
+            "200",
+            "0"
+          ],
+          [
+            "kubeforge-frontend-health",
+            "kubeforge-frontend.../",
+            "Healthy",
+            "200",
+            "0"
+          ],
+          [
+            "fault-broken-svc-check",
+            "fault-broken-svc.../",
+            "Degraded",
+            "0",
+            "4"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "点击行详情查看 .status 回写与 Metadata 不变量（evidence/24 实测节选）",
+        "lines": [
+          "# kubeforge-go-health:  Generation: 1   |  ResourceVersion: 1797970308671455017",
+          "status: { phase: \"Healthy\", httpStatus: 200, consecutiveFailures: 0,",
+          "          lastChecked: \"2026-12-22T20:11:48Z\", message: \"matched expected HTTP 200\" }",
+          "# fault-broken-svc-check (第 4 轮调谐 20:12:02Z):",
+          "status: { phase: \"Degraded\", httpStatus: 0, consecutiveFailures: 4,",
+          "          message: \"Get http://fault-broken-svc...: no such host\" }"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi",
+        "title": "顶部 KPI 快速盘点健康度",
+        "text": "sample-shc.yaml 故意放置 2 个正常服务和 1 个不存在域名，用于端到端验证绿灯与红灯双向状态回写。",
+        "action": "核对 2 Healthy / 1 Degraded"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:0",
+        "title": "正常服务 HTTP 200 计数归零",
+        "text": "每次探测返回期望状态码 expectStatus(200)，consecutiveFailures 立刻清零并更新 lastChecked 时间戳。",
+        "action": "点击行看 spec 与 status"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:2",
+        "title": "DNS 失败置为 HTTP 0 与 Degraded",
+        "text": "目标域名无法解析或被 SSRF 防护拦截时无 HTTP 响应码，httpStatus 记为 0，失败次数每 15s 累加 1。",
+        "action": "观察 failures 1->2->3->4"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "验证 Generation 保持为 1",
+        "text": "调谐多轮后 ResourceVersion 持续递增，但 Generation 仍为 1，证明 /status 子资源未污染 spec 修订号。",
+        "action": "describe shc 核对字段"
+      }
+    ],
+    "note": "等价 CLI 导出：kubectl -n kubeforge get shc kubeforge-go-health -o jsonpath='{.status}'",
+    "footer": "示意图 · 界面分区导览（真实回显摘自 evidence/24-operator-crd.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "16i_operator_logs_reconcile_webui.png",
+    "title": "Operator Pod 结构化 JSON 调谐日志（每 15s 探测 + SSRF 拦截记录）导览",
+    "subtitle": "追踪每轮调谐节奏与拦截原因；注：main.go 原生输出 key=value 行，接入日志采集后可结构化为 JSON 检索",
+    "tag": "调谐日志追踪",
+    "url": "http://127.0.0.1:10088/logs/kubeforge/kubeforge-shc-operator",
+    "app_name": "Kuboard / Loki · Operator Logs",
+    "header_badge": "Ticker: 15s · ns=kubeforge",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "Pod 概要",
+      "*实时日志 (logs -f)",
+      "15s 轮次统计",
+      "SSRF 拦截过滤",
+      "Patch 错误排查"
+    ],
+    "breadcrumbs": "kubeforge  /  kubeforge-shc-operator  /  结构化日志字段检索示意图",
+    "panels": [
+      {
+        "kind": "query",
+        "title": "LogQL / 字段过滤（筛选异常探测与 SSRF 阻断日志）",
+        "query": "{app=\"kubeforge-shc-operator\"} | json | phase=\"Degraded\" or msg=~\"blocked\"",
+        "bars": [
+          {
+            "k": "11:02",
+            "v": 1,
+            "accent": "sky"
+          },
+          {
+            "k": "11:17",
+            "v": 3,
+            "accent": "emerald"
+          },
+          {
+            "k": "11:33",
+            "v": 3,
+            "accent": "emerald"
+          },
+          {
+            "k": "11:48",
+            "v": 3,
+            "accent": "emerald"
+          },
+          {
+            "k": "12:03",
+            "v": 3,
+            "accent": "emerald"
+          },
+          {
+            "k": "ssrf",
+            "v": 2,
+            "accent": "rose"
+          }
+        ],
+        "result_lines": [
+          "15s 稳态节奏：每轮精确探测 3 个 CR，启动时立即执行第 0 轮，随后由 Ticker 每 15s 驱动",
+          "SSRF 拦截样本：校验器与 DialContext 命中后立即返回 HTTPStatus=0 并记录 blocked targetUrl"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "结构化 JSON 日志视图（对应 evidence/24 真实时间戳与 main.go 拦截文案）",
+        "lines": [
+          "{\"ts\":\"20:11:02Z\",\"level\":\"info\",\"msg\":\"operator started\",\"namespace\":\"kubeforge\"}",
+          "{\"ts\":\"20:11:17Z\",\"level\":\"warn\",\"shc\":\"fault-broken-svc-check\",\"phase\":\"Degraded\",\"http\":0,\"failures\":1}",
+          "{\"ts\":\"20:11:18Z\",\"level\":\"info\",\"shc\":\"kubeforge-go-health\",\"phase\":\"Healthy\",\"http\":200,\"failures\":0}",
+          "{\"ts\":\"20:12:03Z\",\"level\":\"warn\",\"shc\":\"fault-broken-svc-check\",\"phase\":\"Degraded\",\"http\":0,\"failures\":4}",
+          "{\"ts\":\"20:12:18Z\",\"level\":\"error\",\"shc\":\"evil-meta\",\"msg\":\"blocked targetUrl: blocked metadata endpoint\"}",
+          "{\"ts\":\"20:12:18Z\",\"level\":\"error\",\"shc\":\"evil-rebind\",\"msg\":\"ssrf blocked resolved IP 169.254.169.254\"}"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "query:0",
+        "title": "按 phase 与 blocked 快速检索",
+        "text": "生产日志接入 JSON 解析后，可直接用字段过滤 Degraded 实例和 SSRF 阻断事件，秒级定位问题目标。",
+        "action": "输入过滤表达式并执行"
+      },
+      {
+        "num": 2,
+        "zone": "panel:1",
+        "title": "对照 15s 柱状节奏验健康",
+        "text": "正常每轮出现 3 条 reconciled 记录；若某分钟断档，先查 Pod 是否被抢占重启或 APIServer 鉴权超时。",
+        "action": "观察 failures 连续递增"
+      },
+      {
+        "num": 3,
+        "zone": "nav:3",
+        "title": "识别两类真实 SSRF 阻断文案",
+        "text": "静态规则拦下输出 blocked targetUrl；DNS 解析出链路本地地址时 DialContext 输出 ssrf blocked resolved IP。",
+        "action": "筛选 blocked 关键字"
+      },
+      {
+        "num": 4,
+        "zone": "nav:4",
+        "title": "区分探活失败与 Patch 403",
+        "text": "目标挂掉写进 status 且不报循环错误；若日志出现 reconcile error HTTP 403，说明 Role 漏配 /status 写权。",
+        "action": "排查 reconcile error"
+      }
+    ],
+    "note": "诚实说明：当前 operator/main.go 原生调用 log.Printf 输出 key=value；升级 log/slog.NewJSONHandler 后即直出上述原生 JSON 行。",
+    "footer": "示意图 · 暗色日志排障导览（时间戳对齐 evidence/24，SSRF 文案摘自 operator/main.go）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "16j_argocd_crd_shc_tree_webui.png",
+    "title": "Argo CD 纳管 CRD + Operator Deployment + CR (shc) 依赖拓扑树导览",
+    "subtitle": "扩展实践：用 GitOps Sync Wave 固化 CRD -> RBAC/Operator -> CR 下发顺序，杜绝 no matches for kind 报错",
+    "tag": "GitOps 依赖树",
+    "url": "https://127.0.0.1:18443/applications/kubeforge-operator",
+    "app_name": "Argo CD v3.6.7 · 依赖树视图",
+    "header_badge": "SYNCED · HEALTHY",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "Applications",
+      "*kubeforge-operator",
+      "Sync Waves",
+      "Resource Diff",
+      "App Events"
+    ],
+    "breadcrumbs": "Applications  /  kubeforge-operator  /  扩展 GitOps 纳管依赖树示意图",
+    "kpis": [
+      {
+        "label": "Sync Status",
+        "value": "Synced",
+        "sub": "Git 单一事实源对齐",
+        "accent": "emerald"
+      },
+      {
+        "label": "Health Status",
+        "value": "Healthy",
+        "sub": "CRD & Pod 全绿就绪",
+        "accent": "emerald"
+      },
+      {
+        "label": "Sync Wave 顺序",
+        "value": "Wave 0 -> 1 -> 2",
+        "sub": "等价 lab_profile.sh",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "GitOps 分波次下发拓扑（argocd.argoproj.io/sync-wave 注解编排）",
+        "nodes": [
+          {
+            "label": "Wave 0: CRD",
+            "sub": "servicehealthchecks\nEstablished 后进入下一波",
+            "accent": "blue"
+          },
+          {
+            "label": "Wave 1: RBAC",
+            "sub": "shc-operator-sa\nRole + RoleBinding",
+            "accent": "violet"
+          },
+          {
+            "label": "Wave 1: Deploy",
+            "sub": "kubeforge-shc-operator\n1/1 Ready (UID 65532)",
+            "accent": "sky"
+          },
+          {
+            "label": "Wave 2: CR (shc)",
+            "sub": "go / frontend / broken\n3 个自定义资源实例",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "受管资源状态与删除保护建议清单",
+        "btn": "SYNC",
+        "headers": [
+          "资源 Kind",
+          "名称",
+          "Wave",
+          "Sync 状态",
+          "生产保护建议"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "CRD",
+            "servicehealthchecks",
+            "0",
+            "Synced",
+            "加 Prune=false 防误删"
+          ],
+          [
+            "Role/RB",
+            "shc-operator-role/rb",
+            "1",
+            "Synced",
+            "单命名空间最小权限"
+          ],
+          [
+            "Deployment",
+            "kubeforge-shc-operator",
+            "1",
+            "Synced",
+            "开启 selfHeal 自动拉起"
+          ],
+          [
+            "ServiceHealthCheck",
+            "kubeforge-go-health 等 3 项",
+            "2",
+            "Synced",
+            "随业务 PR 变更发布"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi",
+        "title": "双绿徽章确认全局一致",
+        "text": "Argo CD 同时展示 Synced（Git 与集群一致）与 Healthy（CRD/Pod 运行正常），漂移时自动高亮 OutOfSync。",
+        "action": "核对 Synced 与 Healthy"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:0",
+        "title": "Wave 0 必先注册 CRD",
+        "text": "把 crd-servicehealthcheck.yaml 标为 sync-wave: \"0\"，防止集群尚不认识 ServiceHealthCheck 就急着下发 CR。",
+        "action": "检查 CRD annotation"
+      },
+      {
+        "num": 3,
+        "zone": "topo:0:2",
+        "title": "Wave 1 并行落 RBAC 与控制器",
+        "text": "同一波次下发 SA、Role、RoleBinding 与 Operator Deployment，确保 Pod 启动时最小权限已就绪。",
+        "action": "点开 Deploy 查事件"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:0",
+        "title": "给 CRD 加防级联误删注解",
+        "text": "删 CRD 会级联清空全集群所有 CR！生产务必加 sync-options: Prune=false,Delete=confirm 护栏。",
+        "action": "核对 Prune=false 策略"
+      }
+    ],
+    "note": "本仓库当前通过 scripts/lab_profile.sh up operator 按同顺序 apply；将三份 YAML 配好 sync-wave 即可平滑接入第 08 册 Argo CD。",
+    "footer": "示意图 · GitOps 编排导览（资源名称对齐 operator/*.yaml 与第 08 册 Argo CD）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "16k_operator_deployment_topology.png",
+    "title": "Operator 运行拓扑：专属 SA / 最小权限 Role、API Server /status 与目标 Service 交互",
+    "subtitle": "对照真实 operator/deploy-operator.yaml：坚持用单命名空间 Role 而非 ClusterRole，隔离高危权限与 SSRF 边界",
+    "tag": "运行与权限拓扑",
+    "ingress_bar": "零业务公网入口  |  Operator 仅在集群内访问 kube-apiserver (:443 HTTPS + 集群 CA) 与受检目标 Service HTTP/HTTPS",
+    "columns": [
+      {
+        "title": "GKE Control Plane",
+        "role": "托管 kube-apiserver (:443)",
+        "spec": "OpenAPI v3 + RBAC 鉴权",
+        "accent": "slate",
+        "badge": "权威状态源",
+        "groups": [
+          {
+            "label": "API 端点与校验边界",
+            "accent": "slate",
+            "pods": [
+              {
+                "name": "GET .../servicehealthchecks",
+                "meta": "仅 list/watch/get · 返回 3 条 CR",
+                "accent": "blue"
+              },
+              {
+                "name": "PATCH .../shc/{name}/status",
+                "meta": "merge-patch+json · 不增 Generation",
+                "accent": "emerald"
+              },
+              {
+                "name": "etcd (托管存储)",
+                "meta": "保存 spec 与 status 子资源",
+                "accent": "slate"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "集群 CA 根证书挂载为只读卷",
+          "投影 SA Token 自动轮换"
+        ]
+      },
+      {
+        "title": "kubeforge · Operator",
+        "role": "kubeforge-shc-operator (1 副本)",
+        "spec": "req 10m/16Mi | lim 100m/64Mi",
+        "accent": "blue",
+        "badge": "控制器 Pod",
+        "groups": [
+          {
+            "label": "身份与最小 RBAC",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "SA: shc-operator-sa",
+                "meta": "专属身份 (不复用 default SA)",
+                "accent": "sky"
+              },
+              {
+                "name": "Role: shc-operator-role",
+                "meta": "单空间授权 (禁用 ClusterRole!)",
+                "accent": "violet"
+              },
+              {
+                "name": "安全上下文加固",
+                "meta": "UID 65532 · readOnlyRootFS · drop ALL",
+                "accent": "emerald"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "/var/run/secrets/.../token (热重读)",
+          "纯 Go 零依赖静态二进制"
+        ]
+      },
+      {
+        "title": "kubeforge · 目标服务",
+        "role": "被探测 ClusterIP Service",
+        "spec": "超时 5s · 校验跳转<=5 跳",
+        "accent": "emerald",
+        "badge": "健康对照",
+        "groups": [
+          {
+            "label": "正常探测 -> Healthy 200",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "kubeforge-go :80/readyz",
+                "meta": "2 副本 Pod · 单 Pod 挂仍自动摘流",
+                "accent": "emerald"
+              },
+              {
+                "name": "kubeforge-frontend :80/",
+                "meta": "Nginx 入口 · 预期 200",
+                "accent": "emerald"
+              },
+              {
+                "name": "连接复用回收",
+                "meta": "限读 4096B 丢弃并关闭 Body",
+                "accent": "sky"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "FQDN: <svc>.kubeforge.svc.cluster.local"
+        ]
+      },
+      {
+        "title": "异常与安全拦截边界",
+        "role": "负向测试与越权拒绝面",
+        "spec": "RBAC 403 + SSRF 阻断",
+        "accent": "rose",
+        "badge": "纵深防御",
+        "groups": [
+          {
+            "label": "预期失败 -> Degraded 0 / 拒绝",
+            "accent": "rose",
+            "pods": [
+              {
+                "name": "fault-broken-svc",
+                "meta": "CoreDNS no such host · fail++",
+                "accent": "amber"
+              },
+              {
+                "name": "169.254.169.254 / metadata",
+                "meta": "DialContext 阻断云元数据探测",
+                "accent": "rose"
+              },
+              {
+                "name": "Secret / default NS / 删 CR",
+                "meta": "Role 边界拦截并返回 403",
+                "accent": "rose"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "无 kubeconfig 入镜像 · 零外部依赖"
+        ]
+      }
+    ],
+    "bottom_compare": "RBAC 选型对比：ClusterRole (全集群权限，误用风险高)  vs  Role: shc-operator-role (仅锁死 kubeforge 单命名空间 · 主资源只读 + /status 可写)",
+    "note": "注：Dockerfile 默认 USER 10002，deploy-operator.yaml 通过 Pod securityContext 覆盖为非 root UID 65532 并启用只读根文件系统。",
+    "footer": "对齐 operator/deploy-operator.yaml 与 operator/main.go 真实安全配置"
+  },
+  {
+    "type": "arch_flow",
+    "output": "16l_ssrf_guard_dialcontext_flow.png",
+    "title": "Operator 真实 SSRF 纵深防御链路：从 TrimSuffix(\".\") 到 DialContext 解析 IP 拦截",
+    "subtitle": "拆解 operator/main.go 359 行最新安全加固：封堵 GCP 元数据、非标准 IP 编码、DNS 重绑定与 30x 跳转绕过",
+    "tag": "SSRF 纵深防御",
+    "row_gap": 74,
+    "rows": [
+      {
+        "label": "第 1 层\n静态校验",
+        "accent": "amber",
+        "height": 148,
+        "nodes": [
+          {
+            "id": "s1",
+            "title": "协议白名单校验",
+            "badge": "拦截非法协议",
+            "body": "url.Parse 解析 targetUrl\n仅放行 http 与 https\n阻断 file:// 与 gopher://",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "s2",
+            "title": "TrimSuffix(\".\") 规范化",
+            "badge": "防尾点绕过",
+            "body": "ToLower + TrimSpace\n剥离域名末尾点 .\n拦 metadata.google.internal.",
+            "accent": "rose",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "s3",
+            "title": "parseNonCanonicalIP",
+            "badge": "防编码伪装",
+            "body": "标准 ParseIP + 32 位整数\n拦十进制 2852039166 / 0xa9fea9fe\n拦八进制 0251.0376.0251.0376",
+            "accent": "violet",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "第 2 层\nDial 校验",
+        "accent": "rose",
+        "height": 148,
+        "nodes": [
+          {
+            "id": "d1",
+            "title": "强制解析真实 IP",
+            "badge": "防 DNS 重绑定",
+            "body": "再次 TrimSuffix(\".\")\n非字面 IP 时调用\nLookupIPAddr 获取全部 A/AAAA",
+            "accent": "blue",
+            "num": 4
+          },
+          {
+            "id": "d2",
+            "title": "isBlockedIP 逐一审查",
+            "badge": "封元数据网段",
+            "body": "拦截 169.254.169.254\n拦 LinkLocal 单播/组播\n及 Unspecified (0.0.0.0/::)",
+            "accent": "rose",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "d3",
+            "title": "直连已审 IP + 跳转复检",
+            "badge": "CheckRedirect",
+            "body": "直接 Dial 已校验 ips[0].IP\n避免二次 DNS 偷换 IP\n最多允许 4 次跳转(len>=5拦截)",
+            "accent": "emerald",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "s1",
+        "to": "s2",
+        "label": "放行"
+      },
+      {
+        "from": "s2",
+        "to": "s3",
+        "label": "规范化"
+      },
+      {
+        "from": "s3",
+        "to": "d1",
+        "label": "通过后拨号",
+        "color": "#e11d48"
+      },
+      {
+        "from": "d1",
+        "to": "d2",
+        "label": "全部 IP"
+      },
+      {
+        "from": "d2",
+        "to": "d3",
+        "label": "安全放行"
+      }
+    ],
+    "note": "任何一层命中均中止连接并回写 Degraded (HTTP=0)，operator/main_test.go 已覆盖全部 9 种 SSRF 绕过载荷单测！",
+    "footer": "100% 对齐 operator/main.go (isBlockedIP / parseNonCanonicalIP / validateTargetURL / DialContext / CheckRedirect)"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "16m_helm_vs_operator_level_matrix.png",
+    "title": "Helm (一次性模板安装) vs Operator Level 1-5 能力成熟度对比矩阵",
+    "subtitle": "帮初学者分清 Day 0/1 装软件与 Day 2 持续运维自治的边界，按业务复杂度做理性架构选型",
+    "tag": "成熟度矩阵",
+    "columns": [
+      {
+        "title": "Helm Chart",
+        "sub": "一次性包安装与模板工具",
+        "accent": "slate",
+        "badge": "Day 0 / Day 1",
+        "items": [
+          {
+            "k": "生命周期",
+            "v": "渲染 YAML -> apply -> 退出\n不常驻集群监听运行态"
+          },
+          {
+            "k": "故障响应",
+            "v": "依赖 K8s 原生探针重启\n无法感知主备脑裂或 DNS 逻辑异常"
+          },
+          {
+            "k": "适用场景",
+            "v": "无状态 Web/API 微服务\n标准配置批量部署与版本回滚"
+          },
+          {
+            "k": "研发成本",
+            "v": "低（只需写 Go Template YAML）"
+          }
+        ]
+      },
+      {
+        "title": "Operator L1 - L2",
+        "sub": "基础安装 + 无缝升级",
+        "accent": "sky",
+        "badge": "本册教学起点",
+        "items": [
+          {
+            "k": "生命周期",
+            "v": "常驻 Pod 执行 Reconcile 循环\nL1 管理安装 / L2 支持滚动升级"
+          },
+          {
+            "k": "故障响应",
+            "v": "主动探测并回写 .status\n如本册 ServiceHealthCheck (15s)"
+          },
+          {
+            "k": "适用场景",
+            "v": "内部巡检控制器、配置同步器\n自定义轻量化平台粘合逻辑"
+          },
+          {
+            "k": "研发成本",
+            "v": "中低（纯 Go 359 行即可跑通）"
+          }
+        ]
+      },
+      {
+        "title": "Operator L3",
+        "sub": "完整生命周期运维自治",
+        "accent": "blue",
+        "badge": "Day 2 中坚",
+        "items": [
+          {
+            "k": "生命周期",
+            "v": "接管全周期：扩缩容、备份恢复\n主备切换、故障节点重建"
+          },
+          {
+            "k": "故障响应",
+            "v": "检测到主节点失联或存储降级\n自动执行故障转移与数据均衡"
+          },
+          {
+            "k": "适用场景",
+            "v": "Rook-Ceph (第 14 册)\nRabbitMQ / Kafka Operator (第 15 册)"
+          },
+          {
+            "k": "研发成本",
+            "v": "较高（需 Finalizer 与状态机设计）"
+          }
+        ]
+      },
+      {
+        "title": "Operator L4 - L5",
+        "sub": "深度洞察 + 自动驾驶",
+        "accent": "emerald",
+        "badge": "工业完全体",
+        "recommended": true,
+        "items": [
+          {
+            "k": "生命周期",
+            "v": "L4 内置指标/告警/日志追踪\nL5 自动调参、异常自愈与弹性扩缩"
+          },
+          {
+            "k": "故障响应",
+            "v": "按真实 QPS / 延迟自动扩缩\n发现配置漂移与性能瓶颈自动纠偏"
+          },
+          {
+            "k": "适用场景",
+            "v": "核心金融级分布式数据库\n大规模多租户云原生 PaaS 平台"
+          },
+          {
+            "k": "研发成本",
+            "v": "高（通常基于 Kubebuilder 团队维护）"
+          }
+        ]
+      }
+    ],
+    "note": "并非所有应用都要写 Operator：先用 Helm 把无状态业务交付好；遇到需要持续守护的有状态或自定义运维逻辑再引入 Operator。",
+    "footer": "参考 CNCF Operator Capability Model 与 KubeForge 第 14/15/16 册真实组件分级"
+  },
+  {
+    "type": "step_guide",
+    "output": "16n_write_run_test_operator_step.png",
+    "title": "编写、单测 (go test)、注册 CRD 与验证自愈的 Operator 四步实战 SOP",
+    "subtitle": "从本机 $0 零依赖验证出发，按严格依赖顺序推进到云端 GKE 最小权限自检与双副本故障演练",
+    "tag": "四步实战 SOP",
+    "layout": "2x2",
+    "card_height": 254,
+    "steps": [
+      {
+        "num": 1,
+        "title": "编写 CRD 图纸与纯 Go 控制器",
+        "badge": "代码与 Schema",
+        "accent": "blue",
+        "where": "operator/ 目录（零第三方 require）",
+        "desc": "在 crd-servicehealthcheck.yaml 开启 status 子资源与 OpenAPI v3 校验；在 main.go 拆出纯函数 evaluateProbe 与 SSRF 防护链。",
+        "cmd": "ls operator/go.mod operator/main.go operator/crd-servicehealthcheck.yaml",
+        "verify": "go.mod 仅含 module 与 go 1.23 三行"
+      },
+      {
+        "num": 2,
+        "title": "本机 $0 跑通全部单元测试",
+        "badge": "离线秒验",
+        "accent": "emerald",
+        "where": "本机 PowerShell（无需 GKE 集群）",
+        "desc": "用 httptest 验证 Healthy 归零与 Degraded 累加，同时测试 9 类非法协议与元数据 SSRF 载荷是否全部被拦下。",
+        "cmd": "cd operator && go test -count=1 -v ./...",
+        "verify": "TestEvaluateProbe 与 SSRFGuard 全 PASS"
+      },
+      {
+        "num": 3,
+        "title": "构建镜像并严格按序部署",
+        "badge": "CRD->OP->CR",
+        "accent": "sky",
+        "where": "管理机 k8s-mgr（先等 Established）",
+        "desc": "多阶段构建 alpine:3.20 非 root 镜像并推送 AR；务必先 apply CRD 并 wait Established，再 apply deploy-operator 与 sample-shc。",
+        "cmd": "kubectl apply -f crd-servicehealthcheck.yaml && kubectl wait --for=condition=Established crd/servicehealthchecks.ops.kubeforge.io",
+        "verify": "kubeforge-shc-operator Pod 达到 1/1 Ready"
+      },
+      {
+        "num": 4,
+        "title": "验最小 RBAC、调谐与双副本自愈",
+        "badge": "闭环验收",
+        "accent": "violet",
+        "where": "管理机 k8s-mgr（auth can-i + shc）",
+        "desc": "确认 auth can-i 允许 list/patch status 但拒删 CR 与读 Secret；观察 broken-svc 计数递增，理解单 Pod 注入 ready=false 摘流。",
+        "cmd": "kubectl -n kubeforge get shc && kubectl -n kubeforge logs deploy/kubeforge-shc-operator --tail=12",
+        "verify": "go/fe 为 Healthy 200，broken 为 Degraded 0"
+      }
+    ],
+    "note": "本册也可一键部署：bash scripts/lab_profile.sh up operator（内部已严格按 CRD -> Operator -> sample CR 顺序执行）。",
+    "footer": "对齐 tutorials/16 第 4-6 章与 operator/main_test.go（纯 Go 标准库零成本单测）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "16o_status_subresource_generation_flow.png",
+    "title": "spec vs status 子资源隔离、metadata.generation 与 observedGeneration 防死循环流",
+    "subtitle": "为什么 Operator 连续回写 4 轮状态，Generation 却依然保持为 1？看懂双通道防自激振荡机制",
+    "tag": "防死循环机制",
+    "row_gap": 74,
+    "rows": [
+      {
+        "label": "通道 A\n用户 / CI\n仅写 .spec",
+        "accent": "blue",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "a1",
+            "title": "提交期望状态变更",
+            "badge": "禁止伪造 status",
+            "body": "kubectl apply 改 spec\n例如把 expectStatus 改为 201\nAPI Server 忽略随附 status",
+            "accent": "blue",
+            "num": 1
+          },
+          {
+            "id": "a2",
+            "title": "Generation 递增 +1",
+            "badge": "真实配置变化",
+            "body": "仅 .spec 变更才令\nmetadata.generation +1\nresourceVersion 同步递增",
+            "accent": "amber",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "a3",
+            "title": "触发控制器识别新版本",
+            "badge": "差值判定",
+            "body": "生产模式对比：\ngeneration != observedGeneration\n确认这是一次真实配置更新",
+            "accent": "sky",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "通道 B\nOperator\n仅写 /status",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "b1",
+            "title": "执行探测计算状态",
+            "badge": "evaluateProbe()",
+            "body": "HTTP GET 探测 targetUrl\n得到 phase / httpStatus\n与 consecutiveFailures",
+            "accent": "cyan",
+            "num": 4
+          },
+          {
+            "id": "b2",
+            "title": "PATCH .../status 端点",
+            "badge": "merge-patch+json",
+            "body": "仅命中 /status 子资源规则\n绝无权限改动用户的 .spec\n(生产一并写入 observedGen)",
+            "accent": "emerald",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "b3",
+            "title": "Generation 不变防死循环",
+            "badge": "实测恒为 1",
+            "body": "仅 resourceVersion 递增\nGeneration 维持原值不触发\nPredicate 无限重复调谐！",
+            "accent": "emerald",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "a1",
+        "to": "a2",
+        "label": "校验落盘"
+      },
+      {
+        "from": "a2",
+        "to": "a3",
+        "label": "Watch 通知"
+      },
+      {
+        "from": "a3",
+        "to": "b1",
+        "label": "开始调谐",
+        "color": "#0284c7"
+      },
+      {
+        "from": "b1",
+        "to": "b2",
+        "label": "回写结果"
+      },
+      {
+        "from": "b2",
+        "to": "b3",
+        "label": "收敛终止"
+      }
+    ],
+    "note": "本册 v1alpha1 CRD 已启用 subresources.status 并实测 Generation 恒为 1；升级生产 Watch 模式时建议在 status 增加 observedGeneration 字段。",
+    "footer": "对齐 operator/crd-servicehealthcheck.yaml 与 evidence/24-operator-crd.txt (Generation: 1)"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "16p_kubebuilder_vs_stdlib_matrix.png",
+    "title": "Kubebuilder / controller-runtime 框架 vs 纯 Go 标准库控制器对照",
+    "subtitle": "为什么先手写 359 行零依赖控制器看穿底层原理，再在生产项目中按需切换到 Kubebuilder 框架",
+    "tag": "技术选型对照",
+    "columns": [
+      {
+        "title": "纯 Go 标准库（本册教学版）",
+        "sub": "KubeForge operator/ 零依赖方案",
+        "accent": "emerald",
+        "badge": "推荐入门精读",
+        "recommended": true,
+        "items": [
+          {
+            "k": "代码体量与依赖",
+            "v": "仅 1 个 main.go (359 行)\ngo.mod 零外部 require 依赖"
+          },
+          {
+            "k": "底层透明度",
+            "v": "亲眼看见 CA 校验、Token 热重读\nmerge-patch 与 SSRF 拨号拦截"
+          },
+          {
+            "k": "调谐与并发",
+            "v": "List 全量轮询 + 固定 15s Ticker\n单副本 replicas: 1（无选主）"
+          },
+          {
+            "k": "编译与安全面",
+            "v": "CGO_ENABLED=0 秒级编译\n极小供应链攻击面与 ~16Mi 内存"
+          }
+        ]
+      },
+      {
+        "title": "Kubebuilder / controller-runtime",
+        "sub": "CNCF 社区企业级生产脚手架",
+        "accent": "blue",
+        "badge": "生产项目标杆",
+        "items": [
+          {
+            "k": "代码体量与依赖",
+            "v": "自动生成几十个脚手架文件\n依赖 k8s.io/client-go 等大生态"
+          },
+          {
+            "k": "底层透明度",
+            "v": "封装 TLS/鉴权/编码/重试细节\n新手易把框架魔法当黑盒"
+          },
+          {
+            "k": "调谐与并发",
+            "v": "List-Watch + SharedInformer 缓存\nRateLimiting WorkQueue + Lease 选主"
+          },
+          {
+            "k": "工程化能力",
+            "v": "内置 CRD/RBAC/DeepCopy 代码生成\nWebhook 准入/转换与 /metrics 指标"
+          }
+        ]
+      },
+      {
+        "title": "什么时候该从手写升级框架？",
+        "sub": "理性的架构演进触发条件",
+        "accent": "violet",
+        "badge": "演进触发点",
+        "items": [
+          {
+            "k": "规模触发",
+            "v": "托管 CR 达到数百上千个\n定时全量 List 压垮 APIServer 时"
+          },
+          {
+            "k": "高可用触发",
+            "v": "要求 replicas >= 2 双主热备\n需基于 Lease 做 Leader Election 时"
+          },
+          {
+            "k": "契约演进触发",
+            "v": "CRD 从 v1alpha1 升 v1\n需 Conversion / Validating Webhook"
+          },
+          {
+            "k": "团队协作触发",
+            "v": "多人并行维护多组 CRD 控制器\n需统一脚手架规范与 envtest 体系"
+          }
+        ]
+      }
+    ],
+    "note": "最佳学习路径：先通读本册 359 行纯 Go 控制器吃透 HTTP/TLS/RBAC//status，再学 Kubebuilder 就能一眼看懂框架替你做了什么。",
+    "footer": "对齐 operator/go.mod、operator/main.go 与第 16 册第 1.2 / Q4 节"
+  }
+]

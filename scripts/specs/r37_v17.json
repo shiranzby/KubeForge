@@ -1,0 +1,728 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "17h_harbor_projects_list_webui.png",
+    "title": "Harbor (:18085) 项目列表与 kubeforge 公开/私有配额导览",
+    "subtitle": "经 SSH -L 18085 打开 Harbor 中文控制台，统一管理项目隔离、访问级别与存储硬配额",
+    "tag": "Harbor 项目列表",
+    "url": "http://127.0.0.1:18085/harbor/projects",
+    "app_name": "Harbor v2.x · 项目管理",
+    "header_badge": "角色: 系统管理员",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "*项目 (Projects)",
+      "日志 (Logs)",
+      "用户管理",
+      "机器人账户",
+      "复制管理",
+      "清理服务 / GC"
+    ],
+    "breadcrumbs": "Harbor  /  项目  /  全部项目列表（公开与私有隔离、存储配额监控）",
+    "kpis": [
+      { "label": "安全隧道入口", "value": "127.0.0.1:18085", "sub": "ClusterIP + port-forward", "accent": "emerald" },
+      { "label": "项目总数", "value": "4 个项目", "sub": "含实测 library / kubeforge", "accent": "sky" },
+      { "label": "内置扫描引擎", "value": "Trivy 已启用", "sub": "harbor-trivy-0 运行中", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "项目列表（前 2 行对应 evidence/25 真实 API 返回，后 2 行为生产推荐模板）",
+        "btn": "+ 新建项目",
+        "headers": ["项目名称", "访问级别", "仓库数", "已用 / 配额", "类型"],
+        "highlight_row": 1,
+        "rows": [
+          ["library", "公开 (public)", "0", "0 B / 不设限", "默认内置"],
+          ["kubeforge", "公开 (public)", "1", "40 MB / 20 GiB", "本册实验"],
+          ["kubeforge-prod", "私有 (private)", "2", "1.2 GB / 50 GiB", "生产推荐"],
+          ["dockerhub-proxy", "私有 (private)", "6", "850 MB / 30 GiB", "代理缓存"]
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "新建项目弹窗关键勾选（生产必配硬配额与代理缓存）",
+        "cards": [
+          { "title": "访问级别开关", "sub": "公开=匿名可 pull; 私有=需 Secret", "status": "生产业务选私有", "accent": "sky" },
+          { "title": "存储配额上限", "sub": "防失控 CI 打爆底层持久盘", "status": "建议 20-50 GiB", "accent": "amber" },
+          { "title": "代理缓存项目", "sub": "缓存 Docker Hub 公共基础镜像", "status": "终结 429 限流", "accent": "emerald" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "核对 Harbor 隧道地址 :18085",
+        "text": "实验版 expose.type=clusterIP 且关闭 TLS，必须经 SSH -L 18085 与 kubectl port-forward 仅在回环访问。",
+        "action": "打开 127.0.0.1:18085"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0:btn",
+        "title": "点击新建项目划出隔离空间",
+        "text": "Harbor 强制所有镜像归属项目（如开发/生产/平台分治），等价于为不同部门建独立保险柜。",
+        "action": "点击 + 新建项目"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "验真 kubeforge 实验项目",
+        "text": "对照 evidence/25 API 实测输出 2 kubeforge public=true；点入项目可管理镜像、Robot 与 Trivy 策略。",
+        "action": "点击 kubeforge 进入详情"
+      },
+      {
+        "num": 4,
+        "zone": "row:0:2",
+        "title": "生产项目必设私有 + 硬配额",
+        "text": "公开仅限教学演示；生产库须取消公开勾选并填入硬配额（如 50 GiB），配合定时 GC 防止磁盘打满。",
+        "action": "设为私有并填配额上限"
+      }
+    ],
+    "note": "新建后可在终端用 curl -u admin http://127.0.0.1:18085/api/v2.0/projects 核验返回的 project_id 与 public 状态。",
+    "footer": "示意图 · 界面分区导览（对齐 evidence/25 与 labs/04-harbor-rancher/harbor-values.yaml）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "17i_harbor_trivy_prevent_pull_webui.png",
+    "title": "Harbor 项目配置：开启 Trivy 自动扫描与阻止高危漏洞镜像拉取",
+    "subtitle": "把安全检查左移到镜像仓库门口：推送即触发 CVE 扫描，命中 High/Critical 直接拦死部署",
+    "tag": "Trivy 漏洞门禁",
+    "url": "http://127.0.0.1:18085/harbor/projects/2/configs",
+    "app_name": "Harbor v2.x · kubeforge 配置",
+    "header_badge": "扫描器: Trivy (默认)",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "概要 (Summary)",
+      "镜像仓库",
+      "扫描器 (Trivy)",
+      "策略 (不可变/保留)",
+      "机器人账户",
+      "*配置管理 (Configs)"
+    ],
+    "breadcrumbs": "项目  /  kubeforge  /  配置管理  /  部署安全与 Trivy 自动扫描策略",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "项目级安全门禁开关（勾选后点击页面底部「保存」立即生效）",
+        "fields": [
+          { "k": "访问级别", "v": "[ ] 公开（生产业务建议取消勾选改为私有）" },
+          { "k": "阻止漏洞拉取", "v": "[x] 禁止拉取等级 >= [ 高危 (High) ] 的镜像" },
+          { "k": "自动扫描", "v": "[x] 推送镜像时自动扫描 (Trivy Async Job)" },
+          { "k": "扫描器状态", "v": "Trivy (harbor-trivy-0:8080) · 漏洞库已同步", "btn": "保存" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "不同 CVE 严重级别命中「阻止 >= High」后的拉取实效对照",
+        "headers": ["镜像示例", "最高 CVE 级别", "docker pull / K8s", "处理建议"],
+        "highlight_row": 0,
+        "rows": [
+          ["app:v2.0-old", "Critical (9.8)", "Error 412 阻止拉取", "升级基础镜像后重推"],
+          ["app:v2.1-beta", "High (7.5)", "Error 412 阻止拉取", "修复 OS/依赖高危包"],
+          ["app:v2.2.0", "Medium (5.3)", "OK 放行并记录报告", "排期在下个迭代修复"],
+          ["app:v2.2.1", "Low / None", "OK 放行 (Pass)", "可安全发布至生产"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:5",
+        "title": "进入项目内「配置管理」",
+        "text": "漏洞门禁是按项目独立生效的：可给 kubeforge-prod 设 High/Critical 阻断，给测试空间放宽为仅告警。",
+        "action": "点击左侧 配置管理"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "开启阻止运行漏洞镜像",
+        "text": "勾选后一旦镜像被判定存在 High 或 Critical 漏洞，K8s 节点或 Docker pull 会被 Core 直接拒绝。",
+        "action": "选高危(High)并保存"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:2",
+        "title": "勾选推送时自动扫描",
+        "text": "镜像 push 完成瞬间，harbor-core 经 Redis 通知 jobservice 调用 Trivy，无需人工逐个点「扫描」。",
+        "action": "勾选 推送时自动扫描"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:0",
+        "title": "理解拦截码与放行边界",
+        "text": "阻断会直接返回拒绝错误（K8s 侧表现为拉取失败）；切记定期联网更新 Trivy CVE 特征库防漏报。",
+        "action": "核查扫描报告与版本"
+      }
+    ],
+    "note": "配合「策略」页签开启 v* 不可变标签（Immutable），既防高危镜像上线也防手滑覆盖线上 Tag。",
+    "footer": "示意图 · 界面分区导览（对应 harbor-values.yaml trivy.enabled: true 与第 4.4 节）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "17j_harbor_robot_account_webui.png",
+    "title": "Harbor 创建最小权限 CI Robot Account 表单导览",
+    "subtitle": "CI/CD 流水线严禁使用 admin 账号：为 kubeforge 单项目创建带过期时间的推拉专用机器人",
+    "tag": "Robot 最小权限",
+    "url": "http://127.0.0.1:18085/harbor/projects/2/robot-accounts",
+    "app_name": "Harbor v2.x · 机器人账户",
+    "header_badge": "项目级隔离: kubeforge",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "概要 (Summary)",
+      "镜像仓库",
+      "成员 (Members)",
+      "策略 (Policies)",
+      "*机器人账户 (Robot)",
+      "配置管理"
+    ],
+    "breadcrumbs": "项目  /  kubeforge  /  机器人账户  /  + 新建机器人账户（最小权限）",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "新建项目级 Robot 账户表单（仅供 CI / Tekton 推送与扫描）",
+        "fields": [
+          { "k": "账号名称", "v": "ci-pusher -> 登录名 robot$kubeforge+ci-pusher" },
+          { "k": "过期时间", "v": "90 天（勾选自动轮换提醒，禁选永不过期）" },
+          { "k": "作用域", "v": "单项目: kubeforge（隔离其他业务项目）" },
+          { "k": "一次性令牌", "v": "<ROBOT_TOKEN 已掩码 · 关闭弹窗即不可再看>", "btn": "复制并关闭" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "权限勾选最小化清单（对比高危 admin 账号）",
+        "headers": ["资源动作", "CI 推送 Robot", "admin 账号", "安全说明"],
+        "highlight_row": 2,
+        "rows": [
+          ["镜像仓库 Pull / Push", "OK 勾选允许", "允许", "满足构建推拉"],
+          ["触发漏洞扫描 Create", "OK 勾选允许", "允许", "CI 自动触发 Trivy"],
+          ["删除项目 / 清空库", "403 严禁勾选", "允许 (高危)", "防脚本泄露删库"],
+          ["成员与系统全局设置", "403 严禁勾选", "允许 (高危)", "严控权限半径"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "field:0:0",
+        "title": "牢记 robot$ 前缀全名",
+        "text": "Harbor 自动拼接项目名生成 robot$kubeforge+ci-pusher；在 Shell 中务必用单引号包裹防 $ 被吞！",
+        "action": "单引号包裹登录名"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "强制设置 90 天过期轮换",
+        "text": "避免生成永久有效的静态凭据；到期前通过流水线更新 K8s Secret 即可实现零停机凭据轮换。",
+        "action": "填写过期天数 90"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:2",
+        "title": "严禁授予删除与管理权限",
+        "text": "即使某条 CI 任务 Token 意外泄露，攻击者也无法删项目或越权访问其他团队私有镜像。",
+        "action": "仅勾 Pull/Push/Scan"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:3",
+        "title": "立即存入 K8s Secret",
+        "text": "令牌明文仅展示一次；立刻通过 kubectl create secret docker-registry harbor-pull-secret 安全保存。",
+        "action": "复制到 Secret 后关闭"
+      }
+    ],
+    "note": "切勿把 Robot 令牌明文提交进 Git 或明文写进 CI 日志；生产可结合 Secret Manager / ExternalSecrets 动态注入。",
+    "footer": "示意图 · 界面分区导览（对齐第 4.4 节 robot$kubeforge+ci-pusher 实战命令）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "17k_harbor_replication_rules_webui.png",
+    "title": "Harbor 跨仓库镜像同步复制规则（Artifact Registry <-> Harbor）",
+    "subtitle": "在混合云与多机房场景下，按事件或定时把镜像双向同步至 GCP Artifact Registry 与私有 Harbor",
+    "tag": "跨仓复制同步",
+    "url": "http://127.0.0.1:18085/harbor/replications",
+    "app_name": "Harbor v2.x · 复制管理",
+    "header_badge": "系统管理 / Replication",
+    "accent": "cyan",
+    "theme": "light",
+    "sidebar": [
+      "用户管理",
+      "仓库管理 (Endpoints)",
+      "项目配额",
+      "*复制管理 (Replication)",
+      "清理服务 / GC",
+      "系统配置"
+    ],
+    "breadcrumbs": "系统管理  /  复制管理  /  Artifact Registry <-> Harbor 跨仓同步规则",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "已配置的跨仓库同步规则（先在「仓库管理」注册 AR 目标端点）",
+        "btn": "+ 新建规则",
+        "headers": ["规则名称", "同步模式", "源 -> 目标仓库", "触发方式", "状态"],
+        "highlight_row": 0,
+        "rows": [
+          ["ar-to-harbor-prod", "Pull-based", "AR -> kubeforge", "Scheduled (每晚)", "OK 正常"],
+          ["harbor-to-ar-release", "Push-based", "kubeforge -> AR", "Event Based", "OK 正常"],
+          ["dr-harbor-mirror", "Push-based", "主 Harbor -> 灾备", "Event Based", "OK 正常"]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "规则详情：harbor-to-ar-release（仅同步已验证的 v* 正式版）",
+        "fields": [
+          { "k": "目标端点", "v": "GCP-AR (us-central1-docker.pkg.dev)" },
+          { "k": "资源过滤器", "v": "名称 kubeforge/**  |  标签匹配 v*" },
+          { "k": "触发模式", "v": "Event Based（推镜像即同步）· 带宽限速 20MB/s" },
+          { "k": "覆盖策略", "v": "[ ] 不覆盖同名 Tag（防止误改线上版本）", "btn": "立即复制" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:3",
+        "title": "先配端点再建复制规则",
+        "text": "在左侧「仓库管理」添加 Artifact Registry / Docker Hub 凭证后，即可在「复制管理」编排同步方向。",
+        "action": "先查仓库管理端点"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0:btn",
+        "title": "区分 Push 与 Pull 同步",
+        "text": "Push-based 适合内网主动推上云仓 AR；Pull-based 适合 Harbor 定时从云仓 AR 拉回离线机房。",
+        "action": "点 + 新建规则选方向"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:0",
+        "title": "控制同步粒度省出网费",
+        "text": "切忌全量镜像无脑同步！按标签过滤仅同步 v* 正式包，可大幅节省 GCP 跨区/公网出网流量费用。",
+        "action": "配置名称与 Tag 过滤"
+      },
+      {
+        "num": 4,
+        "zone": "field:1:2",
+        "title": "按事件实时分发与限速",
+        "text": "Event Based 在 push 完成时秒级触发 jobservice 复制，开启带宽限速避免打满集群出口网卡。",
+        "action": "选 Event Based 并限速"
+      }
+    ],
+    "note": "跨仓复制由 harbor-jobservice 异步执行，失败可在复制任务明细中查具体 401/网络超时日志并重试。",
+    "footer": "示意图 · 混合云镜像分发导览（联动第 04 册 GCP Artifact Registry）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "17l_rancher_home_multicluster_webui.png",
+    "title": "Rancher v2.9 (:18444) 多集群首页与 GKE/自建集群健康总览导览",
+    "subtitle": "完成引导改密后的多集群控制中心视图：统一查看 GKE 托管集群与内网 k3s 边缘集群状态",
+    "tag": "Rancher 多集群首页",
+    "url": "https://127.0.0.1:18444/dashboard/home",
+    "app_name": "Rancher v2.9 · Multi-Cluster",
+    "header_badge": "端口: 18444 (避开 18443)",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "*Home (首页总览)",
+      "Cluster Management",
+      "Continuous Delivery",
+      "Users & RBAC",
+      "Global Settings"
+    ],
+    "breadcrumbs": "Rancher v2.9  /  Home  /  托管与纳管集群全局健康视图",
+    "kpis": [
+      { "label": "已纳管集群", "value": "3 Clusters", "sub": "local + GKE + k3s 示意", "accent": "emerald" },
+      { "label": "访问映射端口", "value": "127.0.0.1:18444", "sub": "Argo CD 占 :18443", "accent": "blue" },
+      { "label": "认证与合规", "value": "RBAC + Fleet", "sub": "支持 SSO / CIS 扫描", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Clusters 列表（local 为 Rancher 所在底座，其余为被纳管下游集群）",
+        "btn": "Import Existing",
+        "headers": ["集群名称", "类型 / 发行版", "K8s 版本", "节点", "状态"],
+        "highlight_row": 1,
+        "rows": [
+          ["local", "Rancher 控制面", "v1.36.x-gke", "2", "Active (OK)"],
+          ["k8s-learn-gke", "Imported GKE", "v1.36.x-gke", "2", "Active (OK)"],
+          ["idc-k3s-edge", "内网反向隧道 (示意)", "v1.31.x+k3s", "3", "Active (OK)"]
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "与第 12 册 Kuboard v3 分工速查（推荐双开协同）",
+        "cards": [
+          { "title": "Rancher v2.9 (:18444)", "sub": "多云纳管 · SSO · Fleet · CIS", "status": "平台治理中台", "accent": "blue" },
+          { "title": "Kuboard v3 (:10088)", "sub": "集群外 ~376Mi · 中文秒排障", "status": "值班排障利器", "accent": "sky" },
+          { "title": "Argo CD (:18443)", "sub": "应用级 GitOps · 漂移自愈", "status": "应用持续交付", "accent": "emerald" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "使用 :18444 避开 Argo CD",
+        "text": "按仓库 tunnel_helper.ps1 规范，Rancher 统一映射 127.0.0.1:18444，以免与 Argo CD (:18443) 撞端口。",
+        "action": "访问 https://127.0.0.1:18444"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:0",
+        "title": "全局健康状态一眼尽收",
+        "text": "顶部集中统计集群数与节点总数；单台下游集群掉线或 Agent 断连时会在此标红预警。",
+        "action": "巡检 Active 集群计数"
+      },
+      {
+        "num": 3,
+        "zone": "panel:0:btn",
+        "title": "点击纳管已有云/自建集群",
+        "text": "进入 Import Existing 向导即可生成包含 cattle-cluster-agent 的注册 YAML，支持 GKE/EKS/k3s。",
+        "action": "点 Import Existing"
+      },
+      {
+        "num": 4,
+        "zone": "row:0:1",
+        "title": "点击集群名进入资源控制台",
+        "text": "点入 k8s-learn-gke 可查看 Workloads、Namespaces、Projects 与 CIS 安全基线扫描结果。",
+        "action": "点击 k8s-learn-gke"
+      }
+    ],
+    "note": "本图展示完成真实截图 17b 引导登录并改强密码后的多集群首页分区，切勿保留初始引导口令。",
+    "footer": "示意图 · 界面分区导览（真实引导登录截图见 tutorials/17 第 5.4 节 17b）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "17m_rancher_import_gke_cluster_webui.png",
+    "title": "Rancher 导入既有 GKE 集群获取 cattle-cluster-agent 清单向导",
+    "subtitle": "零入站防火墙纳管秘密：下游集群主动出站 :443 建 WSS 反向隧道连接 Rancher 控制面",
+    "tag": "集群导入向导",
+    "url": "https://127.0.0.1:18444/dashboard/c/_/manager/provisioning.cattle.io.cluster/create",
+    "app_name": "Rancher v2.9 · Import Cluster",
+    "header_badge": "方式: Generic / GKE",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "Clusters 总览",
+      "*Import Existing",
+      "RKE2 / K3s 新建",
+      "Cloud Credentials",
+      "Node Drivers"
+    ],
+    "breadcrumbs": "Cluster Management  /  Import Existing  /  Google GKE  /  Registration",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "第 1 步 · 填写集群标识与 Agent 反向连接参数",
+        "fields": [
+          { "k": "集群名称", "v": "k8s-learn-gke（展示在多集群首页）" },
+          { "k": "Server URL", "v": "https://rancher.kubeforge.local（需下游可达）" },
+          { "k": "连接模式", "v": "cattle-cluster-agent 主动出站 HTTPS/WSS :443" },
+          { "k": "RBAC 前置", "v": "执行命令前须拥有目标集群 cluster-admin" }
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "第 2 步 · 复制生成的导入命令，在目标 GKE 集群终端执行（自签证书示例）",
+        "lines": [
+          "# 1. 在可连通目标 GKE 的 k8s-mgr 终端执行注册清单：",
+          "curl --insecure -sfL https://rancher.kubeforge.local/v3/import/<TOKEN>.yaml \\",
+          "  | kubectl apply -f -",
+          "# 2. 观察目标集群自动拉起反向隧道 Agent（无需开入站端口！）：",
+          "kubectl -n cattle-system get pods -l app=cattle-cluster-agent",
+          "# 预期输出: cattle-cluster-agent-xxxx   1/1   Running   0"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:1",
+        "title": "选择 Import Existing 纳管",
+        "text": "导入现有 GKE 不会重建节点或中断业务，比直接在云控制台重新托管集群更安全无痛。",
+        "action": "选 Import -> Generic"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:1",
+        "title": "核对 Server URL 可达性",
+        "text": "下游 Agent 会直连此域名 :443；生产须配置可解析域名 + 合法 TLS 证书（勿长期用 --insecure）。",
+        "action": "核查域名解析与证书"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "在目标集群 apply 导入清单",
+        "text": "将页面复制的 curl | kubectl apply 命令贴到已切换好 GKE context 的终端执行，自动创建 Agent。",
+        "action": "执行注册清单 YAML"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:2",
+        "title": "确认零入站反向隧道原理",
+        "text": "内网无公网 IP 集群同样适用，因为是 Agent 主动向 Rancher 发起出站 :443 长连接。",
+        "action": "验证 Agent 状态 Running"
+      }
+    ],
+    "note": "完成导入后等 1-2 分钟，Rancher 首页状态会从 Pending 转为 Active；切勿泄露导入命令里的 <TOKEN>。",
+    "footer": "示意图 · 集群导入向导（对齐第 5.5 节反向隧道架构与第 8.1 节 CLI 对照）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "17n_rancher_rbac_fleet_gitops_webui.png",
+    "title": "Rancher Global RBAC (Project) 与 Fleet 多集群 GitOps 面板导览",
+    "subtitle": "在原生 K8s RBAC 上叠加 Project 联邦项目，并用内置 Fleet 一条 Git 仓批量分发百个集群",
+    "tag": "RBAC 与 Fleet",
+    "url": "https://127.0.0.1:18444/dashboard/c/_/fleet/fleet.cattle.io.gitrepo",
+    "app_name": "Rancher v2.9 · RBAC & Fleet",
+    "header_badge": "cattle-fleet-system",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Home 总览",
+      "Cluster Management",
+      "Users & RBAC",
+      "*Continuous Delivery",
+      "Auth Providers (SSO)"
+    ],
+    "breadcrumbs": "Rancher  /  Project 三层权限 RBAC  +  Fleet GitRepo 多集群持续交付",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Cluster -> Project -> Namespace 三层权限映射（一次授权管一组空间）",
+        "headers": ["Project 名称", "纳管 Namespaces", "绑定 SSO 组", "角色"],
+        "highlight_row": 1,
+        "rows": [
+          ["System", "kube-system, cattle-system", "platform-admins", "Owner"],
+          ["KubeForge-App", "kubeforge, kubeforge-canary", "dev-kubeforge", "Member (Edit)"],
+          ["Observability", "monitoring, logging", "sre-oncall", "Owner"]
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Fleet GitRepo 多集群批量交付状态（cattle-fleet-system 自动同步）",
+        "btn": "Add Repository",
+        "headers": ["GitRepo 名称", "目标集群选择器", "分支 / 路径", "同步状态"],
+        "highlight_row": 0,
+        "rows": [
+          ["platform-baseline", "all-clusters (3/3)", "main / fleet/base", "Active (Ready)"],
+          ["kubeforge-app", "env=prod (2/2)", "main / apps/k8s", "Active (Ready)"],
+          ["edge-agents", "role=edge (1/1)", "main / edge", "Active (Ready)"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "在 Users & RBAC 接企业 SSO",
+        "text": "可对接 AD / LDAP / OIDC / Keycloak，将组织用户组直接绑定到 Global Role 或单个 Project。",
+        "action": "查 Auth Providers 配置"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:1",
+        "title": "Project 省去重复建 RoleBinding",
+        "text": "新建命名空间只要划进 KubeForge-App，研发组 Edit 权限、配额与默认策略即自动继承下发。",
+        "action": "将 NS 移入目标 Project"
+      },
+      {
+        "num": 3,
+        "zone": "nav:3",
+        "title": "进入 Fleet 批量分发面板",
+        "text": "Rancher 启动时通过 helm-operation 自动装好 fleet 与 fleet-crd，支持从 Git 同步多套集群。",
+        "action": "CLI 查 cattle-fleet-system"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:0",
+        "title": "一条基线覆盖全量集群",
+        "text": "把 NetworkPolicy、监控采集与 RBAC 基线放进 GitRepo，新增集群打标签后即可自动完成初始化。",
+        "action": "核对 GitRepo 为 Active"
+      }
+    ],
+    "note": "分工建议：Fleet 擅长百级集群底座基线批量分发；单业务应用复杂灰度与漂移回滚可继续用 Argo CD。",
+    "footer": "示意图 · 权限与 GitOps 导览（对齐第 5.5-5.6 节与 cattle-fleet-system 组件）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "17o_harbor_rancher_placement_topology.png",
+    "title": "Harbor (6 核心组件) + Rancher + cert-manager 部署形态与端口拓扑",
+    "subtitle": "对齐 labs/04-harbor-rancher 与 evidence/25：集群外隧道转发 :18085 / :18444，按需在 standard 4C/16G 启停",
+    "tag": "部署与端口拓扑",
+    "ingress_bar": "本机 SSH -L 隧道：127.0.0.1:18085 -> harbor:80 (HTTP)   |   127.0.0.1:18444 -> rancher:443 (HTTPS · 避 Argo CD 18443)",
+    "columns": [
+      {
+        "title": "k8s-mgr (集群外)",
+        "role": "独立管理跳板机 · e2-medium",
+        "spec": "带外隧道与 Kuboard 宿主",
+        "accent": "slate",
+        "badge": "零公网端口",
+        "groups": [
+          { "label": "端口转发与外置面板", "accent": "slate", "pods": [
+            { "name": "port-forward :18085", "meta": "-> svc/harbor:80 (ClusterIP)", "accent": "sky" },
+            { "name": "port-forward :18444", "meta": "-> svc/rancher:443 (ClusterIP)", "accent": "blue" },
+            { "name": "Kuboard v3 (:10088)", "meta": "集群外 Docker · ~376 MiB", "accent": "emerald" }
+          ] }
+        ],
+        "disks": ["kuboard_data 独立持久化卷", "helm / kubectl 运维 CLI"]
+      },
+      {
+        "title": "harbor 命名空间",
+        "role": "Harbor 私有仓 · 实占 ~1.8 GiB",
+        "spec": "6 核心组件 (+ nginx/jobservice)",
+        "accent": "sky",
+        "badge": "私有镜像仓",
+        "groups": [
+          { "label": "控制与存储 6 核心组件", "accent": "sky", "pods": [
+            { "name": "harbor-core", "meta": "RBAC / 审计 / JWT / :80", "accent": "blue" },
+            { "name": "harbor-registry (2/2)", "meta": "registry + registryctl :5000", "accent": "sky" },
+            { "name": "harbor-portal", "meta": "Web 中文前端界面 :80", "accent": "cyan" },
+            { "name": "harbor-database-0", "meta": "PostgreSQL 元数据 :5432", "accent": "amber" },
+            { "name": "harbor-redis-0", "meta": "会话与任务队列 :6379", "accent": "amber" },
+            { "name": "harbor-trivy-0", "meta": "CVE 漏洞扫描器 :8080", "accent": "emerald" }
+          ] }
+        ],
+        "disks": ["实验 persistence: false", "生产接 S3/GCS/Ceph + PG/Redis"]
+      },
+      {
+        "title": "cert-manager NS",
+        "role": "Rancher 前置 TLS 自动化",
+        "spec": "先于 Rancher 安装并 Ready",
+        "accent": "emerald",
+        "badge": "前置依赖",
+        "groups": [
+          { "label": "三件套协同签发与注入", "accent": "emerald", "pods": [
+            { "name": "cert-manager", "meta": "监听 CR 签发 TLS 证书", "accent": "emerald" },
+            { "name": "cainjector", "meta": "自动注入 Webhook CA Bundle", "accent": "emerald" },
+            { "name": "cert-manager-webhook", "meta": "校验证书资源合法性", "accent": "cyan" }
+          ] }
+        ],
+        "disks": ["CRDs: Certificate / Issuer", "自动续期防 Webhook 断链"]
+      },
+      {
+        "title": "cattle-system NS",
+        "role": "Rancher v2.9 · 含前置 ~1.8 GiB",
+        "spec": "replicas=1 (生产 HA 须设 3)",
+        "accent": "violet",
+        "badge": "多集群控制面",
+        "groups": [
+          { "label": "控制面与扩展安装器", "accent": "violet", "pods": [
+            { "name": "rancher (:80/:443)", "meta": "req 1Gi / lim 3Gi · 多集群核心", "accent": "violet" },
+            { "name": "helm-operation-* (x3)", "meta": "自动装 webhook/fleet 勿删!", "accent": "amber" },
+            { "name": "fleet-controller", "meta": "位于 cattle-fleet-system", "accent": "blue" }
+          ] }
+        ],
+        "disks": ["实验单副本 · ingress: false", "生产配外部 LB + HA 备份"]
+      }
+    ],
+    "bottom_compare": "注：Harbor 全量实测还含 harbor-nginx (入口 :80) 与 harbor-jobservice (异步扫描/复制/GC)，共 8 Pod；关闭 notary 与 chartmuseum 省 ~1 GiB",
+    "note": "standard (2 x e2-standard-2, 4C/16G) 合计约 3.6 GiB 可按需单开/双开；下游内网集群仅需出站 :443 连回 Rancher。",
+    "footer": "对齐 evidence/25-harbor-rancher.txt、harbor-values.yaml、rancher-values.yaml 与 tunnel_helper.ps1"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "17p_ar_vs_harbor_matrix.png",
+    "title": "公有云 Artifact Registry vs 企业私有化 Harbor 选型对比矩阵",
+    "subtitle": "从成本、合规、运维复杂度与防限流能力四个维度，一眼看清什么时候自建 Harbor、什么时候直接用云仓",
+    "tag": "镜像仓选型",
+    "columns": [
+      {
+        "title": "GCP Artifact Registry",
+        "sub": "全托管 Serverless 云仓",
+        "accent": "emerald",
+        "badge": "单云最省心",
+        "items": [
+          { "k": "运维与算力成本", "v": "零 Pod 常驻、零数据库与升级维护；GKE 节点原生免密钥直拉。" },
+          { "k": "计费模型", "v": "按存储 GB/月（含 0.5 GiB 免费额度）+ 跨区出网流量计费。" },
+          { "k": "权限与合规", "v": "深度绑定 GCP IAM / Workload Identity；政企离线或脱离公有云受限。" },
+          { "k": "漏洞扫描", "v": "Cloud Container Analysis 按扫描镜像数额外收费。" },
+          { "k": "分发与防 429", "v": "支持多区域与 Remote Repo 上游缓存，深度绑定单云网络。" }
+        ]
+      },
+      {
+        "title": "Harbor 企业私有仓",
+        "sub": "CNCF 毕业开源自建项目",
+        "accent": "blue",
+        "badge": "多云/合规首选",
+        "items": [
+          { "k": "运维与算力成本", "v": "需维护 6 核心组件 (+ nginx/jobservice) 约 ~1.8 GiB；生产需接高可用 PG/Redis 与对象存储。" },
+          { "k": "计费模型", "v": "软件开源免费，仅支付底层节点、块盘/对象存储与运维人力成本。" },
+          { "k": "权限与合规", "v": "自带项目隔离、Robot 机器人、全量审计与不可变标签；支持私有云/政企离线内网。" },
+          { "k": "漏洞扫描", "v": "免费内置 Trivy 扫描器，原生支持配置「阻止 High/Critical 漏洞镜像拉取」门禁。" },
+          { "k": "分发与防 429", "v": "原生跨仓双向复制、Dragonfly P2P 预热与 Proxy Cache 终结 Docker Hub 429。" }
+        ]
+      },
+      {
+        "title": "AR + Harbor 双仓协同",
+        "sub": "中大型混合云最佳实践",
+        "accent": "violet",
+        "badge": "推荐进阶架构",
+        "recommended": true,
+        "items": [
+          { "k": "运维与算力成本", "v": "内网研发统一推 Harbor，仅把通过 Trivy 门禁的 v* 正式包同步至云仓 AR。" },
+          { "k": "计费模型", "v": "过滤测试镜像仅同步发布版本，大幅压低公有云存储与跨区出网账单。" },
+          { "k": "权限与合规", "v": "内网保持自主可控与统一审计，GCP GKE 生产节点享受免密钥低延迟直拉。" },
+          { "k": "漏洞扫描", "v": "由 Harbor Trivy 在内网左移拦截高危包，云仓只留干净可发布制品。" },
+          { "k": "分发与防 429", "v": "通过 17k 复制规则联动 AR <-> Harbor，兼具灾备与多云弹性交付。" }
+        ]
+      }
+    ],
+    "note": "单一公有云小团队优先用 Artifact Registry；多云/混合云/离线合规选 Harbor，成熟团队推荐双仓复制协同！",
+    "footer": "联动第 04 册 GCP Artifact Registry 与第 17 册 2.2 / 4.5 节"
+  },
+  {
+    "type": "step_guide",
+    "output": "17q_harbor_push_scan_pull_step.png",
+    "title": "Harbor 推扫拉四步实战 SOP：登录 -> 推送 -> Trivy 拦截 -> K8s 拉取",
+    "subtitle": "串起 Robot 最小权限账号、JWT 鉴权、供应链漏洞门禁与 imagePullSecrets 完整闭环",
+    "tag": "推扫拉四步 SOP",
+    "layout": "2x2",
+    "card_height": 252,
+    "steps": [
+      {
+        "num": 1,
+        "title": "Robot 最小权限登录 Harbor",
+        "badge": "禁给 admin",
+        "accent": "violet",
+        "where": "CI 执行机 / k8s-mgr 终端",
+        "desc": "使用项目级 robot$kubeforge+ci-pusher 与 --password-stdin 登录，避免密码留存在 Shell 历史中。",
+        "cmd": "printf '%s' \"$ROBOT_TOKEN\" | docker login 127.0.0.1:18085 \\\n  -u 'robot$kubeforge+ci-pusher' --password-stdin",
+        "verify": "终端返回 Login Succeeded"
+      },
+      {
+        "num": 2,
+        "title": "规范打 Tag 并推送镜像",
+        "badge": "401 -> JWT",
+        "accent": "sky",
+        "where": "本地构建或第 18 册 Kaniko",
+        "desc": "打上 <地址>/<项目>/<仓库>:<版本> 标签推送；Registry 先返 401 换取短期 JWT 后再落盘 Blob 层。",
+        "cmd": "docker tag kubeforge-go:v2.2.0 127.0.0.1:18085/kubeforge/kubeforge-go:v2.2.0\ndocker push 127.0.0.1:18085/kubeforge/kubeforge-go:v2.2.0",
+        "verify": "UI「镜像仓库」出现 v2.2.0 Artifact"
+      },
+      {
+        "num": 3,
+        "title": "Trivy 自动扫描与高危拦截",
+        "badge": "供应链左移",
+        "accent": "rose",
+        "where": "Harbor 后台 -> kubeforge 项目",
+        "desc": "推送即触发 jobservice 调 Trivy 扫 CVE；命中已开启的 High/Critical 门禁时将直接拒绝后续拉取部署。",
+        "cmd": "curl -s -u \"admin:${HARBOR_PASS}\" -X POST \\\n  http://127.0.0.1:18085/api/v2.0/projects/kubeforge/repositories/...",
+        "verify": "严重漏洞镜像显示阻断告警且无法 pull"
+      },
+      {
+        "num": 4,
+        "title": "K8s 绑定 imagePullSecrets 拉取",
+        "badge": "私有仓必配",
+        "accent": "emerald",
+        "where": "目标集群 kubeforge 命名空间",
+        "desc": "将 Robot 凭据创建为 docker-registry Secret，在 Deployment Pod spec 声明 imagePullSecrets 拉取镜像。",
+        "cmd": "kubectl -n kubeforge create secret docker-registry harbor-pull-secret \\\n  --docker-server=127.0.0.1:18085 --docker-username='robot$...' --docker-password=\"$TOKEN\"",
+        "verify": "Pod 正常拉取无 ImagePullBackOff"
+      }
+    ],
+    "note": "跨节点真实生产 pull 必须配合法域名 + HTTPS TLS 证书，严禁在节点 containerd 批量塞 insecure-registries！",
+    "footer": "对齐第 17 册 2.3 / 4.4 节：端到端 Harbor 安全供应链实操闭环"
+  }
+]

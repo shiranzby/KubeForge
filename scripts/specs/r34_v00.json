@@ -1,0 +1,1371 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "00e_portal_overview_webui.png",
+    "title": "KubeForge 在线课程门户 5 标签顶栏与首页总览导览",
+    "subtitle": "5 大顶栏标签页一站式串联项目总览、系统架构、集群规格、24 册 (00-23) 实战教程与面试题库",
+    "tag": "门户导览",
+    "url": "https://sre.shydev.cc.cd/#home",
+    "app_name": "KubeForge · 企业级云原生与 SRE 门户",
+    "header_badge": "5 标签页导航",
+    "theme": "light",
+    "accent": "sky",
+    "sidebar": [
+      "*项目总览 (#home)",
+      "系统架构 (#arch)",
+      "集群规格 (#sizing)",
+      "实战教程 (#course)",
+      "面试题库 (#interview)"
+    ],
+    "breadcrumbs": "项目总览 (#home) / 顶栏 5 标签导航与 5 阶段学习路线",
+    "kpis": [
+      {
+        "label": "云原生全栈分层",
+        "value": "7 层",
+        "sub": "L1 底座 -> L7 AI",
+        "accent": "sky"
+      },
+      {
+        "label": "核心生产级组件",
+        "value": "24 个",
+        "sub": "微服务/中间件/APM",
+        "accent": "blue"
+      },
+      {
+        "label": "体系化实战教程",
+        "value": "24 册",
+        "sub": "00 总纲 + 01-23",
+        "accent": "emerald"
+      },
+      {
+        "label": "界面导览与真题",
+        "value": "256 题",
+        "sub": "519 张图解与实拍",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "cards",
+        "title": "5 大门户模块入口（与顶栏标签页一一对应）",
+        "cards": [
+          {
+            "title": "项目总览 #home",
+            "sub": "七层蓝图与学习路径",
+            "status": "默认首屏入口",
+            "accent": "sky"
+          },
+          {
+            "title": "系统架构 #arch",
+            "sub": "组件职责与 5 条数据流",
+            "status": "点击节点查详情",
+            "accent": "violet"
+          },
+          {
+            "title": "集群规格 #sizing",
+            "sub": "配额/内存/IP 在线试算",
+            "status": "生成启停命令",
+            "accent": "emerald"
+          },
+          {
+            "title": "实战教程 #course",
+            "sub": "24 册 (00-23) 阅读器",
+            "status": "三栏锁定阅读",
+            "accent": "blue"
+          },
+          {
+            "title": "面试题库 #interview",
+            "sub": "高频追问与遮罩自测",
+            "status": "可跳回原分册",
+            "accent": "amber"
+          },
+          {
+            "title": "全局搜索 Ctrl+K",
+            "sub": "跨册直达术语与故障",
+            "status": "支持 Ceph/403",
+            "accent": "slate"
+          }
+        ]
+      },
+      {
+        "kind": "topology",
+        "title": "首页 5 阶段学习路线速览（点击筛选对应分册）",
+        "nodes": [
+          {
+            "label": "STAGE 01 · 01-05",
+            "sub": "云底座与弹性集群\nVPC/IAM/GKE",
+            "accent": "emerald"
+          },
+          {
+            "label": "STAGE 02 · 06-12",
+            "sub": "SRE 核心闭环\n微服务/GitOps/监控",
+            "accent": "blue"
+          },
+          {
+            "label": "STAGE 03 · 13-15",
+            "sub": "CNI · Ceph · MQ\nFlannel/Rook/Kafka",
+            "accent": "amber"
+          },
+          {
+            "label": "STAGE 04-05",
+            "sub": "16-23 网格/ELFK\nAPM/LLM/面试",
+            "accent": "violet"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "url",
+        "title": "门户在线地址与 Hash 路由",
+        "text": "打开 #home 进入总览页，切换 #arch、#sizing、#course 或 #interview 时地址栏同步更新，可随时收藏书签直达。",
+        "action": "浏览器访问 sre.shydev.cc.cd/#home"
+      },
+      {
+        "zone": "sidebar",
+        "title": "5 标签页主导航（示意图侧栏映射）",
+        "text": "实际站点为顶部居中 5 标签胶囊导航（侧栏仅作导览示意），覆盖项目总览、系统架构、集群规格、实战教程与面试题库。",
+        "action": "先看总览再切系统架构与实战教程"
+      },
+      {
+        "zone": "kpi",
+        "title": "核心工程口径速查条",
+        "text": "首屏 4 张指标卡动态汇总 7 层分层、24 个核心组件、24 册教程与 256 道真题（519 张图解与实拍）。",
+        "action": "核对实验档位再进入上云步骤"
+      },
+      {
+        "zone": "panel:0",
+        "title": "三条学习路线与七层能力矩阵",
+        "text": "首页已移除旧版章节直达卡，改为三条分层学习路线与七层真实踩坑对照表，一键直达阅读或弹窗沙盘。",
+        "action": "点击任意卡片或按 Ctrl+K 检索"
+      },
+      {
+        "zone": "panel:1",
+        "title": "五阶段路线条筛选分册",
+        "text": "点击 STAGE 01-05 任一卡片直接进入书籍目录并筛选对应阶段分册（V1-V4 为演进里程碑，见 §10）。",
+        "action": "点击阶段卡片筛选必学分册"
+      }
+    ],
+    "note": "第一次打开先按「项目总览 → 系统架构 → 集群规格 → 实战教程」顺序逛 3 分钟，建立全局地图再敲命令。",
+    "footer": "KubeForge 第 00 册 · 门户导览示意图（5 标签页信息架构与真实仓库资源口径一致）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "00f_pano_modal_interaction_webui.png",
+    "title": "阅读器内一键「弹出架构沙盘」弹窗与节点详情导览",
+    "subtitle": "在实战教程里点击 #pano-modal:all 链接即可悬浮打开七层沙盘，切流向、查考点且不丢失当前阅读位置",
+    "tag": "交互沙盘",
+    "url": "https://sre.shydev.cc.cd/#course",
+    "app_name": "KubeForge 架构沙盘弹窗 · #pano-modal:all",
+    "header_badge": "ESC 关闭不丢滚动",
+    "theme": "dark",
+    "accent": "violet",
+    "breadcrumbs": "第 00 册阅读中  /  悬浮层：七层全景沙盘  /  当前高亮：全部总线 (all)",
+    "panels": [
+      {
+        "kind": "cards",
+        "title": "弹窗内 6 档切换（1 总览 + 5 流向）",
+        "cards": [
+          {
+            "title": "七层全景总览",
+            "sub": "L1-L7 全量 33 节点",
+            "status": "MODE: ALL",
+            "accent": "sky"
+          },
+          {
+            "title": "流量与网格流",
+            "sub": "Gateway/Canary/Istio",
+            "status": "TRAFFIC",
+            "accent": "violet"
+          },
+          {
+            "title": "CI/CD 与 GitOps",
+            "sub": "Jenkins/Tekton/Argo",
+            "status": "CICD",
+            "accent": "emerald"
+          },
+          {
+            "title": "指标·日志·APM",
+            "sub": "Prom/Loki/ELFK/SW",
+            "status": "OBS",
+            "accent": "cyan"
+          },
+          {
+            "title": "Ceph 存储 I/O",
+            "sub": "RBD/CephFS/RGW",
+            "status": "STORAGE",
+            "accent": "amber"
+          },
+          {
+            "title": "LLM 诊断流",
+            "sub": "Ollama/rule fallback",
+            "status": "AI",
+            "accent": "rose"
+          }
+        ]
+      },
+      {
+        "kind": "topology",
+        "title": "沙盘主画布示意图（点击任意组件节点打开下方详情抽屉）",
+        "nodes": [
+          {
+            "label": "Gateway / Istio",
+            "sub": "L4 入口与网格\n90/10 · mTLS",
+            "accent": "violet"
+          },
+          {
+            "label": "kubeforge-go",
+            "sub": "L3 核心 API\nHPA 2..5 · v2.2",
+            "accent": "amber"
+          },
+          {
+            "label": "Rook-Ceph",
+            "sub": "L2 分布式存储\n3x20G 裸盘",
+            "accent": "emerald"
+          },
+          {
+            "label": "SkyWalking / Loki",
+            "sub": "L6 可观测追踪\ntrace_id 关联",
+            "accent": "cyan"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "节点点击详情面板示例（已选中：kubeforge-go v2.2.0）",
+        "headers": [
+          "详情字段",
+          "当前组件值",
+          "面试速记提示"
+        ],
+        "rows": [
+          [
+            "生活类比",
+            "综合体中央厨房调度台",
+            "承接流量并统筹缓存/队列/AI"
+          ],
+          [
+            "仓库路径",
+            "app-go/cmd/server/main.go",
+            "零重型外部依赖，镜像 < 8MB"
+          ],
+          [
+            "关联分册",
+            "第 06 / 09 / 15 / 21 / 22 册",
+            "覆盖探针、指标、追踪与诊断"
+          ],
+          [
+            "高频考点",
+            "liveness 与 readiness 隔离",
+            "严禁存活探针耦合 Redis"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "url",
+        "title": "保持 #course 阅读上下文",
+        "text": "弹窗直接悬浮在阅读器之上，不会整页跳离 #course；阅读 24 册 (00-23) 任意一页遇到组件疑问都可随开随看。",
+        "action": "点击正文中的 #pano-modal:all 链接"
+      },
+      {
+        "zone": "header",
+        "title": "一键关闭恢复原滚动行",
+        "text": "按键盘 ESC 或点弹窗右上角关闭按钮后，背景阅读器严格停留在刚才读到的那一段，无需重新翻找进度。",
+        "action": "按 ESC 或点击遮罩空白处返回"
+      },
+      {
+        "zone": "card:0:0",
+        "title": "切换 5 条动态虚线数据流",
+        "text": "6 个切换标签包含「1 个全景总览 + 5 条动态发光数据流」，点击任意流向高亮对应总线。",
+        "action": "逐个切换标签页对照正文 4.1-4.5"
+      },
+      {
+        "zone": "topo:1:1",
+        "title": "点击组件节点弹出详情",
+        "text": "每个组件卡片均可点击交互，实时展示所属层级、优先级（P0/P1/P2）及与其他层级的上下游依赖关系。",
+        "action": "单击 kubeforge-go 等任意节点"
+      },
+      {
+        "zone": "panel:2",
+        "title": "四要素详情卡片（可直接背诵）",
+        "text": "详情框同时给出生活类比、真实源码路径、关联册号与高频面试坑点，把一张静态大图变成可查询的学习字典。",
+        "action": "记下仓库路径后打开对应文件核对"
+      }
+    ],
+    "note": "阅读第 00 册第四节五大流时，配合 #pano-modal:all 逐个切换流向标签，理解速度远超死记文字。",
+    "footer": "KubeForge 第 00 册 · 阅读器悬浮沙盘交互导览（#pano-modal:all 保持原阅读位置）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "00g_shydoc_reader_layout_webui.png",
+    "title": "三栏锁定书籍阅读器界面导览（左目录 / 中正文 / 右大纲）",
+    "subtitle": "类似 ShyDoc 书籍排版：左右双栏 Sticky 锁定不动，中栏长文顺畅滚动且支持实时卡片搜索与高亮定位",
+    "tag": "阅读器导览",
+    "url": "https://sre.shydev.cc.cd/#course",
+    "app_name": "KubeForge 实战教程 · 三栏锁定阅读器",
+    "header_badge": "24 册 (00-23)",
+    "theme": "light",
+    "accent": "blue",
+    "sidebar": [
+      "*00 总架构设计蓝图",
+      "01 GCP 赠金与防扣费",
+      "02 VPC 网络与防火墙",
+      "03 IAM 与 RBAC 双层",
+      "04 管理机与 AR 镜像",
+      "05 GKE 集群与休眠",
+      "06 三层微服务架构",
+      "07 网关与灰度发布",
+      "08 CI/CD 与 GitOps"
+    ],
+    "breadcrumbs": "返回书库  ›  第 00 册：企业级云原生全栈项目总架构设计  ·  已读 4 / 24 册",
+    "panels": [
+      {
+        "kind": "query",
+        "title": "顶栏工具条与章内实时搜索（同时支持书库卡片搜索）",
+        "query": "关键词检索：Rook-Ceph / NetworkPolicy / 403 / OOMKilled",
+        "result_lines": [
+          "匹配 [第 00 册 §4.4] 数据流 ④：Rook-Ceph 裸盘 I/O（须 UBUNTU_CONTAINERD）",
+          "匹配 [第 00 册 §14]  常见误区 #3：COS 缺 rbd 内核模块必挂，不可直接安装",
+          "匹配 [书库卡片过滤] 输入关键词即时筛出关联分册（如第 14 册存储专题）"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "中栏正文阅读区（可拖拽左右边缘调宽 · 支持字号切换与导出 .md）",
+        "headers": [
+          "区块位置",
+          "交互能力",
+          "新手推荐用法"
+        ],
+        "rows": [
+          [
+            "左栏：分册目录树",
+            "Sticky 锁定 · 按阶段分组",
+            "00→12 主干通关，13→23 按需跃迁"
+          ],
+          [
+            "中栏：图文正文区",
+            "宽屏拖拽 / 代码一键复制",
+            "大图单击放大，看清红框标注"
+          ],
+          [
+            "右栏：本章大纲",
+            "Scroll-Spy 滚动高亮跟随",
+            "长册阅读时一键跳回 §5/§7"
+          ],
+          [
+            "右栏：进度卡片",
+            "本地记忆已读册数百分比",
+            "每学完一册点「标记本册已读」"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "右侧锁定大纲预览（随正文滚动自动高亮当前 H2/H3）",
+        "lines": [
+          "  一、为什么需要这本总架构册？",
+          "  二、七层企业级云原生全栈总架构全景图",
+          "  四、五大核心端到端数据流深潜",
+          "> 五、三档弹性规格、配额与 lab_profile.sh   [当前所在小节]",
+          "  六、九大架构选型决策记录（ADR 迷你版）",
+          "  十一、全套 24 册 (00-23) 课程全景学习地图"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "header",
+        "title": "书库 24 册状态总标",
+        "text": "顶部工具栏集成「返回书库 / 章内搜索 / 字号档位 / 导出 .md / 打印 PDF」五个按钮，桌面端与移动端自适应。",
+        "action": "切到舒适字号或点击导出 .md 离线复习"
+      },
+      {
+        "zone": "sidebar",
+        "title": "左栏：跨册目录树（锁定不滚走）",
+        "text": "左侧按 24 册 (00-23) 列出所有篇章并高亮当前阅读册，往下读几千字也能随时切去相邻分册对照命令。",
+        "action": "单击左栏任意册号瞬间切章"
+      },
+      {
+        "zone": "query:0",
+        "title": "书库卡片搜索 + 章内高亮",
+        "text": "在书库页按主题/关键词过滤卡片；进入正文后使用顶栏「章内搜索高亮」直接定位报错码、端口或参数名。",
+        "action": "输入 403 或 10088 回车跳转"
+      },
+      {
+        "zone": "panel:1",
+        "title": "中栏：舒适长文与左右拖拽调宽",
+        "text": "正文左右边缘带隐藏式拖拽手柄，可在宽屏显示器上自由加宽表格与架构图；点击「标记本册已读」记录进度。",
+        "action": "拖动正文边线调出最佳行宽"
+      },
+      {
+        "zone": "panel:2",
+        "title": "右栏：大纲 Scroll-Spy 锁定",
+        "text": "右侧大纲与阅读进度卡片固定在视口内，随滚动实时高亮当前章节标题；手机端则收起为底部/顶部抽屉按钮。",
+        "action": "点标题直跳 §5 / §9 / §16"
+      }
+    ],
+    "note": "配合「书库卡片搜索 + 三栏锁定目录 + 章内高亮」，查找任意一条 kubectl 命令或故障复盘不超过 5 秒。",
+    "footer": "KubeForge 第 00 册 · 三栏锁定书籍阅读器界面导览（对齐 index.html 阅读器结构）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "00h_master_mgr_2worker_placement.png",
+    "title": "24 个全栈组件在 1 托管 Master + 1 k8s-mgr + 2 Worker 节点的完整分层放置图",
+    "subtitle": "对齐 docs/architecture.md：区分控制面、外部运维机、软反亲和无状态副本、绑定磁盘有状态分片与 7 个全节点 DaemonSets",
+    "tag": "物理放置拓扑",
+    "ingress_bar": "南北公网入口：Gateway / LB (:80/:443，区域 IP 4/4 上限)    |    管理面零公网暴露：k8s-mgr 经 SSH -L 隧道转发 10088/8080/13000/18443/19090",
+    "columns": [
+      {
+        "title": "托管 Master",
+        "role": "Google 全托管 · Zonal 单区",
+        "spec": "免费额度 $74.40/月 · 不可 SSH",
+        "accent": "slate",
+        "badge": "1 托管控制面",
+        "groups": [
+          {
+            "label": "API / 调度 / 托管状态",
+            "accent": "slate",
+            "pods": [
+              {
+                "name": "kube-apiserver",
+                "meta": "TLS :443 · gke-gcloud-auth-plugin",
+                "accent": "slate"
+              },
+              {
+                "name": "etcd (托管多副本)",
+                "meta": "0 节点休眠保留 NS/CRD/RBAC/Argo",
+                "accent": "slate"
+              },
+              {
+                "name": "scheduler / controller",
+                "meta": "Pod 调度 / HPA / ReplicaSet 调谐",
+                "accent": "sky"
+              },
+              {
+                "name": "GKE Gateway 控制器",
+                "meta": "VPC Alias IP & NEG 直达 Pod",
+                "accent": "violet"
+              }
+            ]
+          },
+          {
+            "label": "审计与运维边界",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "Cloud Audit Log",
+                "meta": "替代 SSH Master 查看控制面事件",
+                "accent": "blue"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "托管 etcd 持久化卷 (Google 维护)",
+          "控制面升级与证书自动轮转"
+        ]
+      },
+      {
+        "title": "k8s-mgr",
+        "role": "集群外独立运维 VM",
+        "spec": "e2-medium 2C/4G · 不入节点池",
+        "accent": "blue",
+        "badge": "1 运维跳板",
+        "groups": [
+          {
+            "label": "Docker 后台 (不占 GKE 内存)",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "Jenkins LTS",
+                "meta": "127.0.0.1:8080 · V1/V2 CI 构建",
+                "accent": "blue"
+              },
+              {
+                "name": "Kuboard v3",
+                "meta": "127.0.0.1:10088 (避 10080 拦截)",
+                "accent": "sky"
+              }
+            ]
+          },
+          {
+            "label": "CLI 工具链与隧道中枢",
+            "accent": "cyan",
+            "pods": [
+              {
+                "name": "gcloud/kubectl/helm",
+                "meta": "加 trivy/yq · 统一发布与巡检",
+                "accent": "cyan"
+              },
+              {
+                "name": "SSH -L 端口转发中枢",
+                "meta": "Grafana :13000 / Argo :18443",
+                "accent": "emerald"
+              },
+              {
+                "name": "进阶端口按需转发",
+                "meta": "Harbor :18085 / Rancher :18444",
+                "accent": "violet"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "30GB pd-standard 系统盘 (~$1.2/月)",
+          "jenkins_home & kuboard_data 卷"
+        ]
+      },
+      {
+        "title": "worker-node-1",
+        "role": "default-pool · Spot 节点 A",
+        "spec": "UBUNTU 24.04 · 4C16G / 8C32G",
+        "accent": "emerald",
+        "badge": "Worker A",
+        "groups": [
+          {
+            "label": "反亲和无状态 / 网关 / 网格",
+            "accent": "violet",
+            "pods": [
+              {
+                "name": "frontend / go (副本 A)",
+                "meta": "软 podAntiAffinity · :8080",
+                "accent": "amber"
+              },
+              {
+                "name": "ingress-nginx / istiod",
+                "meta": "LB :80/:443 · Kiali :20001",
+                "accent": "violet"
+              },
+              {
+                "name": "shc-operator",
+                "meta": "Go CRD 控制器 · 15s 调谐",
+                "accent": "amber"
+              }
+            ]
+          },
+          {
+            "label": "有状态分片 / 存储 / AI",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "rook-ceph-osd-0 / osd-2",
+                "meta": "BlueStore · Ceph Dash :17000",
+                "accent": "emerald"
+              },
+              {
+                "name": "rabbitmq-0/2 · kafka-0/2",
+                "meta": "AMQP :5672 / UI :15672 / :9092",
+                "accent": "amber"
+              },
+              {
+                "name": "loki-0 · ollama 0.5b",
+                "meta": "PLG 日志 + LLM :11434/:18090",
+                "accent": "rose"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "50GB pd-standard 节点系统盘",
+          "/dev/sdb + /dev/sdc (20G x2 裸盘)",
+          "loki 5Gi PVC · ollama 5Gi PVC"
+        ]
+      },
+      {
+        "title": "worker-node-2",
+        "role": "default-pool · Spot 节点 B",
+        "spec": "UBUNTU 24.04 · 4C16G / 8C32G",
+        "accent": "emerald",
+        "badge": "Worker B",
+        "groups": [
+          {
+            "label": "反亲和无状态 / 交付 / 治理",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "frontend / go (副本 B)",
+                "meta": "单节点回收无损切换 · HPA 2..5",
+                "accent": "amber"
+              },
+              {
+                "name": "argocd · tekton",
+                "meta": "GitOps :18443 · UI :19097",
+                "accent": "blue"
+              },
+              {
+                "name": "harbor · cert-mgr+rancher",
+                "meta": "仓 :18085 · 多集群 :18444",
+                "accent": "blue"
+              }
+            ]
+          },
+          {
+            "label": "有状态分片 / 观测 / APM",
+            "accent": "cyan",
+            "pods": [
+              {
+                "name": "rook-ceph-osd-1 · redis-0",
+                "meta": "RBD/CephFS/RGW · Redis :6379",
+                "accent": "emerald"
+              },
+              {
+                "name": "rabbitmq-1 · zk-0 · kafka-1",
+                "meta": "ZK :2181 · 消息集群高可用分片",
+                "accent": "amber"
+              },
+              {
+                "name": "es-0 · pinpoint · sw-oap",
+                "meta": "Kibana :15601 · APM :18088/:18089",
+                "accent": "cyan"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "50GB pd-standard 节点系统盘",
+          "/dev/sdb (20G Rook OSD 裸盘)",
+          "Redis AOF / ES / Prom/Grafana 卷"
+        ]
+      }
+    ],
+    "daemonsets": [
+      {
+        "name": "kube-proxy",
+        "meta": "Svc 转发 / UDP 53",
+        "accent": "slate"
+      },
+      {
+        "name": "calico-node",
+        "meta": "BGP 179 / NetPol",
+        "accent": "emerald"
+      },
+      {
+        "name": "csi-gce-pd-node",
+        "meta": "GCE 云盘挂载",
+        "accent": "sky"
+      },
+      {
+        "name": "rook-ceph-csi",
+        "meta": "RBD / CephFS 挂载",
+        "accent": "emerald"
+      },
+      {
+        "name": "node-exporter",
+        "meta": "主机 CPU/内存指标",
+        "accent": "cyan"
+      },
+      {
+        "name": "grafana-alloy",
+        "meta": "PLG 日志采集",
+        "accent": "cyan"
+      },
+      {
+        "name": "filebeat",
+        "meta": "ELFK 日志采集",
+        "accent": "cyan"
+      }
+    ],
+    "bottom_compare": "规格口径：standard = 2xe2-standard-2 (4C/16G, ~11.8G 可分配, ~$0.04/h)  |  fullstack = 2xn2-standard-4 (8C/32G, ~26.5G 可分配, ~$0.08/h)",
+    "note": "全部 24 组件常驻工作集约 22-26 GiB；日常用 standard 按节启停 Profile，严守 us-central1 区域公网 IP 4/4 配额。",
+    "footer": "KubeForge 第 00 册 · 完整分层放置总图（Prometheus :19090 / Alertmanager :19093 / Grafana :13000 随 Profile 运行）"
+  },
+  {
+    "type": "step_guide",
+    "output": "00i_request_traffic_flow_step.png",
+    "title": "一笔浏览器请求穿过 L4 → L3 → L2 → L6 → L7 的 4 步追踪图",
+    "subtitle": "对照第 00 册 §4.1：带着同一把 W3C traceparent / X-Trace-ID，看清请求如何路由、加密、落盘与诊断",
+    "tag": "4 步请求追踪",
+    "layout": "1x4",
+    "card_height": 292,
+    "steps": [
+      {
+        "num": 1,
+        "title": "入口网关灰度分流",
+        "badge": "L4 网关",
+        "accent": "violet",
+        "where": "Gateway API / NGINX Ingress",
+        "desc": "请求携带 X-Canary 与 traceparent 进入 :443。按 Header > Cookie > 90/10 权重路由，静态路径转前端 Nginx，/api 转后端。",
+        "cmd": "GET /api/items\nX-Canary: always",
+        "verify": "命中 v2 Canary 副本"
+      },
+      {
+        "num": 2,
+        "title": "网格加密与服务调用",
+        "badge": "L3 + L2",
+        "accent": "amber",
+        "where": "Istio Envoy -> Go -> Redis",
+        "desc": "Envoy Sidecar 建立 STRICT mTLS 加密转发。kubeforge-go 提取 trace_id 后经 Calico NetPol 白名单与 GCE/Ceph 卷读写缓存。",
+        "cmd": "extractTraceID()\nTCP :6379 RESP2",
+        "verify": "响应头回显 X-Trace-ID"
+      },
+      {
+        "num": 3,
+        "title": "指标日志与调用链",
+        "badge": "L6 可观测",
+        "accent": "cyan",
+        "where": "Prom / Loki / ELFK / APM",
+        "desc": "响应同时产出 RED 时序指标与含 trace_id 的 JSON stdout 日志。Alloy 推 Loki，Filebeat 经 Kafka 削峰进 ES，sw8 送 APM。",
+        "cmd": "{\"trace_id\":\"4bf9...\",\n \"status\":200}",
+        "verify": "3 分钟同屏锁定慢跨度"
+      },
+      {
+        "num": 4,
+        "title": "告警触发 AI 处方",
+        "badge": "L7 AIOps",
+        "accent": "rose",
+        "where": "Alertmanager -> Ollama",
+        "desc": "若 5xx 飙升或发生 Exit 137 OOM，告警事件送入 /api/ai/diagnose，调 Ollama qwen2.5:0.5b（离线走规则兜底）输出中文建议。",
+        "cmd": "POST /api/ai/diagnose\n{pod, reason, events}",
+        "verify": "人工审批后再执行修复"
+      }
+    ],
+    "note": "面试被问「请求 502 怎么查」时，顺着 L4 → L3 → L2 → L6 → L7 这 4 步逐层排，逻辑清晰且不遗漏任何组件。",
+    "footer": "KubeForge 第 00 册 · §4.1 请求全链路追踪与 extractTraceID() 源码契约对照"
+  },
+  {
+    "type": "arch_flow",
+    "output": "00j_cicd_gitops_flow_guide.png",
+    "title": "Git 提交到 Argo CD 漂移自愈的双 CI/CD 流水线对比图",
+    "subtitle": "路线 A（传统存量 Jenkins）与路线 B（原生无特权 Tekton+Kaniko）共享质量门禁，统一移交 Argo CD Pull 同步",
+    "tag": "双流水线对比",
+    "row_gap": 74,
+    "rows": [
+      {
+        "label": "路线 A\nJenkins LTS\n(传统插件)",
+        "accent": "blue",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "j1",
+            "title": "Git Push 源码仓",
+            "badge": "触发源",
+            "body": "开发者提交 app-go 变更\nWebhook 自动触发构建\n不接触生产集群凭据",
+            "accent": "slate",
+            "num": 1
+          },
+          {
+            "id": "j2",
+            "title": "Jenkins 5 阶段",
+            "badge": "k8s-mgr :8080",
+            "body": "跑单测 + Trivy 高危阻断\n常见旧法易挂 docker.sock\nV2 严禁持有 cluster-admin",
+            "accent": "blue",
+            "num": 2
+          },
+          {
+            "id": "j3",
+            "title": "AR/Harbor 仓",
+            "badge": "sha256",
+            "body": "推送不可变镜像摘要\n禁止覆写 latest 标签\nTrivy 复扫入库",
+            "accent": "violet",
+            "num": 3
+          },
+          {
+            "id": "j4",
+            "title": "更新 GitOps 仓",
+            "badge": "唯一真相源",
+            "body": "仅提交 values.yaml PR\n变更全量可审计\n不直接执行 kubectl apply",
+            "accent": "amber",
+            "num": 4
+          }
+        ]
+      },
+      {
+        "label": "路线 B\nTekton+Kaniko\n(K8s 原生)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "t1",
+            "title": "PipelineRun CRD",
+            "badge": "第 18 册",
+            "body": "每一步 Step 独立临时 Pod\n跑完即销毁弹性省资源\nDashboard :19097 看日志",
+            "accent": "emerald"
+          },
+          {
+            "id": "t2",
+            "title": "Kaniko 无特权构建",
+            "badge": "零守护进程",
+            "body": "用户态直接打镜像推仓\n彻底杜绝特权逃逸风险\n通过 go test + Trivy 门禁",
+            "accent": "emerald",
+            "highlight": true
+          },
+          {
+            "id": "t3",
+            "title": "Argo CD",
+            "badge": "Pull 自愈",
+            "body": "持续对比 Git 期望与实际\n手工改副本秒标 OutOfSync\nselfHeal 自动拉回稳态",
+            "accent": "sky",
+            "highlight": true,
+            "num": 5
+          },
+          {
+            "id": "t4",
+            "title": "GKE 滚动更新",
+            "badge": "秒级回滚",
+            "body": "按新 Digest 平滑替换 Pod\n出故障执行 git revert\n无需重跑 CI 构建",
+            "accent": "emerald",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "j1",
+        "to": "j2",
+        "label": "Webhook"
+      },
+      {
+        "from": "j2",
+        "to": "j3",
+        "label": "推 Digest"
+      },
+      {
+        "from": "j3",
+        "to": "j4",
+        "label": "改 YAML"
+      },
+      {
+        "from": "j1",
+        "to": "t1",
+        "label": "原生触发",
+        "color": "#059669"
+      },
+      {
+        "from": "t1",
+        "to": "t2",
+        "label": "Workspace"
+      },
+      {
+        "from": "t2",
+        "to": "j3",
+        "label": "免特权推送",
+        "color": "#059669"
+      },
+      {
+        "from": "j4",
+        "to": "t3",
+        "label": "Pull 检测",
+        "color": "#0284c7"
+      },
+      {
+        "from": "t3",
+        "to": "t4",
+        "label": "自动同步",
+        "color": "#059669"
+      }
+    ],
+    "note": "CI 只负责「测、扫、打包、改 Git」，CD（Argo CD）才负责「拉取收敛与漂移自愈」——权限最小化与秒级回滚的黄金拆分。",
+    "footer": "KubeForge 第 00 册 · §4.2 双 CI/CD 路线对比（第 08 册 Jenkins+Argo CD / 第 17 册 Harbor / 第 18 册 Tekton+Kaniko）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "00k_observability_dual_track_flow.png",
+    "title": "可观测双轨日志与全链路 APM 选型对比（PLG vs ELFK vs APM）",
+    "subtitle": "不是把三套全塞进一个命名空间打架，而是按资源预算、全文检索与代码级追踪需求做理性架构取舍",
+    "tag": "选型对比矩阵",
+    "columns": [
+      {
+        "title": "轻量 PLG（Alloy + Loki）",
+        "sub": "第 09 册 · 指标日志同屏首选",
+        "accent": "emerald",
+        "badge": "Core 默认",
+        "recommended": true,
+        "items": [
+          {
+            "k": "核心链路",
+            "v": "Alloy DaemonSet 采集 JSON stdout → Loki 仅索引低基数标签（namespace/app/level）→ Grafana 联动查询。"
+          },
+          {
+            "k": "资源开销（本仓实测）",
+            "v": "含核心栈 requests 约 3.2 GiB（含 Prom/Grafana 512Mi）；Loki 单盘 5 GiB PVC 即可稳定运行。"
+          },
+          {
+            "k": "检索语法与优势",
+            "v": "LogQL 与 PromQL 无缝同屏，点开 5xx 曲线直跳错误日志；成本极低，适合云原生中小团队。"
+          },
+          {
+            "k": "边界与避坑",
+            "v": "严禁把 request_id/user_id 设为 Label（基数爆炸）；不擅长超大规模复杂分词全文报表。"
+          }
+        ]
+      },
+      {
+        "title": "企业 ELFK 日志全栈",
+        "sub": "第 20 册 · 高并发削峰与全文检索",
+        "accent": "amber",
+        "badge": "按需 Profile",
+        "items": [
+          {
+            "k": "核心链路",
+            "v": "Filebeat → Kafka (kubeforge-logs 削峰保护 ES) → Logstash 解析脱敏 → Elasticsearch 8.15 → Kibana。"
+          },
+          {
+            "k": "资源开销（本仓实测）",
+            "v": "efk Profile requests 约 3.0 GiB / limits 6.3 GiB（叠加 Kafka 总需求达 5-8 GB+ RAM）。"
+          },
+          {
+            "k": "检索语法与优势",
+            "v": "倒排索引支持 KQL 任意字段毫秒全文检索与 BI 合规报表，高并发峰值靠 Kafka 缓冲防丢日志。"
+          },
+          {
+            "k": "边界与避坑",
+            "v": "JVM 内存与磁盘开销大，切勿替代 Prometheus 存高频时序指标；平时用 lab_profile.sh 按需启停。"
+          }
+        ]
+      },
+      {
+        "title": "全链路 APM 追踪双雄",
+        "sub": "第 21 册 · SkyWalking & Pinpoint",
+        "accent": "cyan",
+        "badge": "Full-Stack",
+        "items": [
+          {
+            "k": "核心链路",
+            "v": "SkyWalking 9.7 (OAP/UI :18088, 兼容 sw8/OTel)；Pinpoint 2.5 (字节码探针 + HBase/Web :18089)。"
+          },
+          {
+            "k": "资源开销（本仓实测）",
+            "v": "tracing Profile requests 约 3.6 GiB / limits 7.0 GiB，双 APM 全量压测建议切 fullstack (8C/32G)。"
+          },
+          {
+            "k": "检索语法与优势",
+            "v": "自动生成服务拓扑 ServerMap 与跨服务 Span 瀑布图，细到慢 SQL 与具体方法耗时定位。"
+          },
+          {
+            "k": "边界与避坑",
+            "v": "不替代主机 CPU/内存告警与全量审计日志；生产推荐统一接 OpenTelemetry 防厂商锁定。"
+          }
+        ]
+      }
+    ],
+    "note": "预算有限用 Prometheus + Loki；强合规全文检索上 ELFK；多跳慢调用定位接 SkyWalking / Pinpoint，统一用同一把 trace_id 串起三支柱！",
+    "footer": "KubeForge 第 00 册 · §4.3 与第七章实测资源开销对照（aligned with labs/07-efk-elfk & labs/08-tracing）"
+  },
+  {
+    "type": "step_guide",
+    "output": "00l_learner_3tracks_roadmap.png",
+    "title": "三条学习路线 30 天通关节奏卡片（零基础 / 求职冲刺 / 架构进阶）",
+    "subtitle": "对照第 00 册 §8.1 与 §10：不贪多死磕，先跑通可投递闭环拿到面试机会，再按目标岗位横向拉开差距",
+    "tag": "30 天学习路线",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "路线 A：零基础稳步通关线（30 天）",
+        "badge": "每天 1.5-2h",
+        "accent": "emerald",
+        "where": "第 00 → 12 册为主，13 → 22 按兴趣体验",
+        "desc": "W1 吃透 VPC/IAM/RBAC 与 GKE 休眠；W2 跑通 Nginx→Go→Redis、Argo CD 与 Loki；W3 体验 CNI/Ceph/中间件；W4 跑通 Tekton/Istio/LLM 并复盘。",
+        "cmd": "resume_lab.sh --chapter 01   # 起步用 standard 4C/16G",
+        "verify": "独立搭建集群 + 5 分钟白板演讲顺畅脱稿"
+      },
+      {
+        "num": 2,
+        "title": "路线 B：求职冲刺投递线（14 天出简历）",
+        "badge": "P0 优先投递",
+        "accent": "blue",
+        "where": "V1 (01-06/10) + V2 (08-09/11-12) + 面试篇",
+        "desc": "严格遵守「先投递再拔高」纪律！两周内拿下核心微服务、Gateway 90/10、Jenkins→Argo CD 自愈、Grafana RED/Loki 与 3 份 9 段式故障复盘。",
+        "cmd": "第 2 周末产出 V1+V2 STAR 简历，边投边补 P1/P2",
+        "verify": "可熟练拆解 AR 403 / Grafana OOM / 空端点"
+      },
+      {
+        "num": 3,
+        "title": "路线 C：企业架构进阶线（拔高技术上限）",
+        "badge": "P1 + P2 专题",
+        "accent": "violet",
+        "where": "第 13-22 册（按需插拔 lab_profile.sh）",
+        "desc": "聚焦企业面试深水区：Rook-Ceph 三合一裸盘、RabbitMQ 3 节点 & Kafka、手写 Go CRD Operator、Harbor/Rancher、Istio mTLS、ELFK/双 APM 与 LLM 诊断。",
+        "cmd": "lab_profile.sh up storage && lab_profile.sh up traffic",
+        "verify": "讲透 9 大 ADR 选型边界与双轨取舍理由"
+      },
+      {
+        "num": 4,
+        "title": "共同节奏护栏：周验收与省钱纪律",
+        "badge": "贯穿全程",
+        "accent": "amber",
+        "where": "本机 Git Bash / WSL 生命周期脚本",
+        "desc": "每学完一册立刻在阅读器点「标记本册已读」；每天下课强制执行隔夜休眠，跨周不用彻底销毁，避免拖延症与云端空烧赠金。",
+        "cmd": "bash scripts/pause_lab.sh --detach-lb   # 算力归 $0/h",
+        "verify": "全程信用卡实付 $0.00，作品集可随时复现"
+      }
+    ],
+    "note": "最致命的误区是「等 24 册 (00-23) 全背完再投简历」——完成路线 B 即可立即投递，用真实面试反馈倒逼路线 C。",
+    "footer": "KubeForge 第 00 册 · §8.1 30 天通关日程与 §10 四阶段演进纪律"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "00m_gcp_free_tier_cost_guard.png",
+    "title": "GCP Console 结算、预算护栏与 $0.00 账单监测页导览",
+    "subtitle": "对照第 00 册 §7.1 与第 01/11 册：盯紧赠金抵扣、区分免费额度与付费 SKU，并牢记预算告警不会自动停机",
+    "tag": "FinOps 护栏",
+    "url": "https://console.cloud.google.com/billing",
+    "app_name": "Google Cloud · 结算与预算护栏（k8s-learn-shy）",
+    "header_badge": "实付目标 $0.00",
+    "theme": "light",
+    "accent": "emerald",
+    "sidebar": [
+      "*概览（本月费用）",
+      "报告（按 SKU）",
+      "费用表 / 明细",
+      "奖励（赠金余额）",
+      "预算和上限（护栏）",
+      "账单导出（可选）"
+    ],
+    "breadcrumbs": "结算账号  /  k8s-learn-shy  /  费用汇总与 HKD 200 预算护栏监测",
+    "kpis": [
+      {
+        "label": "迎新赠金余额",
+        "value": "HK$2,351",
+        "sub": "剩余 100% · 自动抵扣",
+        "accent": "emerald"
+      },
+      {
+        "label": "开发者月度赠金",
+        "value": "HK$783.73",
+        "sub": "每月叠加可用额度",
+        "accent": "sky"
+      },
+      {
+        "label": "本月信用卡实付",
+        "value": "$0.00",
+        "sub": "费用减节省 = $0.00",
+        "accent": "emerald"
+      },
+      {
+        "label": "月度预算告警线",
+        "value": "200 HKD",
+        "sub": "50/80/100% 发邮件",
+        "accent": "amber"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "各运行模式小时账单与防超支巡检（us-central1 Spot）",
+        "headers": [
+          "运行模式",
+          "节点配置",
+          "估算/h (赠金扣)",
+          "停机动作"
+        ],
+        "rows": [
+          [
+            "已关停 / 0 节点休眠",
+            "仅 k8s-mgr 30G 盘",
+            "~$0.0017 / h",
+            "pause_lab.sh"
+          ],
+          [
+            "Minimal 零集群底座",
+            "k8s-mgr + kind",
+            "~$0.02 / h",
+            "停 VM 归零"
+          ],
+          [
+            "Standard 默认推荐",
+            "2xe2-std-2 4C/16G",
+            "~$0.04 / h",
+            "隔夜缩 0 台"
+          ],
+          [
+            "Full-Stack 全栈联调",
+            "2xe2-std-4 8C/32G",
+            "~$0.08 / h",
+            "down_gke.sh"
+          ]
+        ]
+      },
+      {
+        "kind": "form",
+        "title": "关键告警规则状态（Budget Alert 默认无硬停机熔断！）",
+        "fields": [
+          {
+            "k": "监控项目",
+            "v": "k8s-learn-shy（仅盯学习项目，隔离旧环境）",
+            "btn": "已绑定"
+          },
+          {
+            "k": "阈值策略",
+            "v": "50% (100 HKD) / 80% (160 HKD) / 100% (200 HKD)",
+            "btn": "邮件通知"
+          },
+          {
+            "k": "残留清理",
+            "v": "down_gke.sh + detach_gke_osd_disks.sh + cleanup_gcp_api.py",
+            "btn": "跨周必跑"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "url",
+        "title": "确认左上角项目与结算入口",
+        "text": "进入 Billing 控制台后先核对选中项目是 k8s-learn-shy，切勿误看或误改其他个人/公司项目账单。",
+        "action": "打开 Billing 控制台核对项目"
+      },
+      {
+        "zone": "nav:3",
+        "title": "查剩余赠金唯一入口：奖励",
+        "text": "GCP Billing REST API 不暴露赠金余额与到期日，核验迎新与月度赠金只能来网页左侧「奖励」页查看。",
+        "action": "点「奖励」确认可用百分比与到期日"
+      },
+      {
+        "zone": "kpi",
+        "title": "盯紧「费用 − 节省 = $0.00」",
+        "text": "注意账单统计最长有 24 小时延迟；今天刚跑完集群立刻刷新显示 $0.00 并不代表没烧赠金，必须靠脚本主动停机。",
+        "action": "结合「报告」页按 SKU 排查磁盘/LB"
+      },
+      {
+        "zone": "panel:0",
+        "title": "三档规格耗时对比（约 300+ 轮）",
+        "text": "约 HK$3,134 总赠金在 standard (4C/16G) 下每次 3 小时实验仅约 $0.18，足够把 24 册 (00-23) 反复练上百轮。",
+        "action": "学完即跑 pause_lab.sh 或 down_gke.sh"
+      },
+      {
+        "zone": "field:1:1",
+        "title": "核心防坑：Budget 不会自动停机",
+        "text": "达到 100% 阈值默认只发邮件预警，绝无自动关停熔断！真正零残留靠 down_gke.sh 卸载 LB/PVC/裸盘并跑清理脚本。",
+        "action": "跨周执行 down_gke + cleanup_api"
+      }
+    ],
+    "note": "绝对不能把 Budget Alert 当自动断电开关；养成「隔夜 pause_lab.sh、跨周 down_gke.sh + cleanup_gcp_api.py」铁律。",
+    "footer": "KubeForge 第 00 册 · GCP 结算与 FinOps 护栏导览示意图（赠金数据脱敏对齐 01b 实拍与第 01/11 册）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "00n_kubeadm_to_gke_3plus1plus3.png",
+    "title": "自建 kubeadm (3+1+3) 与 GKE (1+1+2) 角色 1:1 对照放置图",
+    "subtitle": "面试高频追问「离线机房自建怎么迁到公有云」：把 3 Master + 1 Ops + 3 Worker 精确映射到托管 GKE 拓扑",
+    "tag": "1:1 迁云对照",
+    "ingress_bar": "左半区：离线机房自建 kubeadm 企业拓扑 (7 台主机：3 Master + 1 Ops + 3 Worker)   <--->   右半区：GCP GKE 实战拓扑 (1 托管 Master + 1 k8s-mgr + 2 Worker)",
+    "columns": [
+      {
+        "title": "自建 3 Master",
+        "role": "kubeadm 控制面高可用",
+        "spec": "master-1 / master-2 / master-3",
+        "accent": "slate",
+        "badge": "自建 x3",
+        "groups": [
+          {
+            "label": "高可用接入与奇数仲裁",
+            "accent": "slate",
+            "pods": [
+              {
+                "name": "Keepalived + HAProxy",
+                "meta": "漂移 VIP :6443 · 负载均衡 APIServer",
+                "accent": "slate"
+              },
+              {
+                "name": "etcd 3 节点奇数仲裁",
+                "meta": "容忍 1 台宕机 · 自管 etcdctl 快照",
+                "accent": "slate"
+              },
+              {
+                "name": "apiserver / scheduler / cm",
+                "meta": "静态 Pod · 自管证书续期轮换",
+                "accent": "blue"
+              }
+            ]
+          },
+          {
+            "label": "运维成本提示",
+            "accent": "rose",
+            "pods": [
+              {
+                "name": "SSH 登录 Master 排障",
+                "meta": "需自管 OS 补丁/备份与安全加固",
+                "accent": "rose"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "3 份独立 SSD etcd 数据目录",
+          "异地定时 etcd snapshot 备份"
+        ]
+      },
+      {
+        "title": "GKE 1 托管 Master",
+        "role": "1:1 对应左侧 3 Master",
+        "spec": "Zonal 免费 $74.40/月 · 免维 etcd",
+        "accent": "sky",
+        "badge": "云托管 x1",
+        "groups": [
+          {
+            "label": "Google 全托管替代",
+            "accent": "sky",
+            "pods": [
+              {
+                "name": "托管 API Endpoint :443",
+                "meta": "gke-gcloud-auth-plugin 短期令牌",
+                "accent": "sky"
+              },
+              {
+                "name": "托管 etcd 与证书轮转",
+                "meta": "0 节点休眠完整保留集群状态",
+                "accent": "emerald"
+              },
+              {
+                "name": "cloud-controller-mgr",
+                "meta": "原生对接 VPC Alias IP 与 NEG",
+                "accent": "violet"
+              }
+            ]
+          },
+          {
+            "label": "运维边界变化",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "Cloud Audit Log",
+                "meta": "不可 SSH Master，看云端审计日志",
+                "accent": "blue"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "免自备 etcd 盘 (云厂商 SLA 托管)",
+          "阿里云 ACK Pro / EKS 概念完全互通"
+        ]
+      },
+      {
+        "title": "1 Ops ↔ k8s-mgr",
+        "role": "独立管理机 1:1 对应",
+        "spec": "不入节点池 · 隔离控制权限",
+        "accent": "blue",
+        "badge": "两端均为 1",
+        "groups": [
+          {
+            "label": "共同职能（几乎原样搬迁）",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "堡垒机 / CLI 跳板",
+                "meta": "kubectl / helm / trivy / yq 工具链",
+                "accent": "blue"
+              },
+              {
+                "name": "Jenkins LTS (:8080)",
+                "meta": "离线接 GitLab，云端接 GitOps 仓",
+                "accent": "blue"
+              },
+              {
+                "name": "Kuboard v3 (:10088)",
+                "meta": "规避 Chrome 10080 · 双 SA 巡检",
+                "accent": "sky"
+              }
+            ]
+          },
+          {
+            "label": "镜像仓库差异",
+            "accent": "violet",
+            "pods": [
+              {
+                "name": "Harbor ↔ Artifact Reg",
+                "meta": "机房自建 Harbor / 云端 AR 0.5Gi 免费",
+                "accent": "violet"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "独立系统盘保存 CI/Kuboard 数据卷",
+          "全后台 127.0.0.1 + SSH -L 隧道访问"
+        ]
+      },
+      {
+        "title": "3 Worker ↔ 2 Worker",
+        "role": "工作节点池对照",
+        "spec": "On-Demand x3  <->  Spot x2",
+        "accent": "emerald",
+        "badge": "算力与存储",
+        "groups": [
+          {
+            "label": "自建 kubeadm 3 Worker",
+            "accent": "amber",
+            "pods": [
+              {
+                "name": "Rook-Ceph 3 主机故障域",
+                "meta": "每节点 1 裸盘，容忍整机宕机",
+                "accent": "amber"
+              },
+              {
+                "name": "MetalLB + NGINX Ingress",
+                "meta": "自配地址池暴露 L7/Header 灰度",
+                "accent": "violet"
+              },
+              {
+                "name": "Flannel / Calico CNI",
+                "meta": "自装 BGP/IPIP 跨主机通信",
+                "accent": "emerald"
+              }
+            ]
+          },
+          {
+            "label": "GKE 2 Spot Worker",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "GCE PD + Ubuntu Rook",
+                "meta": "2 节点挂 3x20G 裸盘教学验证",
+                "accent": "emerald"
+              },
+              {
+                "name": "Gateway API + NEG",
+                "meta": "VPC-Native 直通 Pod，免自装 MetalLB",
+                "accent": "sky"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "机房：物理裸盘 + NFS/Ceph",
+          "GKE：standard-rwo + 3x20G OSD"
+        ]
+      }
+    ],
+    "daemonsets": [
+      {
+        "name": "kube-proxy",
+        "meta": "两边均全节点",
+        "accent": "slate"
+      },
+      {
+        "name": "calico-node",
+        "meta": "NetPol 隔离",
+        "accent": "emerald"
+      },
+      {
+        "name": "CSI 节点驱动",
+        "meta": "PD / Ceph 挂载",
+        "accent": "sky"
+      },
+      {
+        "name": "node-exporter",
+        "meta": "主机指标采集",
+        "accent": "cyan"
+      },
+      {
+        "name": "grafana-alloy",
+        "meta": "PLG 日志采集",
+        "accent": "cyan"
+      },
+      {
+        "name": "filebeat",
+        "meta": "ELFK 日志采集",
+        "accent": "cyan"
+      }
+    ],
+    "bottom_compare": "核心迁云公式：ControlPlane (3->托管1)  |  Ops (1->1 保留)  |  Worker (3 物理故障域 -> 2 Spot 省费)  |  入口 (MetalLB->Gateway)  |  身份 (RBAC->IAM+WI)",
+    "note": "掌握这套 1:1 映射表，无论面试官问离线机房 kubeadm、GCP GKE 还是阿里云 ACK，都能秒级给出迁移方案与成本取舍。",
+    "footer": "KubeForge 第 00 册 · 第九章自建 kubeadm ↔ GCP GKE ↔ 阿里云 ACK 拓扑映射（生产 Ceph 建议至少 3 Worker）"
+  }
+]

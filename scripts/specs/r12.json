@@ -1,0 +1,458 @@
+[
+  {
+    "type": "arch_flow",
+    "output": "02d_vpc_three_cidr_routing.png",
+    "title": "自定义 VPC 三段无重叠 CIDR 与 VPC-Native 直连路由图",
+    "subtitle": "Node / Pod / Service 地址池彻底拆分，消除 VXLAN 封包开销并支持 NEG 直连 Pod",
+    "tag": "网络拓扑",
+    "row_gap": 52,
+    "rows": [
+      {
+        "label": "主网段\nNode/VM\n(4,092可用)",
+        "accent": "slate",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "n1",
+            "title": "k8s-learn-subnet",
+            "badge": "/20",
+            "body": "10.10.0.0/20 (4,096 总 IP)\n保留 .0/.1/.15.254/.15.255\n网关: 10.10.0.1",
+            "accent": "slate",
+            "num": 1
+          },
+          {
+            "id": "n2",
+            "title": "管理机与 GKE 节点",
+            "badge": "Private",
+            "body": "k8s-mgr: 10.10.0.2\nNode-1:  10.10.0.4\nNode-2:  10.10.0.5",
+            "accent": "sky",
+            "num": 2
+          },
+          {
+            "id": "n3",
+            "title": "Private Google Access",
+            "badge": "PGA 开启",
+            "body": "无公网 IP 也可走内网\n拉取 AR 镜像与上报日志\n免跨区流量费",
+            "accent": "emerald",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "次要网段\nAlias IP\n(无封包)",
+        "accent": "blue",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "p1",
+            "title": "gke-pods 地址池",
+            "badge": "/16",
+            "body": "10.20.0.0/16 (65,536 IP)\n每节点切 1 个 /24 (256 IP)\n上限 256 节点 / 110 Pod/台",
+            "accent": "blue",
+            "num": 4,
+            "highlight": true
+          },
+          {
+            "id": "p2",
+            "title": "gke-services 地址池",
+            "badge": "/20",
+            "body": "10.30.0.0/20 (4,096 IP)\n专供 ClusterIP 虚拟地址\n与 Pod/Node 零重叠",
+            "accent": "violet",
+            "num": 5,
+            "highlight": true
+          },
+          {
+            "id": "p3",
+            "title": "可选代理子网 (进阶)",
+            "badge": "/23",
+            "body": "10.11.0.0/23 (512 IP)\nREGIONAL_MANAGED_PROXY\n仅用于区域级 Envoy GW",
+            "accent": "amber",
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "n1", "to": "n2", "label": "分配" },
+      { "from": "n2", "to": "n3", "label": "内网访问" },
+      { "from": "n1", "to": "p1", "label": "IP Alias", "color": "#2563eb" },
+      { "from": "p1", "to": "p2", "label": "Service 映射" },
+      { "from": "p2", "to": "p3", "label": "零重叠扩展", "color": "#d97706" }
+    ],
+    "note": "VPC-Native 让 Pod 拥有真实 VPC 路由 IP：省静态路由配额、零 VXLAN 损耗，并直接支持 GCE NEG 直达 Pod。",
+    "footer": "实测依据：docs/images/02b_vpc_subnet_details_annotated.png 与 evidence/01-nodes.txt"
+  },
+  {
+    "type": "arch_flow",
+    "output": "02e_ssh_7port_tunnel_topology.png",
+    "title": "7 端口 SSH -L 加密管理隧道拓扑（含 Kuboard :10088 避坑）",
+    "subtitle": "云端防火墙仅开一个 TCP:22 给 k8s-mgr 标签，所有中控面板只绑 127.0.0.1 零公网裸奔",
+    "tag": "安全隧道",
+    "row_gap": 48,
+    "rows": [
+      {
+        "label": "本机 Windows\n浏览器\n(127.0.0.1)",
+        "accent": "sky",
+        "height": 156,
+        "nodes": [
+          {
+            "id": "b1",
+            "title": "管理面板与 CI 入口",
+            "badge": "防拉黑",
+            "body": "Kuboard v3 -> :10088\n(避开 Chrome 禁用 10080!)\nJenkins LTS -> :8080",
+            "accent": "sky",
+            "num": 1,
+            "highlight": true
+          },
+          {
+            "id": "b2",
+            "title": "GitOps 与观测入口",
+            "badge": "脚本预设",
+            "body": "Argo CD -> :18080\nGrafana -> :3000 (手动13000)\nProm/AM -> :9090/:9093",
+            "accent": "blue",
+            "num": 2
+          },
+          {
+            "id": "b3",
+            "title": "企业扩展预留端口",
+            "badge": "tunnel.ps1",
+            "body": "Harbor / Kibana -> :18085\n手动模式也可映射\n18443/19090/19093",
+            "accent": "violet",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "加密通道\n与云防火墙",
+        "accent": "rose",
+        "height": 124,
+        "nodes": [
+          {
+            "id": "t1",
+            "title": "PowerShell 隧道窗口 (ssh -N -L)",
+            "badge": "TCP:22",
+            "body": "scripts/tunnel_helper.ps1 动态查临时公网 IP 并保持保活心跳 (ServerAliveInterval=30)",
+            "accent": "rose",
+            "num": 4
+          },
+          {
+            "id": "f1",
+            "title": "GCP 防火墙最小放行",
+            "badge": "tag:k8s-mgr",
+            "body": "仅放行 TCP:22 (或 IAP 35.235.240.0/20)；8080/10088/3000/9090 公网全部隐式拒绝 (65535)!",
+            "accent": "amber",
+            "num": 5
+          }
+        ]
+      },
+      {
+        "label": "k8s-mgr\n与 GKE 内网\n(10.10.0.2)",
+        "accent": "emerald",
+        "height": 146,
+        "nodes": [
+          {
+            "id": "m1",
+            "title": "管理机 Docker 容器",
+            "badge": "127.0.0.1",
+            "body": "kuboard (10088->80/tcp)\njenkins (8080->8080/tcp)\n均禁止绑定 0.0.0.0",
+            "accent": "emerald",
+            "num": 6
+          },
+          {
+            "id": "m2",
+            "title": "kubectl port-forward",
+            "badge": "集群内 Service",
+            "body": "argocd-server / grafana\nprometheus / alertmanager\nharbor / kibana (内网转发)",
+            "accent": "emerald",
+            "num": 7
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "b1", "to": "t1", "label": "回环", "color": "#0284c7" },
+      { "from": "b3", "to": "f1", "label": "仅22", "color": "#d97706" },
+      { "from": "t1", "to": "f1", "label": "SSH 加密" },
+      { "from": "f1", "to": "m2", "label": "放行转发", "color": "#059669" },
+      { "from": "t1", "to": "m1", "label": "解包", "color": "#059669" }
+    ],
+    "note": "浏览器报 ERR_UNSAFE_PORT 是用了被禁的 10080；报 ERR_CONNECTION_REFUSED 说明隧道窗口关了或容器没起。",
+    "footer": "实测脚本：scripts/tunnel_helper.ps1 与 tutorials/02 第 5 节（两种端口映射均已对照说明）"
+  },
+  {
+    "type": "terminal_board",
+    "output": "02f_firewall_iap_annotated.png",
+    "title": "VPC 防火墙优先级、路由表与零公网 IP IAP SSH 验真",
+    "subtitle": "直观读懂 PRIORITY 900 -> 1000 -> 65535 匹配顺序，以及 Google 健康检查固定网段",
+    "tag": "防火墙与 IAP",
+    "term_title": "bash / PowerShell · firewall-rules, routes & IAP SSH",
+    "lines": [
+      "$ gcloud compute firewall-rules list --filter='network~k8s-learn-vpc'",
+      "NAME                      DIR      PRIO  SRC_RANGES                 ALLOW         TAGS",
+      "k8s-learn-allow-iap-ssh   INGRESS  900   35.235.240.0/20            tcp:22        k8s-mgr",
+      "k8s-learn-allow-internal  INGRESS  1000  10.10/20,10.20/16,10.30/20 tcp,udp,icmp  (all)",
+      "k8s-learn-allow-mgr-ssh   INGRESS  1000  0.0.0.0/0                  tcp:22        k8s-mgr",
+      "k8s-gw-hc-auto (GKE-auto) INGRESS  1000  130.211.0.0/22,35.191.0/16 tcp:8080      gke-node",
+      "",
+      "$ gcloud compute routes list --filter='network~k8s-learn-vpc'",
+      "NAME                          DEST_RANGE    NEXT_HOP                  PRIORITY",
+      "default-route-subnet          10.10.0.0/20  (local subnet)            0",
+      "default-route-internet        0.0.0.0/0     default-internet-gateway  1000",
+      "",
+      "$ gcloud compute ssh k8s-mgr --zone=us-central1-a --tunnel-through-iap",
+      "Connected via Google IAP identity proxy (no external IPv4 required!)",
+      "",
+      "$ nc -vz -w 3 10.10.0.4 10250",
+      "Connection to 10.10.0.4 10250 port [tcp/*] succeeded!",
+      "$ curl -s -o /dev/null -w 'HTTP_CODE=%{http_code}\\n' http://127.0.0.1:10088/",
+      "HTTP_CODE=303"
+    ],
+    "callouts": [
+      {
+        "line_start": 3,
+        "line_end": 3,
+        "title": "IAP 零公网 SSH (优先级 900)",
+        "text": "仅放行 Google 官方 IAP 转发段 35.235.240.0/20，配合 IAM 鉴权，可彻底摘掉管理机公网 IP 防暴破并省 $0.005/h。"
+      },
+      {
+        "line_start": 4,
+        "line_end": 6,
+        "title": "内网互通与健康检查网段",
+        "text": "放行三段 CIDR 保证 CoreDNS/Prom/Redis 互访；130.211.0.0/22 和 35.191.0.0/16 为 Google 探测器，严禁误删！"
+      },
+      {
+        "line_start": 8,
+        "line_end": 11,
+        "title": "路由优先级直连最优",
+        "text": "本子网直连路由 priority=0 最优先；GKE 拉起后自动通过 Alias IP 识别 10.20/16 与 10.30/20。"
+      },
+      {
+        "line_start": 16,
+        "line_end": 19,
+        "title": "分诊三斧头验真",
+        "text": "nc succeeded 证明内网防火墙放行；Kuboard 首页返回 303 重定向即正常（Timed out 查防火墙，Refused 查进程）。"
+      }
+    ],
+    "note": "切勿把 22 端口无 --target-tags 对全网放行；未命中的一切入站流量由隐式优先级 65535 静默丢弃。",
+    "footer": "命令摘自 tutorials/02 第 4、6 节实操规范（k8s-gw-hc-auto 行用于示意第 07 册自动规则）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "03d_iam_wi_rbac_dual_plane.png",
+    "title": "双层零信任权限体系：GCP IAM + Workload Identity + K8s RBAC",
+    "subtitle": "大楼门禁卡 (云资源 API) 与办公室钥匙 (集群对象 API) 各司其职，彻底消灭 JSON 私钥文件",
+    "tag": "双层权限",
+    "row_gap": 56,
+    "rows": [
+      {
+        "label": "第一层\nGCP IAM\n(大楼门禁)",
+        "accent": "amber",
+        "height": 156,
+        "nodes": [
+          {
+            "id": "i1",
+            "title": "k8s-mgr-sa (管理机)",
+            "badge": "最小写权",
+            "body": "ar.writer + container.admin\nlog/metricWriter ·无账单权\nactAs 绑定在目标节点 SA 级",
+            "accent": "amber",
+            "num": 1
+          },
+          {
+            "id": "i2",
+            "title": "123456789012-compute",
+            "badge": "节点 SA",
+            "body": "仅授 artifactregistry.reader\n+ logWriter + metricWriter\n严禁粗暴给 Owner/Editor!",
+            "accent": "rose",
+            "num": 2,
+            "highlight": true
+          },
+          {
+            "id": "i3",
+            "title": "kubeforge-app-gsa",
+            "badge": "WI 联邦",
+            "body": "iam.workloadIdentityUser\n绑定 svc.id.goog[ns/ksa]\n零硬盘 .json 私钥文件",
+            "accent": "emerald",
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "第二层\nK8s RBAC\n(楼层钥匙)",
+        "accent": "blue",
+        "height": 160,
+        "nodes": [
+          {
+            "id": "k1",
+            "title": "jenkins-deployer-sa",
+            "badge": "ns:kubeforge",
+            "body": "RoleBinding 仅管部署对象\n禁 delete / 禁读 secrets\nV2 GitOps 中已彻底收回!",
+            "accent": "blue",
+            "num": 4
+          },
+          {
+            "id": "k2",
+            "title": "ops-readonly / kuboard",
+            "badge": "双身份隔离",
+            "body": "ops-readonly: 全局只读禁Secret\nkuboard-admin vs viewer\nK8s 1.24+ 显式 Token Secret",
+            "accent": "violet",
+            "num": 5
+          },
+          {
+            "id": "k3",
+            "title": "app-sa / wi-sa (Pod)",
+            "badge": "禁挂 Token",
+            "body": "app-sa: automount=false\n防 RCE 后偷 JWT 横向渗透\nwi-sa: 带 iam.gke.io 注解",
+            "accent": "emerald",
+            "num": 6,
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "i1", "to": "i2", "label": "actAs (SA级)", "color": "#e11d48" },
+      { "from": "k3", "to": "i3", "label": "Metadata换Token", "color": "#059669" },
+      { "from": "k1", "to": "k2", "label": "职责分离" },
+      { "from": "k2", "to": "k3", "label": "最小授权" }
+    ],
+    "note": "先过 GCP IAM 网关，再过 kube-apiserver RBAC；任意一层缺权都会被拒绝 (403 Forbidden)。",
+    "footer": "清单来源：deploy/rbac/01-serviceaccounts.yaml、02-roles-and-bindings.yaml 与 03-workload-identity.yaml"
+  },
+  {
+    "type": "terminal_board",
+    "output": "03e_403_rbac_debug_terminal_annotated.png",
+    "title": "三大真实权限故障对比 (403 vs 404 vs 400 actAs) 与验权矩阵",
+    "subtitle": "把「拉镜像 IAM 403」「镜像写错 NotFound」「建集群缺 PassRole 400」与 RBAC 审计放一起一眼分清",
+    "tag": "权限排障",
+    "term_title": "bash · IAM 403 / NotFound / actAs 400 / kubectl auth can-i",
+    "lines": [
+      "# [Case A: IAM] Node SA missing artifactregistry.reader -> 403",
+      "Failed to pull .../kubeforge-nginx:v1.0.0: 403 Forbidden",
+      "# [Case B: Tag] evidence/08-fault-imagepull.txt -> bad tag!",
+      "rpc error: code = NotFound: .../kubeforge-nginx:nonexistent-tag-999",
+      "# [Case C: PassRole] up_gke.sh failed -> missing SA actAs role",
+      "ResponseError: code=400, missing iam.serviceAccounts.actAs on",
+      "123456789012-compute@developer.gserviceaccount.com",
+      "",
+      "$ kubectl auth can-i create deployments -n kubeforge \\",
+      "  --as=system:serviceaccount:kubeforge:jenkins-deployer-sa",
+      "yes",
+      "$ kubectl auth can-i get secrets -n kubeforge \\",
+      "  --as=system:serviceaccount:kubeforge:jenkins-deployer-sa",
+      "no",
+      "$ kubectl auth can-i create roles -n kubeforge \\",
+      "  --as=system:serviceaccount:kubeforge:jenkins-deployer-sa",
+      "no",
+      "$ kubectl --kubeconfig=/tmp/ci.kubeconfig get secrets",
+      "Error from server (Forbidden): secrets is forbidden:",
+      "\"...jenkins-deployer-sa\" cannot list secrets in ns \"kubeforge\"",
+      "$ kubectl auth can-i delete deployments -n kubeforge \\",
+      "  --as=system:serviceaccount:kubeforge:kuboard-viewer",
+      "no"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 4,
+        "title": "一眼区分 403 vs NotFound",
+        "text": "出现 403 Forbidden / failed to authorize 必查 GCP IAM 节点 SA 授权；出现 NotFound 才是镜像地址或 Tag 写错。"
+      },
+      {
+        "line_start": 5,
+        "line_end": 7,
+        "title": "actAs 提权防护 (PassRole)",
+        "text": "有 container.admin 不等于能把别人 SA 绑给新节点；必须在目标节点 SA 级授予 roles/iam.serviceAccountUser。"
+      },
+      {
+        "line_start": 9,
+        "line_end": 17,
+        "title": "--as 无令牌模拟审计",
+        "text": "不用真签发 JWT 就能验证权限矩阵：允许发版 Deployment，坚决拒绝读 secrets 和创建 roles (防自我提权)。"
+      },
+      {
+        "line_start": 18,
+        "line_end": 23,
+        "title": "亲眼看到 Forbidden 才放心",
+        "text": "用临时 ci.kubeconfig 或 kuboard-viewer 实测被 apiserver 拦截，证明 RBAC 最小权限真正生效。"
+      }
+    ],
+    "note": "Case B 摘自真实 evidence/08-fault-imagepull.txt；Case A/C 为本仓库第 03 册实录云上血泪踩坑。",
+    "footer": "安全习惯：临时 kubeconfig 用完立即 rm -f /tmp/ci.kubeconfig，切勿提交到 Git"
+  },
+  {
+    "type": "yaml_anatomy",
+    "output": "03f_role_vs_clusterrole_anatomy.png",
+    "title": "RBAC 核心清单逐行解剖：deploy/rbac/02-roles-and-bindings.yaml",
+    "subtitle": "对照仓库真实生产清单，看懂 apiGroups、排除 secrets/delete 与 ClusterRole 复用技巧",
+    "tag": "YAML 解剖",
+    "file_label": "deploy/rbac/02-roles-and-bindings.yaml",
+    "lines": [
+      "apiVersion: rbac.authorization.k8s.io/v1",
+      "kind: Role",
+      "metadata:",
+      "  name: jenkins-deployer-role",
+      "  namespace: kubeforge",
+      "rules:",
+      "  - apiGroups: [\"\"]",
+      "    resources: [\"pods\", \"services\", \"configmaps\", \"events\"]",
+      "    verbs: [\"get\", \"list\", \"watch\", \"create\", \"update\", \"patch\"]",
+      "  - apiGroups: [\"apps\"]",
+      "    resources: [\"deployments\", \"replicasets\"]",
+      "    verbs: [\"get\", \"list\", \"watch\", \"create\", \"update\", \"patch\"]",
+      "  # deliberately excluded: secrets, delete, roles/rolebindings",
+      "---",
+      "kind: RoleBinding",
+      "metadata:",
+      "  name: jenkins-deployer-binding",
+      "  namespace: kubeforge",
+      "subjects:",
+      "  - kind: ServiceAccount",
+      "    name: jenkins-deployer-sa",
+      "    namespace: kubeforge",
+      "roleRef:",
+      "  kind: Role",
+      "  name: jenkins-deployer-role",
+      "  apiGroup: rbac.authorization.k8s.io",
+      "---",
+      "kind: ClusterRole",
+      "metadata:",
+      "  name: ops-readonly-clusterrole",
+      "rules:",
+      "  - apiGroups: [\"\", \"apps\", \"gateway.networking.k8s.io\"]",
+      "    resources: [\"nodes\", \"namespaces\", \"pods/log\", \"httproutes\"]",
+      "    verbs: [\"get\", \"list\", \"watch\"]"
+    ],
+    "callouts": [
+      {
+        "line_start": 1,
+        "line_end": 5,
+        "title": "命名空间级 Role 锁死边界",
+        "text": "Role 只能作用于 metadata.namespace (kubeforge) 内，天然无法触碰 argocd、monitoring 或 kube-system。",
+        "accent": "blue"
+      },
+      {
+        "line_start": 7,
+        "line_end": 13,
+        "title": "apiGroups 与最小动词集",
+        "text": "空字符串 \"\" 指 core/v1；deployments 在 apps 组。故意剔除 secrets (防泄密)、delete (防误删) 与 roles (防提权)。",
+        "accent": "rose"
+      },
+      {
+        "line_start": 19,
+        "line_end": 26,
+        "title": "roleRef 创建后不可变！",
+        "text": "若要修改绑定的 Role 名或类型，kubectl apply 会报错，必须先删除旧 RoleBinding 再重建。",
+        "accent": "amber"
+      },
+      {
+        "line_start": 28,
+        "line_end": 34,
+        "title": "ClusterRole + RoleBinding 复用",
+        "text": "ClusterRole 可覆盖 nodes 等集群资源；多团队场景用 1 份通用 ClusterRole 配各 ns 的 RoleBinding，免复制 50 份 YAML！",
+        "accent": "emerald"
+      }
+    ],
+    "note": "RBAC 是纯粹的「白名单累加模型」，没有显式 Deny 规则——不写进 resources/verbs 就等于永久禁止。",
+    "footer": "完整清单含 endpointslices、networkpolicies、hpa、pdb 与 ClusterRoleBinding，详见仓库同名文件"
+  }
+]

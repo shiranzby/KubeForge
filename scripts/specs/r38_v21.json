@@ -1,0 +1,1122 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "21h_skywalking_general_service_webui.png",
+    "title": "SkyWalking UI (:18088) 服务列表、SLA 成功率与 P99 响应时间总览导览",
+    "subtitle": "经 SSH -L 18088 打开原生控制台：先看服务级 SLA 与 P99 异常，再下钻拓扑图与 Trace 瀑布图",
+    "tag": "SkyWalking 总览",
+    "url": "http://127.0.0.1:18088/generalService/services",
+    "app_name": "Apache SkyWalking 9.7.0",
+    "header_badge": "SW_STORAGE=h2 (实验)",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "*General Service",
+      "Service Mesh",
+      "Kubernetes",
+      "Database",
+      "MQ",
+      "Alerting"
+    ],
+    "breadcrumbs": "General Service  /  Services  /  活跃服务 SLA 成功率与 P99 响应时间总览",
+    "kpis": [
+      {
+        "label": "活跃服务数",
+        "value": "3 Services",
+        "sub": "含虚拟推断 Redis",
+        "accent": "sky"
+      },
+      {
+        "label": "全局 SLA 成功率",
+        "value": "99.82%",
+        "sub": "阈值红线 < 99.5%",
+        "accent": "emerald"
+      },
+      {
+        "label": "全局 P99 延迟",
+        "value": "120 ms",
+        "sub": "窗口: 最近 15 min",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Services 服务列表（对应 /v3/segments 实测注入拓扑）",
+        "headers": [
+          "服务名称",
+          "层 / 组件",
+          "CPM",
+          "SLA 成功率",
+          "P99 延迟"
+        ],
+        "highlight_row": 1,
+        "rows": [
+          [
+            "kubeforge-frontend",
+            "GENERAL · Nginx",
+            "42",
+            "99.95% (OK)",
+            "120 ms"
+          ],
+          [
+            "kubeforge-go",
+            "GENERAL · Go v2.2",
+            "42",
+            "99.68% (OK)",
+            "90 ms"
+          ],
+          [
+            "kubeforge-redis",
+            "CACHE · :6379",
+            "38",
+            "100.0% (OK)",
+            "50 ms"
+          ]
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "点入任意服务后的核心排障页签速查",
+        "cards": [
+          {
+            "title": "Overview 指标总览",
+            "sub": "Apdex / SLA / CPM / 分位延迟",
+            "status": "先看整体健康度",
+            "accent": "sky"
+          },
+          {
+            "title": "Topology 拓扑依赖",
+            "sub": "上游来源与下游 Redis/DB 边",
+            "status": "定位跨服务瓶颈",
+            "accent": "violet"
+          },
+          {
+            "title": "Trace 链路列表",
+            "sub": "按耗时/错误过滤瀑布图",
+            "status": "锁定慢请求元凶",
+            "accent": "emerald"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "核对安全隧道入口 :18088",
+        "text": "按 tunnel_helper.ps1 -WithOptionalPorts 约定，本机 18088 映射集群内 skywalking-ui:8080，无公网暴露。",
+        "action": "打开 127.0.0.1:18088"
+      },
+      {
+        "num": 2,
+        "zone": "nav:0",
+        "title": "从 General Service 切入",
+        "text": "常规微服务均归类于此；H2 首次加载若遇空白页，等待 OAP 初始化完毕后 Ctrl+Shift+R 硬刷新即可。",
+        "action": "点击左侧 General Service"
+      },
+      {
+        "num": 3,
+        "zone": "kpi",
+        "title": "先扫 SLA 与 P99 卡片",
+        "text": "CPM 表示每分钟调用数；先看哪项核心指标跌破告警红线，再决定下钻服务，切忌无目的翻日志。",
+        "action": "巡检 SLA 与 P99"
+      },
+      {
+        "num": 4,
+        "zone": "row:0:1",
+        "title": "点击服务名进入下钻视图",
+        "text": "点击 kubeforge-go 可查看其 P99=90ms、下游 Redis 耗时占比与关联 Trace；Redis 由 peer 自动推断。",
+        "action": "点击 kubeforge-go 详情"
+      }
+    ],
+    "note": "SW_STORAGE=h2 重启后数据会清空；生产环境务必切换为 Elasticsearch 8 或 BanyanDB 持久化。",
+    "footer": "示意图 · 界面分区导览（对齐 skywalking.yaml 与 evidence/29 实测注入服务名）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "21i_skywalking_topology_cpm_sla_webui.png",
+    "title": "SkyWalking 服务拓扑图（CPM/SLA/延迟箭头）定位瓶颈节点导览",
+    "subtitle": "利用 CrossProcess 引用与 peer 字段自动绘出依赖边，一眼区分是上游放量还是下游缓存/数据库拖慢",
+    "tag": "服务拓扑导览",
+    "url": "http://127.0.0.1:18088/generalService/topology",
+    "app_name": "Apache SkyWalking 9.7.0",
+    "header_badge": "Topology · Call Metrics",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "Overview 总览",
+      "*Topology 拓扑图",
+      "Trace 链路查询",
+      "Endpoint 端点",
+      "Log 日志关联"
+    ],
+    "breadcrumbs": "General Service  /  kubeforge-go  /  Topology（圆环=SLA，连线=CPM 与延迟）",
+    "kpis": [
+      {
+        "label": "跨服务依赖边",
+        "value": "2 Edges",
+        "sub": "frontend -> go -> redis",
+        "accent": "blue"
+      },
+      {
+        "label": "最慢依赖跳",
+        "value": "50 ms",
+        "sub": "go -> redis (占 55.6%)",
+        "accent": "rose"
+      },
+      {
+        "label": "采集窗口",
+        "value": "Last 15 min",
+        "sub": "支持按服务分组筛选",
+        "accent": "slate"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "Service Topology 拓扑画布（点击节点看自身指标，点击箭头看调用边指标）",
+        "nodes": [
+          {
+            "label": "kubeforge-frontend",
+            "sub": "fe-pod-01 · Nginx\nEntry 120ms\nSLA 99.95%",
+            "accent": "sky"
+          },
+          {
+            "label": "kubeforge-go",
+            "sub": "go-pod-01 · v2.2.0\n42 CPM · 90ms\nRef: CrossProcess",
+            "accent": "amber"
+          },
+          {
+            "label": "kubeforge-redis",
+            "sub": "StatefulSet :6379\n38 CPM · 50ms\nCache 虚拟推断节点",
+            "accent": "rose"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "调用边明细（点击连线圆点弹出 CPM / SLA / 平均响应时间）",
+        "headers": [
+          "上游 -> 下游",
+          "协议 / Ref",
+          "CPM",
+          "SLA 状态",
+          "平均延迟"
+        ],
+        "highlight_row": 1,
+        "rows": [
+          [
+            "frontend -> go",
+            "HTTP / sw8",
+            "42",
+            "99.95% (OK)",
+            "100 ms"
+          ],
+          [
+            "go -> redis",
+            "RESP :6379",
+            "38",
+            "99.68% (Degraded)",
+            "50 ms (55.6%)"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:1",
+        "title": "进入 Topology 拓扑页签",
+        "text": "OAP 根据下游 Entry Span 中 refs[].refType=CrossProcess 自动连接上游 Exit Span 生成依赖边。",
+        "action": "点击 Topology 拓扑图"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:1",
+        "title": "盯住服务圆环颜色与大小",
+        "text": "圆环变红说明该节点 SLA 下滑或报错升高；若拓扑断成孤岛，优先排查 sw8 头是否被网关丢弃。",
+        "action": "选中 kubeforge-go 节点"
+      },
+      {
+        "num": 3,
+        "zone": "topo:0:2",
+        "title": "无探针依赖也可自动推断",
+        "text": "Redis 无需安装任何 Agent；只要上游 Exit Span 带上 peer=kubeforge-redis:6379 与 spanLayer=Cache 即可画边。",
+        "action": "核对 peer 与 spanLayer"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "点连线定位瓶颈跳并下钻",
+        "text": "go -> redis 单跳占 go 90ms 的 55.6%；点击该连线即可按「边」直接筛出关联的慢 Trace 列表。",
+        "action": "点连线跳慢 Trace"
+      }
+    ],
+    "note": "先看拓扑图找变红节点和慢箭头，比逐台登录 Pod 看日志快一个数量级。",
+    "footer": "示意图 · 界面分区导览（数值严格对齐本册第 4.2 节注入的 4 Span / 2 Segment 示例）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "21j_skywalking_trace_waterfall_spans_webui.png",
+    "title": "SkyWalking Trace 瀑布图展开 Span 耗时定位慢 SQL/慢 Redis 导览",
+    "subtitle": "掌握「横向看耗时、纵向看嵌套、用 Self Time 分锅」口诀，直击最慢叶子 Span 与 Tags 抽屉",
+    "tag": "Trace 瀑布图",
+    "url": "http://127.0.0.1:18088/generalService/trace",
+    "app_name": "Apache SkyWalking 9.7.0",
+    "header_badge": "TraceID: ...-20261223-0001",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "Overview 总览",
+      "Topology 拓扑图",
+      "*Trace 链路查询",
+      "Profile 性能剖析",
+      "Alert 告警规则"
+    ],
+    "breadcrumbs": "General Service  /  Trace  /  kubeforge-trace-20261223-0001（4 Spans / 2 Segments）",
+    "panels": [
+      {
+        "kind": "query",
+        "title": "Trace 过滤条件与耗时柱状对比（单位: ms）",
+        "query": "traceId=kubeforge-trace-20261223-0001 | minDuration>=100ms | state=ALL",
+        "bars": [
+          {
+            "k": "FE-In",
+            "v": 120,
+            "accent": "sky"
+          },
+          {
+            "k": "FE-Out",
+            "v": 100,
+            "accent": "blue"
+          },
+          {
+            "k": "Go-In",
+            "v": 90,
+            "accent": "violet"
+          },
+          {
+            "k": "Go-Self",
+            "v": 40,
+            "accent": "emerald"
+          },
+          {
+            "k": "Redis",
+            "v": 50,
+            "accent": "rose"
+          }
+        ],
+        "result_lines": [
+          "Total Duration: 120ms  |  Self Time(go) = 90ms - 50ms = 40ms",
+          "Tip: 生产排查可将 state 设为 Error，快速过滤 HTTP 5xx 或数据库超时链路"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Span 瀑布明细（点击任意行在右侧展开 Span Info 与 Tags）",
+        "headers": [
+          "Span / 类型",
+          "所属服务",
+          "时间区间",
+          "总耗时",
+          "自身耗时"
+        ],
+        "highlight_row": 3,
+        "rows": [
+          [
+            "0 Entry /api/items",
+            "frontend",
+            "0-120ms",
+            "120 ms",
+            "20 ms"
+          ],
+          [
+            "1 Exit /api/items",
+            "frontend",
+            "10-110ms",
+            "100 ms",
+            "10 ms"
+          ],
+          [
+            "0 Entry /api/items",
+            "go (Ref)",
+            "15-105ms",
+            "90 ms",
+            "40 ms"
+          ],
+          [
+            "1 Exit Redis GET",
+            "go->redis",
+            "30-80ms",
+            "50 ms",
+            "50 ms (慢)"
+          ]
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "展开慢 Span 右侧 Tags 抽屉常见排查字段",
+        "cards": [
+          {
+            "title": "慢 SQL 排查",
+            "sub": "db.type / db.statement 脱敏语句",
+            "status": "查索引缺失或全表扫",
+            "accent": "amber"
+          },
+          {
+            "title": "慢 Redis 排查",
+            "sub": "peer=kubeforge-redis:6379",
+            "status": "查大 Key / 跨区 RTT",
+            "accent": "rose"
+          },
+          {
+            "title": "错误与日志 Tags",
+            "sub": "isError=true · http.status_code",
+            "status": "直读堆栈与状态码",
+            "accent": "violet"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "query:0",
+        "title": "按 TraceID 或慢阈值检索",
+        "text": "排障时可输入响应头 X-Trace-ID 精确查找，或设置 minDuration>=100ms 批量筛出拖慢 P99 的请求。",
+        "action": "填入 TraceID 点查询"
+      },
+      {
+        "num": 2,
+        "zone": "row:1:2",
+        "title": "先算 Self Time 再决定优化谁",
+        "text": "go 的 Entry 总耗时 90ms 减去子 Span Redis 50ms，得出自身耗时仅 40ms；优先排查占比更高的依赖。",
+        "action": "对比总耗时与自身耗时"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:3",
+        "title": "高亮锁定最慢叶子 Span",
+        "text": "本例瓶颈落在 Redis GET items（50ms，占 go 55.6%）；生产若接 MySQL/PG 慢 SQL 也会在此直显。",
+        "action": "点击最慢 Redis Span"
+      },
+      {
+        "num": 4,
+        "zone": "panel:2",
+        "title": "读右侧 Tags 抽屉定根因",
+        "text": "点开 Span 查看 db.statement、peer、http.status_code 和异常堆栈 Logs，避免盲目给 Go 扩容 CPU。",
+        "action": "展开 Span Tags 抽屉"
+      }
+    ],
+    "note": "切记：盲目给业务 Pod 扩容 CPU 救不了慢 SQL 或 Redis 大 Key，先看瀑布图再开药方。",
+    "footer": "示意图 · 界面分区导览（对齐本册 1.2 节 ASCII 瀑布图与 4.2 节 /v3/segments JSON）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "21k_pinpoint_servermap_scatter_webui.png",
+    "title": "Pinpoint Web (:18089) ServerMap 与散点图框选慢请求导览",
+    "subtitle": "Pinpoint 最经典的交互体验：左侧看调用关系 ServerMap，右侧散点图拉框直筛慢请求与报错事务",
+    "tag": "Pinpoint 散点图",
+    "url": "http://127.0.0.1:18089/main/kubeforge-go@GO/15m",
+    "app_name": "Pinpoint Web 2.5.4",
+    "header_badge": "后端: HBase + ZK :2181",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "*ServerMap",
+      "Scatter Chart",
+      "Inspector",
+      "Thread Dump",
+      "Config 设置"
+    ],
+    "breadcrumbs": "Pinpoint  /  kubeforge-go  /  ServerMap + Scatter Chart 框选排障",
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "ServerMap 调用拓扑（节点右上标明错/慢状态，箭线上标调用次数）",
+        "nodes": [
+          {
+            "label": "USER (入口请求)",
+            "sub": "外部浏览器 / 压测\nGET /api/items\n15m 窗口",
+            "accent": "slate"
+          },
+          {
+            "label": "kubeforge-frontend",
+            "sub": "Web / Nginx\nOK 41 · Slow 1\n端口 :80",
+            "accent": "sky"
+          },
+          {
+            "label": "kubeforge-go",
+            "sub": "业务节点 (示意)\nErr 2 · 慢 1\n-> REDIS :6379",
+            "accent": "emerald"
+          },
+          {
+            "label": "REDIS",
+            "sub": ":6379\n缓存依赖",
+            "accent": "amber"
+          }
+        ]
+      },
+      {
+        "kind": "query",
+        "title": "Scatter Chart 请求响应分布（示意柱状分布，真实界面为可拖拽框选散点）",
+        "query": "Application: kubeforge-go | Filter: [Latency >= 100ms OR Status = Failed]",
+        "bars": [
+          {
+            "k": "<100ms",
+            "v": 85,
+            "accent": "emerald"
+          },
+          {
+            "k": "100-300",
+            "v": 28,
+            "accent": "sky"
+          },
+          {
+            "k": "300-1s",
+            "v": 14,
+            "accent": "amber"
+          },
+          {
+            "k": ">1s 慢",
+            "v": 7,
+            "accent": "rose"
+          },
+          {
+            "k": "Failed",
+            "v": 5,
+            "accent": "rose"
+          }
+        ],
+        "result_lines": [
+          "绿点=正常响应 (Success)  |  红叉=异常响应 (Failed)  |  拖拽矩形即刻弹出明细列表",
+          "注：当前仓库 Go 服务尚未装 Pinpoint 探针；本图展示原生 Web :18089 分区操作逻辑"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "框选后弹出的 Transaction 事务明细列表",
+        "headers": [
+          "StartTime",
+          "Path",
+          "Res(ms)",
+          "Exception / 状态"
+        ],
+        "highlight_row": 1,
+        "rows": [
+          [
+            "20:58:12",
+            "/api/items",
+            "120",
+            "OK (正常)"
+          ],
+          [
+            "20:58:58",
+            "/api/items",
+            "3020",
+            "Error: Timeout"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认 Pinpoint 隧道端口 :18089",
+        "text": "与 SkyWalking (:18088) 错开端口映射，需先确认 pinpoint-hbase 就绪且 pinpoint-web 未在重启循环中。",
+        "action": "打开 127.0.0.1:18089"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "选中 ServerMap 目标节点",
+        "text": "Pinpoint 强项在纯 Java 生态；选中节点后可查看每条边上的总调用量、1s/3s/5s 慢请求与报错计数。",
+        "action": "点击 ServerMap 服务节点"
+      },
+      {
+        "num": 3,
+        "zone": "query:1",
+        "title": "散点图拖拽框选右上角毛刺",
+        "text": "直接用鼠标在右上角高延迟区或红色 Failed 点拉出矩形框，秒级捞出拖垮平均值的偶发异常请求。",
+        "action": "拖拽框选 >1s 与 Failed"
+      },
+      {
+        "num": 4,
+        "zone": "row:2:1",
+        "title": "点事务行下钻方法级 CallTree",
+        "text": "在弹出的 Transaction 窗口点击红色超时行，即可打开下一张 21l 所示的精确方法调用树与异常堆栈。",
+        "action": "点击超时行进 CallTree"
+      }
+    ],
+    "note": "若 :18089 打不开或报连不上 ZK，优先回头检查 evidence/29 与 21n 中的 HBase 冷启动门禁。",
+    "footer": "示意图 · 界面分区导览（真实启动诊断见 21b；端口对齐 tunnel_helper.ps1 :18089）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "21l_pinpoint_calltree_inspector_webui.png",
+    "title": "Pinpoint 调用栈 CallTree 与异常堆栈/JVM Inspector 下钻界面导览",
+    "subtitle": "展示 Pinpoint 在 Java 核心系统的王牌深度：方法级字节码调用树、异常堆栈与 JVM 实时体检",
+    "tag": "CallTree 与 Inspector",
+    "url": "http://127.0.0.1:18089/transactionDetail/tx-kubeforge-0001",
+    "app_name": "Pinpoint Web 2.5.4",
+    "header_badge": "Java 方法级字节码增强",
+    "accent": "rose",
+    "theme": "light",
+    "sidebar": [
+      "ServerMap",
+      "*CallTree 调用栈",
+      "Inspector JVM",
+      "Active Thread",
+      "Error List"
+    ],
+    "breadcrumbs": "Transaction  /  tx-kubeforge-0001  /  CallTree 调用栈 + Exception + Inspector",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "CallTree 方法级调用栈（Java 探针字节码增强示例，细到方法名与 Self%）",
+        "headers": [
+          "Method / API",
+          "Argument / Info",
+          "Exec(ms)",
+          "Self(%)"
+        ],
+        "highlight_row": 2,
+        "rows": [
+          [
+            "GET /api/items",
+            "Tomcat / HTTP Entry",
+            "120",
+            "8%"
+          ],
+          [
+            "ItemController.list()",
+            "Controller (Java 示意)",
+            "105",
+            "12%"
+          ],
+          [
+            "  RedisTemplate.get()",
+            "Key: items (:6379)",
+            "50",
+            "42% (瓶颈)"
+          ],
+          [
+            "  JsonMapper.encode()",
+            "Serialization",
+            "40",
+            "33%"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "Exception Stack 异常堆栈（点击标红 Failed 行直接展开）",
+        "lines": [
+          "java.net.SocketTimeoutException: Read timed out  (Java 异常示例)",
+          "  at com.kubeforge.repo.ItemRepo.findItems(ItemRepo.java:84)",
+          "  at com.kubeforge.svc.ItemService.list(ItemService.java:42)",
+          "  Caused by: Connection pool exhausted (maxActive=20, wait=3000ms)"
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "Inspector 节点运行时体检（确认是否由 GC 停顿或连接池满引发）",
+        "cards": [
+          {
+            "title": "JVM Heap / Non-Heap",
+            "sub": "已用 640 / 1024 MiB",
+            "status": "排查内存泄漏 / OOM",
+            "accent": "amber"
+          },
+          {
+            "title": "GC Count & Time",
+            "sub": "Young 4 / Old 0 (12ms)",
+            "status": "确认有无 STW 长抖动",
+            "accent": "emerald"
+          },
+          {
+            "title": "CPU / DataSource",
+            "sub": "CPU 24% · Active 18/20",
+            "status": "池接近上限触发等待",
+            "accent": "rose"
+          }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "panel:0",
+        "title": "逐行展开方法级 CallTree",
+        "text": "相比仅看服务间黑盒耗时，Pinpoint 会记录每个 Java 方法名、SQL/缓存参数与耗时占比，无需盲加日志。",
+        "action": "展开高亮的父级方法行"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:2",
+        "title": "红行直指高耗时热点调用",
+        "text": "示例中 RedisTemplate.get() 独占 42% 执行时间；若后端换成数据库，此处同样会直接标出慢 SQL 方法。",
+        "action": "核查 Arg 参数与耗时"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "免登机器直读异常堆栈",
+        "text": "报错请求会附带完整 Exception 堆栈与精确代码行号，快速判断是连接池打满、空指针还是下游超时。",
+        "action": "点红行查看 Caused by"
+      },
+      {
+        "num": 4,
+        "zone": "panel:2",
+        "title": "切 Inspector 联合看 JVM",
+        "text": "当多个接口同时变慢，切到 Inspector 排查 Old GC 停顿、CPU 飙高或数据库连接池耗尽等系统级根因。",
+        "action": "点击左侧 Inspector JVM"
+      }
+    ],
+    "note": "方法级细粒度也意味着探针字节码开销更高、HBase 存储更重；多语言云原生团队建议综合评估 21o 选型矩阵。",
+    "footer": "示意图 · 界面分区导览（展示 Pinpoint 2.5.4 针对 Java 核心系统的下钻排障能力）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "21m_dual_apm_fullstack_32g_topology.png",
+    "title": "fullstack 8C/32G 上双套 APM 并行放置与端口拓扑",
+    "subtitle": "对齐 labs/08-tracing-skywalking-pinpoint 与 evidence/29：同一 tracing 命名空间 5 Pod 物理落点与端口分配",
+    "tag": "双 APM 放置拓扑",
+    "ingress_bar": "k8s-mgr 隧道：127.0.0.1:18088 -> skywalking-ui:8080  |  127.0.0.1:18089 -> pinpoint-web:8080  (均 ClusterIP)",
+    "columns": [
+      {
+        "title": "k8s-mgr (集群外)",
+        "role": "独立管理跳板机 · e2-medium",
+        "spec": "2 vCPU / 4 GiB · port-forward 入口",
+        "accent": "slate",
+        "badge": "带外访问",
+        "groups": [
+          {
+            "label": "本机 SSH -L 转发 (-WithOptionalPorts)",
+            "accent": "slate",
+            "pods": [
+              {
+                "name": "127.0.0.1:18088",
+                "meta": "-> svc/skywalking-ui:8080",
+                "accent": "sky"
+              },
+              {
+                "name": "127.0.0.1:18089",
+                "meta": "-> svc/pinpoint-web:8080",
+                "accent": "emerald"
+              },
+              {
+                "name": "127.0.0.1:12800",
+                "meta": "临时 pf: POST /v3/segments",
+                "accent": "violet"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "不占用 GKE Worker 内存",
+          "所有 UI 均零公网暴露"
+        ]
+      },
+      {
+        "title": "worker-node-1 (-hppv)",
+        "role": "us-central1-a · Spot Worker A",
+        "spec": "n2-standard-4 (4C/16G) · 10.20.0.x",
+        "accent": "emerald",
+        "badge": "实测落点 A",
+        "groups": [
+          {
+            "label": "tracing 命名空间 (evidence/29)",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "skywalking-ui (10.20.0.50)",
+                "meta": "HTTP :8080 | 256Mi..512Mi | R:0",
+                "accent": "sky"
+              },
+              {
+                "name": "pinpoint-hbase (10.20.0.51)",
+                "meta": "ZK :2181 · UI :16010 | 1Gi..2Gi | R:0",
+                "accent": "amber"
+              },
+              {
+                "name": "pinpoint-collector (10.20.0.52)",
+                "meta": ":9991-:9994 | 768Mi..1536Mi | R:0",
+                "accent": "rose"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "50GB pd-standard 系统盘",
+          "HBase 内嵌容器盘 (无独立 PVC)"
+        ]
+      },
+      {
+        "title": "worker-node-2 (-s4hn)",
+        "role": "us-central1-a · Spot Worker B",
+        "spec": "n2-standard-4 (4C/16G) · 10.20.1.x",
+        "accent": "blue",
+        "badge": "实测落点 B",
+        "groups": [
+          {
+            "label": "tracing 命名空间 (evidence/29)",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "skywalking-oap (10.20.1.50)",
+                "meta": "gRPC :11800 · REST :12800 | 768Mi..1536Mi | R:0",
+                "accent": "sky"
+              },
+              {
+                "name": "pinpoint-web (10.20.1.51)",
+                "meta": "HTTP :8080 | 768Mi..1536Mi | R:3",
+                "accent": "rose"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "50GB pd-standard 系统盘",
+          "SW_STORAGE=h2 (内存库, 重启丢数据)"
+        ]
+      }
+    ],
+    "bottom_compare": "资源预算总账：SkyWalking 2 Pod (req 1Gi / lim 2Gi)   vs   Pinpoint 3 Pod (req 2.5Gi / lim 5Gi)   |   合计 limits 7 GiB",
+    "note": "pinpoint-web(-s4hn) 跨节点连接 10.30.2.66:2181(-hppv) 暴露启动竞态；若仅单跑 SkyWalking，standard 4C/16G 即可胜任！",
+    "footer": "对齐 labs/08-tracing-skywalking-pinpoint/*.yaml 与 evidence/29-skywalking-pinpoint.txt (含实测 IP/节点/重启次数)"
+  },
+  {
+    "type": "step_guide",
+    "output": "21n_hbase_zk_coldstart_initgate_step.png",
+    "title": "Pinpoint HBase 冷启动竞态与 initContainer 门禁 4 步 SOP",
+    "subtitle": "复盘 hirb.rb 建表慢引发 pinpoint-web 在 3m45s 内重启 3 次的根因，并给出 K8s 最小工程化修复步骤",
+    "tag": "冷启动修复 SOP",
+    "layout": "2x2",
+    "card_height": 256,
+    "steps": [
+      {
+        "num": 1,
+        "title": "定位并发起服与建表竞态",
+        "badge": "根因还原",
+        "accent": "rose",
+        "where": "evidence/29 + kubectl -n tracing logs",
+        "desc": "pinpoint.yaml 无依赖门禁，3 个 Pod 同时启动；HBase 1.2.6 跑 hirb.rb 建表未完，Web 抢连 2181 失败。",
+        "cmd": "pinpoint-web-5c568fbbdc-tp4g4  1/1 Running  3 (25s ago)\n# Logs: hirb.rb:177 | OperationTimeout | Connection refused",
+        "verify": "确认 HBase 虽 Running 但仍在执行 JRuby 建表"
+      },
+      {
+        "num": 2,
+        "title": "补齐 HBase Master 就绪探针",
+        "badge": "真就绪",
+        "accent": "amber",
+        "where": "pinpoint.yaml -> pinpoint-hbase",
+        "desc": "不能仅靠进程存活判断就绪！需 HTTP 探测 /master-status:16010，并将内存升至 2Gi..4Gi 防 OOM。",
+        "cmd": "readinessProbe: { httpGet: { path: /master-status, port: 16010 },\n  initialDelaySeconds: 60, periodSeconds: 15 }",
+        "verify": "HBase Master 注册完成后 Ready 才变 1/1"
+      },
+      {
+        "num": 3,
+        "title": "增加 initContainer 阻塞门禁",
+        "badge": "顺序编排",
+        "accent": "sky",
+        "where": "pinpoint-web / pinpoint-collector",
+        "desc": "在主 JVM 启动前挂轻量 busybox initContainer，同时探测 ZK(2181) 与 HBase UI(16010) 连通后再放行。",
+        "cmd": "until nc -z pinpoint-hbase 2181 && nc -z pinpoint-hbase 16010;\n  do sleep 5; done",
+        "verify": "未就绪前停在 Init:0/1，不再无效崩溃重启"
+      },
+      {
+        "num": 4,
+        "title": "复测 0 重启与生产架构评估",
+        "badge": "验收闭环",
+        "accent": "emerald",
+        "where": "k8s-mgr 终端 + :18089",
+        "desc": "放行后核查 Web/Collector 均为 RESTARTS=0；生产切忌单机镜像，须拆独立 3 节点 ZK+HBase 或换 SkyWalking。",
+        "cmd": "kubectl -n tracing get pods -l 'app in (pinpoint-web,pinpoint-hbase)'",
+        "verify": "RESTARTS=0 且 Pinpoint Web :18089 正常响应"
+      }
+    ],
+    "note": "evidence/29 直击 hirb.rb:177 与 10.30.2.66:2181 Connection refused；端口刚通而 znode 未注册时还会报 MasterNotRunningException。",
+    "footer": "对齐本册第 5.2-5.3 节真实排障日志与生产修复片段（仅作参考示例，原实验清单保持对比原貌）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "21o_skywalking_vs_pinpoint_vs_jaeger_matrix.png",
+    "title": "SkyWalking vs Pinpoint vs Jaeger / OTel 选型矩阵",
+    "subtitle": "客观对比语言探针、核心存储、通信端口与 K8s 资源开销，拒绝「拉一踩一」建立架构评审视角",
+    "tag": "APM 选型矩阵",
+    "columns": [
+      {
+        "title": "Apache SkyWalking 9.7",
+        "sub": "全功能 APM · 国内微服务首选",
+        "accent": "blue",
+        "badge": "综合首选",
+        "recommended": true,
+        "items": [
+          {
+            "k": "语言与探针",
+            "v": "Java/Go/Python/Node/PHP/Rust/Envoy 全覆盖；Java 无侵入，Go 支持编译期 AST 注入。"
+          },
+          {
+            "k": "核心存储",
+            "v": "BanyanDB / Elasticsearch 8（实验用 H2 内存库，95s 启动但重启丢数据）。"
+          },
+          {
+            "k": "核心端口",
+            "v": "双端口极简：gRPC :11800（上报）+ REST/GraphQL :12800（查询/注入）；UI :18088。"
+          },
+          {
+            "k": "K8s 资源开销",
+            "v": "仅 2 Pod（oap + ui），实测 limits 合计 2 GiB；0 重启稳启，防火墙/NetPol 好管理。"
+          },
+          {
+            "k": "协议与生态",
+            "v": "原生 sw8（8 段 Base64），兼容 Zipkin/OTLP；自带拓扑、告警与完善中文文档。"
+          }
+        ]
+      },
+      {
+        "title": "Pinpoint 2.5.4",
+        "sub": "Java 代码方法级深度 APM",
+        "accent": "amber",
+        "badge": "纯 Java 深钻",
+        "items": [
+          {
+            "k": "语言与探针",
+            "v": "Java 字节码增强极细（直达方法/SQL/参数/JVM）；Go/Python/PHP 支持偏弱。"
+          },
+          {
+            "k": "核心存储",
+            "v": "强绑定 HBase + ZooKeeper；一体化镜像内嵌 HBase 1.2.6（hirb.rb 建表慢）。"
+          },
+          {
+            "k": "核心端口",
+            "v": "四端口拆分：9991(agent)/9992(stat)/9993(span)/9994(base) + ZK :2181；UI :18089。"
+          },
+          {
+            "k": "K8s 资源开销",
+            "v": "3 个重型 JVM，limits 合计 5 GiB+；无等待门禁实测 3m45s 内崩溃重启 3 次。"
+          },
+          {
+            "k": "协议与生态",
+            "v": "自研 Thrift/gRPC 生态偏封闭；仅推荐已有托管 HBase 且强需 Java 方法树的团队。"
+          }
+        ]
+      },
+      {
+        "title": "Jaeger / OTel (含 Tempo)",
+        "sub": "云原生厂商中立统一标准",
+        "accent": "emerald",
+        "badge": "新项目必接",
+        "items": [
+          {
+            "k": "语言与探针",
+            "v": "OpenTelemetry 全语言标准（W3C traceparent），Java/Py/Node 可自动注入，Go 用 otelhttp。"
+          },
+          {
+            "k": "核心存储",
+            "v": "OTel 无存储；Jaeger 接 ES/Cassandra，Tempo 直存 GCS/S3/Ceph RGW 降本 60%-80%。"
+          },
+          {
+            "k": "核心端口",
+            "v": "统一 OTLP：gRPC :4317 + HTTP :4318；一套 Collector 统一收敛三信号。"
+          },
+          {
+            "k": "K8s 资源开销",
+            "v": "OTel Collector 仅 ~256-512 MiB；后端接 Tempo 约 ~1 GiB，摆脱昂贵全局倒排索引。"
+          },
+          {
+            "k": "协议与生态",
+            "v": "防厂商锁定！业务代码接 OTel，后端按需路由至 SkyWalking / Jaeger / Tempo。"
+          }
+        ]
+      }
+    ],
+    "note": "架构评审黄金公式：代码层统一接 OpenTelemetry (traceparent + OTLP)，后端按团队习惯接 SkyWalking 或低成本 Tempo！",
+    "footer": "对齐本册第六章客观选型对比表与面试高频 Q5/Q9/Q10 结论"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "21p_trace_id_log_metric_jump_webui.png",
+    "title": "Grafana 5xx 曲线 -> Loki trace_id -> SkyWalking 瀑布图一键跳转",
+    "subtitle": "暗色值班排障台示意：串联 Metrics / Logs / Traces 三位一体信号，将线上 MTTR 从 40 分钟压至 3 分钟",
+    "tag": "三位一体跳查",
+    "url": "http://127.0.0.1:13000/d/kubeforge-red/drilldown?from=now-15m",
+    "app_name": "Grafana · 三位一体排障台",
+    "header_badge": "Exemplar + Derived Fields",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "*1. Metrics 5xx",
+      "2. Loki trace_id",
+      "3. SW Trace 瀑布",
+      "Alertmanager",
+      "AI Diagnose"
+    ],
+    "breadcrumbs": "Grafana (:13000)  /  RED 告警 -> Loki 日志 (:trace_id) -> SkyWalking (:18088)",
+    "panels": [
+      {
+        "kind": "query",
+        "title": "步骤 1 · Prometheus 5xx 错误率尖峰曲线（Exemplar 抽样附着 trace_id）",
+        "query": "sum(rate(kubeforge_http_requests_total{status=\"500\"}[1m])) by (route)",
+        "bars": [
+          {
+            "k": "20:54",
+            "v": 2,
+            "accent": "emerald"
+          },
+          {
+            "k": "20:55",
+            "v": 4,
+            "accent": "emerald"
+          },
+          {
+            "k": "20:56",
+            "v": 15,
+            "accent": "amber"
+          },
+          {
+            "k": "20:57",
+            "v": 48,
+            "accent": "rose"
+          },
+          {
+            "k": "20:58",
+            "v": 62,
+            "accent": "rose"
+          },
+          {
+            "k": "20:59",
+            "v": 18,
+            "accent": "amber"
+          }
+        ],
+        "result_lines": [
+          "Exemplar 点位: trace_id=c180028e550a9a3f0d1d00e955e159c8  [一键跳 Trace / Loki]"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "步骤 2 · Loki LogQL 按 trace_id 秒捞 JSON 现场（配 Derived Fields 反向跳链路）",
+        "lines": [
+          "{namespace=\"kubeforge\", app=\"kubeforge-go\"} | json | trace_id=\"c180028e550a9a3f0d1d00e955e159c8\"",
+          "{\"level\":\"error\",\"status\":500,\"path\":\"/api/items\",\"latency_ms\":90,\"version\":\"v2.2.0\",",
+          " \"request_id\":\"714b6249704fcc46\",\"trace_id\":\"c180028e550a9a3f0d1d00e955e159c8\"}",
+          "Derived Fields 正则: \"trace_id\":\"([^\"]+)\"  ->  http://127.0.0.1:18088/...?traceId=${__value.raw}"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "步骤 3 · 一键跳转 SkyWalking Trace 瀑布图锁死瓶颈 Span",
+        "headers": [
+          "Span / 操作",
+          "服务",
+          "耗时",
+          "状态"
+        ],
+        "highlight_row": 1,
+        "rows": [
+          [
+            "Entry GET /api/items",
+            "kubeforge-go",
+            "90 ms",
+            "Error 500"
+          ],
+          [
+            "Exit Redis GET items",
+            "go -> redis",
+            "50 ms (55.6%)",
+            "Failed / Timeout"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "query:0",
+        "title": "从 Prometheus 5xx 红峰起手",
+        "text": "指标仅用低基数路由模板 route，绝不把 trace_id 塞进 label；靠 Exemplars 抽样挂载异常链路 ID。",
+        "action": "点击红峰 Exemplar 点"
+      },
+      {
+        "num": 2,
+        "zone": "nav:1",
+        "title": "用 Derived Fields 打通跳查",
+        "text": "在 Grafana Loki 数据源配正则提取 trace_id 生成内链，实现 Logs 与 Traces 双向一键穿梭。",
+        "action": "配置正则 Derived Field"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "检索 v2.2.0 统一 JSON 日志",
+        "text": "kubeforge-go 同步写入 X-Trace-ID 响应头与 stdout JSON；同一 trace_id 也可直投第 20 册 Kibana KQL。",
+        "action": "复制 trace_id 查日志"
+      },
+      {
+        "num": 4,
+        "zone": "row:2:1",
+        "title": "瀑布图终审锁死故障跳",
+        "text": "跳转 SkyWalking :18088 确认 500 由 go->redis 超时引起，必要时交第 22 册 AIOps 接口生成处置建议。",
+        "action": "核验慢/错叶子 Span"
+      }
+    ],
+    "note": "记住铁律：trace_id 放日志与 Exemplar，绝不能放 Prometheus 指标 Label，否则高基数瞬间打爆 TSDB！",
+    "footer": "示意图 · 暗色排障导览（串联第 09 册 Grafana/Loki、第 20 册 ELFK 与第 21 册 SkyWalking）"
+  },
+  {
+    "type": "step_guide",
+    "output": "21q_apm_sampling_overhead_guide.png",
+    "title": "生产环境 APM 采样率调优与 CPU 开销控制 4 步卡片",
+    "subtitle": "告别 100% 全量采撑爆 ES/网卡账单：从实验室演练平稳切换至生产 5%-10% + OTel 尾部采样",
+    "tag": "采样调优 SOP",
+    "layout": "2x2",
+    "card_height": 256,
+    "steps": [
+      {
+        "num": 1,
+        "title": "实验室演练期 100% 全量采样",
+        "badge": "演练默认",
+        "accent": "sky",
+        "where": "开发 / staging / tracing 测试档",
+        "desc": "低流量验证阶段设采样率为 1.0，确保每条 curl、sw8 与 traceparent 测试请求都在 UI 中完整呈现。",
+        "cmd": "OTEL_TRACES_SAMPLER=parentbased_traceidratio\nOTEL_TRACES_SAMPLER_ARG=1.0",
+        "verify": "测试请求 100% 命中 Trace 瀑布图"
+      },
+      {
+        "num": 2,
+        "title": "入口黑名单先砍探针噪声",
+        "badge": "立省 30%-50%",
+        "accent": "amber",
+        "where": "Agent / OTel Filter Processor",
+        "desc": "把高频 kubelet /healthz、/readyz 与 Prometheus /metrics 直接剔除，拒绝垃圾 200 OK 挤占存储与网卡。",
+        "cmd": "ignore_urls: [\"/healthz\", \"/readyz\", \"/metrics\"]\n# SkyWalking Java Agent: trace.ignore_path",
+        "verify": "UI Trace 列表不再被健康检查刷屏"
+      },
+      {
+        "num": 3,
+        "title": "生产切换 5%-10% + 尾部采样",
+        "badge": "零漏报核心",
+        "accent": "emerald",
+        "where": "两层 OTel Collector (哈希路由)",
+        "desc": "先按 traceID 哈希聚合整条链路，再执行尾部策略：ERROR 与 >1s 慢请求 100% 留存，正常请求仅采 5%-10%！",
+        "cmd": "policies: [status_code: ERROR (100%),\n  latency > 1000ms (100%), probabilistic: 5%]",
+        "verify": "存储降本约 80% 且关键故障零漏采"
+      },
+      {
+        "num": 4,
+        "title": "严控探针 CPU/内存与防 OOM",
+        "badge": "稳定性红线",
+        "accent": "rose",
+        "where": "业务 Pod / Collector 限额",
+        "desc": "Java 探针预留 3%-8% CPU 开销；Go 用异步 BatchSpanProcessor；尾采样层必配 memory_limiter 防大促 OOM。",
+        "cmd": "processors: { memory_limiter: { limit_mib: 512,\n  spike_limit_mib: 128 } }",
+        "verify": "后端抖动时业务零阻塞、Collector 无 OOM"
+      }
+    ],
+    "note": "严禁生产误用同步 SimpleSpanProcessor！尾采样内存逼近 80% 时宁可主动丢弃旧缓冲，绝不拖垮采集链路。",
+    "footer": "对齐本册第八章避坑 #6 与高频面试真题 Q7/Q10（头采样 vs 尾采样架构）"
+  }
+]

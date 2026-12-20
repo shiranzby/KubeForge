@@ -1,0 +1,818 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "07h_gke_gateways_list_webui.png",
+    "title": "GKE 网关与入口 (Gateways & Ingress) 列表页导览",
+    "subtitle": "对照「网关」选项卡一眼核验公网 VIP、协议端口、PROGRAMMED 状态与附加路由数",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/kubernetes/gateways?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GKE · 网关、服务和入站流量",
+    "header_badge": "集群: k8s-learn-gke",
+    "theme": "light",
+    "accent": "blue",
+    "sidebar": [
+      "*网关 (Gateways)",
+      "路由 (Routes)",
+      "服务 (Services)",
+      "政策 (Policies)",
+      "Ingress (旧版入口)"
+    ],
+    "breadcrumbs": "Kubernetes Engine  /  网关、服务和入站流量  /  网关 (ns: kubeforge)",
+    "kpis": [
+      {
+        "label": "Gateway 总数",
+        "value": "1 个 (正常)",
+        "sub": "gke-l7-global-external",
+        "accent": "blue"
+      },
+      {
+        "label": "公网 Anycast VIP",
+        "value": "107.178.254.165",
+        "sub": "HTTP :80 (可选 HTTPS :443)",
+        "accent": "sky"
+      },
+      {
+        "label": "旧版 Ingress 残留",
+        "value": "0 个 (已清)",
+        "sub": "防重复烧 $18/月 LB 费",
+        "accent": "emerald"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Gateway 列表（命名空间：kubeforge · 切勿与旧版 Ingress 并存）",
+        "headers": ["网关名称 / 类", "公网 VIP / 协议", "附加路由", "状态"],
+        "rows": [
+          ["kubeforge-gateway", "107.178.254.165:80", "1 HTTPRoute", "OK / Healthy"],
+          ["regional-demo (反例)", "<未分配 VIP>", "0 Attached", "Pending / 缺子网"]
+        ],
+        "highlight_row": 1
+      },
+      {
+        "kind": "table",
+        "title": "关联后端服务就绪概览（点网关名可下钻到 Cloud LB）",
+        "headers": ["后端 Service", "目标端口", "健康检查", "后端状态"],
+        "rows": [
+          ["kubeforge-go", "Pod :8080", "/readyz", "Healthy 2/2"],
+          ["kubeforge-go-canary", "Pod :8080", "建议补 HC 策略", "Healthy 1/1"],
+          ["kubeforge-frontend", "Pod :8080", "HTTP /", "Healthy 2/2"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "切换五大入口选项卡",
+        "text": "排障先在「网关」看 VIP 与 PROGRAMMED，再切「路由」查附加数，最后去「Ingress」确认旧入口已归零。",
+        "action": "确保当前停在「网关」页"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "核验 Global 类与 VIP",
+        "text": "本课选用 gke-l7-global-external-managed，免建代理子网即可在 2-4 分钟拿到全球 VIP 与 HTTP :80 入口。",
+        "action": "VIP 非空才可执行 curl"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "警惕 regional 未分配反例",
+        "text": "误用 regional 类却缺 REGIONAL_MANAGED_PROXY 代理子网时，VIP 长期为空且状态卡在 Unknown。",
+        "action": "切回 global 类重新 apply"
+      },
+      {
+        "zone": "panel:1",
+        "title": "确认三组后端全部绿灯",
+        "text": "stable / canary / frontend 后端均应 Healthy 且达预期副本数，任一组红灯会触发公网 502。",
+        "action": "点后端名跳到 LB 详情页"
+      }
+    ],
+    "note": "看到 kubeforge-gateway 拿到公网 VIP 且附加路由 >=1、旧 Ingress 为 0，即达标。",
+    "footer": "示意图 · GKE 网关与入口列表页分区导览（VIP 示例摘自课程实测记录）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "07i_cloud_lb_frontend_backend_webui.png",
+    "title": "GCP Cloud Load Balancing 后端服务详情页导览",
+    "subtitle": "认清 GKE 代管 L7 负载均衡的 NEG 模式、GoogleHC 健康检查与 P95 延迟监控曲线",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/net-services/loadbalancing/details/http/gkegw1-kubeforge?project=k8s-learn-shy",
+    "app_name": "网络服务 · 负载均衡详情",
+    "header_badge": "GKE 代管 · L7",
+    "theme": "light",
+    "accent": "sky",
+    "sidebar": [
+      "*负载均衡器列表",
+      "前端 (Frontends)",
+      "后端 (Backends)",
+      "健康检查 (Health)",
+      "Cloud Armor 策略"
+    ],
+    "breadcrumbs": "负载均衡  /  gkegw1-2z00-kubeforge-kubeforge-gateway-fmi2sl3i4obx",
+    "kpis": [
+      {
+        "label": "后端接入模式",
+        "value": "Zonal NEG",
+        "sub": "直连 Pod IP:8080",
+        "accent": "emerald"
+      },
+      {
+        "label": "前端转发规则",
+        "value": "107.178.254.165",
+        "sub": "全局 HTTP :80 规则",
+        "accent": "sky"
+      },
+      {
+        "label": "P95 后端延迟",
+        "value": "18 ms (示意)",
+        "sub": "跳过 NodePort 二跳",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "后端服务与 Zonal NEG 端点明细（严禁在网页手工删除！）",
+        "headers": ["后端服务 / NEG", "协议与端口", "健康检查", "健康比率"],
+        "rows": [
+          ["k8s1-go-80-neg", "HTTP :8080", "kubeforge-go-hc", "Healthy 2/2"],
+          ["k8s1-canary-80-neg", "HTTP :8080", "默认 / (待补策略)", "Healthy 1/1"],
+          ["k8s1-fe-80-neg", "HTTP :8080", "默认 HTTP /", "Healthy 2/2"]
+        ]
+      },
+      {
+        "kind": "query",
+        "title": "前端请求与后端延迟趋势示意（Monitoring 面板）",
+        "query": "loadbalancing.googleapis.com/https/backend_latencies (p95 ms)",
+        "bars": [
+          {"k": "T-5m", "v": 22, "accent": "sky"},
+          {"k": "T-4m", "v": 19, "accent": "sky"},
+          {"k": "T-3m", "v": 24, "accent": "amber"},
+          {"k": "T-2m", "v": 18, "accent": "emerald"},
+          {"k": "T-1m", "v": 17, "accent": "emerald"},
+          {"k": "Now", "v": 18, "accent": "emerald"}
+        ],
+        "result_lines": [
+          "健康检查来源网段: 130.211.0.0/22, 35.191.0.0/16 -> TCP :8080 (已放通)",
+          "注意: GKE 代管对象(gkegw1-*)请通过 kubectl delete gateway 回收!"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "header",
+        "title": "认准「GKE 代管」警告标记",
+        "text": "以 gkegw1-* 或 k8s2-* 开头的 LB 由控制器托管，严禁网页手工删改后端，否则状态错乱甚至重建双份。",
+        "action": "只读观察，变更一律走 kubectl"
+      },
+      {
+        "zone": "kpi:0",
+        "title": "核实 NEG 直连而非实例组",
+        "text": "健康比率列下直接挂的是 Zonal NEG (Pod IP:8080)，代表已启用 Container-Native LB，跳过 kube-proxy。",
+        "action": "CLI 查 network-endpoint-groups"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "点开检查单 Pod 红绿灯",
+        "text": "若整体 Healthy 0/2，点进该后端查看是防火墙挡了 GoogleHC，还是容器 /readyz 返回非 200。",
+        "action": "排查先看健康比率与日志"
+      },
+      {
+        "zone": "query:1",
+        "title": "关注延迟毛刺与 5xx 比率",
+        "text": "金丝雀切流后同时盯后端延迟与 5xx 响应占比，一旦连续抬高立即执行权重 100/0 回滚。",
+        "action": "切到 Monitoring 标签看分状态码"
+      }
+    ],
+    "note": "在 Cloud LB 详情页只读排查健康率与延迟，任何删除清理必须回到 kubectl 执行。",
+    "footer": "示意图 · Cloud Load Balancing 后端详情、NEG 与延迟指标导览（指标数值为教学示意）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "07j_httproute_canary_yaml_webui.png",
+    "title": "HTTPRoute 90/10 权重分流详情与 v1/v2 切换导览",
+    "subtitle": "直观对照 kubeforge-route 的三条匹配规则：Header 精准灰度、90/10 权重切流与前端兜底",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/kubernetes/httproute/us-central1-a/k8s-learn-gke/kubeforge/kubeforge-route",
+    "app_name": "GKE · 路由详情 (HTTPRoute)",
+    "header_badge": "Attached: True",
+    "theme": "light",
+    "accent": "violet",
+    "sidebar": [
+      "网关 (Gateways)",
+      "*路由 (Routes)",
+      "服务 (Services)",
+      "政策 (Policies)",
+      "Ingress (旧版入口)"
+    ],
+    "breadcrumbs": "路由  /  kubeforge  /  kubeforge-route  /  分流规则与 YAML",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "三条路由规则优先级（Gateway API 强制按最具体规则优先匹配）",
+        "btn": "编辑 YAML",
+        "headers": ["优先级 / 条件", "路径匹配", "后端目标 Service", "流量占比"],
+        "rows": [
+          ["1 · X-Canary: always", "Prefix /api", "kubeforge-go-canary", "100% 金丝雀"],
+          ["2 · 普通 /api 默认", "Prefix /api", "go / go-canary", "90% / 10%"],
+          ["3 · 兜底前端页面", "Prefix /", "kubeforge-frontend", "100% 前端"]
+        ],
+        "highlight_row": 1
+      },
+      {
+        "kind": "code",
+        "title": "02-httproute-canary.yaml 核心权重切换片段（秒级改 weight 无需重启 Pod）",
+        "lines": [
+          "backendRefs:                                # 规则 2：普通 /api 流量分流",
+          "  - name: kubeforge-go                      # 稳定版 (v2.1.0 · 2 副本)",
+          "    port: 80",
+          "    weight: 90                              # 故障止血时一键改为 100",
+          "  - name: kubeforge-go-canary               # 金丝雀 (v2.1.0-canary · canary10)",
+          "    port: 80",
+          "    weight: 10                              # 故障止血时一键改为 0"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "header",
+        "title": "先盯 Attached 与 Accepted",
+        "text": "若顶栏或状态页显示 Attached=False，常见原因是 parentRefs 网关名拼错或跨命名空间缺 ReferenceGrant。",
+        "action": "describe httproute 查 Conditions"
+      },
+      {
+        "zone": "row:0:0",
+        "title": "规则 1：内部测试 Header 通道",
+        "text": "只要请求带 X-Canary: always 且路径以 /api 开头，哪怕写在规则 3 之后也必然 100% 命中金丝雀。",
+        "action": "用 curl -H 验证 5/5 canary10"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "规则 2：90/10 相对权重切流",
+        "text": "权重是相对比例（90/(90+10)=90%），压测 30 次出现 26/4 或 27/3 均符合二项分布预期。",
+        "action": "渐进扩流时改 50/50 或 100/0"
+      },
+      {
+        "zone": "panel:0:btn",
+        "title": "秒级切换与 GitOps 冲突提醒",
+        "text": "应急可点编辑或 kubectl patch 改为 100/0 止血；若启用了 Argo CD selfHeal，须先暂停自愈再 patch。",
+        "action": "止血后同步提交 Git 权重变更"
+      }
+    ],
+    "note": "HTTPRoute 只改 weight 字段即可 3 秒切流回滚，不触发任何 Pod 重建或连接闪断。",
+    "footer": "示意图 · HTTPRoute 90/10 金丝雀分流规则与 YAML 权重切换界面导览"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "07k_neg_healthcheck_webui.png",
+    "title": "健康检查策略 (HealthCheckPolicy) 与探针绿灯核验导览",
+    "subtitle": "厘清云端 NEG 探针 /readyz（Redis 故障即摘流）与容器存活探针 /healthz 的分工边界",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/kubernetes/policies?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GKE · 政策 (HealthCheckPolicy)",
+    "header_badge": "networking.gke.io/v1",
+    "theme": "light",
+    "accent": "emerald",
+    "sidebar": [
+      "网关 (Gateways)",
+      "路由 (Routes)",
+      "服务 (Services)",
+      "*政策 (Policies)",
+      "Ingress (旧版入口)"
+    ],
+    "breadcrumbs": "政策  /  kubeforge  /  kubeforge-go-hc  /  健康检查核验",
+    "kpis": [
+      {
+        "label": "NEG 云端探针",
+        "value": "HTTP /readyz",
+        "sub": "直连 Pod 真实端口 :8080",
+        "accent": "emerald"
+      },
+      {
+        "label": "容器存活探针",
+        "value": "HTTP /healthz",
+        "sub": "liveness 判死才重启容器",
+        "accent": "sky"
+      },
+      {
+        "label": "摘除触发耗时",
+        "value": "10s x 2 = 20s",
+        "sub": "unhealthyThreshold: 2",
+        "accent": "amber"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "kubeforge-go-hc 核心配置字段（对齐 03-healthcheck-policy.yaml）",
+        "fields": [
+          {"k": "targetRef 目标对象", "v": "Service / kubeforge-go (group: \"\")"},
+          {"k": "httpHealthCheck.port", "v": "8080 (必须填容器监听端口，严禁误填 80!)"},
+          {"k": "requestPath 路径", "v": "/readyz (对比: /healthz 仅用于容器存活重启)"},
+          {"k": "检查周期与阈值", "v": "interval 10s · timeout 5s · healthy 1 / unhealthy 2"}
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "探针绿灯核验矩阵（GoogleHC 网段 130.211.0.0/22 & 35.191.0.0/16）",
+        "headers": ["检查层 / 服务", "探测路径", "预期返回", "状态"],
+        "rows": [
+          ["容器 livenessProbe", ":8080/healthz", "200 ok", "OK / Ready"],
+          ["稳定版 kubeforge-go", ":8080/readyz", "200 ready", "Healthy 2/2"],
+          ["金丝雀 go-canary", "待补同名策略", "默认探 /", "建议补齐 OK"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "nav_active",
+        "title": "进入 GKE「政策」列表页",
+        "text": "Gateway API 不再用旧 Ingress 的 BackendConfig，而是由 HealthCheckPolicy 独立挂载到后端 Service。",
+        "action": "筛选命名空间 kubeforge 查看"
+      },
+      {
+        "zone": "field:0:1",
+        "title": "最大高频坑：port 误填 80",
+        "text": "由于 NEG 跳过 Service ClusterIP 直连非 root 容器网卡，这里必须填 8080；误填 80 会让全部后端变红。",
+        "action": "核对容器 containerPort 一致"
+      },
+      {
+        "zone": "field:0:2",
+        "title": "分清 /readyz 与 /healthz",
+        "text": "云端 LB 探 /readyz 以便 Redis 断开时 20 秒内摘流；/healthz 留在 Deployment 里做进程级存活重启。",
+        "action": "curl 验证 /healthz 与 /readyz"
+      },
+      {
+        "zone": "row:1:2",
+        "title": "生产别漏金丝雀 Service",
+        "text": "仓库示例仅绑定稳定版 kubeforge-go；上线前务必复制一份策略把 targetRef 改为 kubeforge-go-canary。",
+        "action": "describe 检查 Attached 状态"
+      }
+    ],
+    "note": "看到 kubeforge-go-hc 状态 Healthy 且 port=8080、/healthz 与 /readyz 均 200，才算双绿灯。",
+    "footer": "示意图 · HealthCheckPolicy 配置页与 /readyz、/healthz 探针分工核验导览"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "07l_ingress_ssl_cert_webui.png",
+    "title": "Google-managed SSL 证书签发状态监测页导览",
+    "subtitle": "跟踪 HTTPS 托管证书从 PROVISIONING 到 ACTIVE 的 DNS 校验阶段与常见卡死排查点",
+    "tag": "界面分区导览",
+    "url": "https://console.cloud.google.com/security/ccm/list/certificates?project=k8s-learn-shy&hl=zh-cn",
+    "app_name": "GCP 证书管理器 · SSL 证书",
+    "header_badge": "TLS 1.2 / 1.3",
+    "theme": "light",
+    "accent": "cyan",
+    "sidebar": [
+      "*证书 (Certificates)",
+      "证书映射 (Cert Maps)",
+      "DNS 授权",
+      "负载均衡关联",
+      "旧版经典证书"
+    ],
+    "breadcrumbs": "安全  /  Certificate Manager  /  托管 SSL 证书状态追踪",
+    "kpis": [
+      {
+        "label": "证书签发状态",
+        "value": "PROVISIONING -> ACTIVE",
+        "sub": "通常等待 15-60 分钟",
+        "accent": "amber"
+      },
+      {
+        "label": "验证域名 (示例)",
+        "value": "app.example.com",
+        "sub": "A 记录指向 Gateway VIP",
+        "accent": "sky"
+      },
+      {
+        "label": "自动续期周期",
+        "value": "Google 全托管",
+        "sub": "零手工替换 tls.key 风险",
+        "accent": "emerald"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "托管证书生命周期与卡住排查表（无自有域名时可改用自签 Secret 演练）",
+        "headers": ["状态阶段", "域名校验条件", "典型耗时", "处置动作"],
+        "rows": [
+          ["PROVISIONING", "DNS A 记录已指 VIP", "15-60 min", "等待 CA 签发"],
+          ["FAILED_NOT_VISIBLE", "DNS 未生效或代理拦", "即刻报错", "查 dig A 记录"],
+          ["ACTIVE", "证书绑定 443 监听", "自动续期", "OK / 已上线"]
+        ],
+        "highlight_row": 1
+      },
+      {
+        "kind": "code",
+        "title": "Gateway 启用 443 HTTPS 监听器（生产用托管证书，实验可临时挂 Secret）",
+        "lines": [
+          "listeners:",
+          "  - name: https",
+          "    protocol: HTTPS",
+          "    port: 443",
+          "    tls: { mode: Terminate, certificateRefs: [{ name: kubeforge-tls }] }"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "zone": "kpi:0",
+        "title": "别慌：PROVISIONING 属正常",
+        "text": "Google CA 会连续回拨校验域名是否指向你的公网 VIP，全球 DNS 传播与签发通常需 15-60 分钟。",
+        "action": "先用 dig 核实 A 记录指对 VIP"
+      },
+      {
+        "zone": "row:0:1",
+        "title": "识别 FAILED_NOT_VISIBLE",
+        "text": "若 DNS 未配、CDN 开启了橙色云代理或证书尚未挂到对外转发规则，状态会转红无法签发。",
+        "action": "关代理直连 VIP 后等待重试"
+      },
+      {
+        "zone": "row:0:2",
+        "title": "确认 ACTIVE 再切 HTTPS 流量",
+        "text": "在证书变为 ACTIVE 之前访问 https:// 会报握手失败；签发完成后自动支持 TLS 1.2/1.3 与到期续期。",
+        "action": "curl -v 验证证书颁发者与到期日"
+      },
+      {
+        "zone": "panel:1",
+        "title": "私钥严禁提交进 Git 仓库",
+        "text": "若无自有域名按 4.6 节演练自签证书，创建 K8s Secret 后务必立刻 rm -f /tmp/tls.key。",
+        "action": "curl -k 仅限自签实验验证"
+      }
+    ],
+    "note": "切勿把证书临时私钥写入仓库；托管证书变 ACTIVE 后记得确认域名解析无残留。",
+    "footer": "示意图 · Google-managed SSL 证书签发状态监测与失败排查导览（域名为示例占位）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "07m_lb_to_pod_neg_topology.png",
+    "title": "公网 LB → SSL/Cloud Armor → Zonal NEG 直连双 Worker Pod 拓扑",
+    "subtitle": "直观对比 GKE Container-Native NEG（直飞 Pod 网卡）与传统 NodePort 多一跳转发的本质差异",
+    "tag": "物理链路拓扑",
+    "ingress_bar": "公网用户请求 (HTTP :80 / HTTPS :443)  →  Global Anycast VIP 107.178.254.165  →  跳过 NodePort 与 kube-proxy 直达 Pod!",
+    "columns": [
+      {
+        "title": "GCP 边缘接入层",
+        "role": "Global L7 Envoy 网关",
+        "spec": "gke-l7-global-external-managed",
+        "accent": "sky",
+        "badge": "云端入口",
+        "groups": [
+          {
+            "label": "安全终结与防护",
+            "accent": "cyan",
+            "pods": [
+              {"name": "Forwarding Rule", "meta": "VIP :80 / :443 (~$18/月)", "accent": "sky"},
+              {"name": "SSL / TLS 终结", "meta": "Google-managed 证书 (可选)", "accent": "cyan"},
+              {"name": "Cloud Armor (可选)", "meta": "WAF 防护与限流过滤", "accent": "violet"}
+            ]
+          },
+          {
+            "label": "七层智能路由",
+            "accent": "violet",
+            "pods": [
+              {"name": "URL Map / HTTPRoute", "meta": "X-Canary / 90:10 权重", "accent": "violet"}
+            ]
+          }
+        ],
+        "disks": ["免建 Proxy-only 代理子网"]
+      },
+      {
+        "title": "Zonal NEG 直连层",
+        "role": "Container-Native LB 登记簿",
+        "spec": "cloud.google.com/neg: ingress",
+        "accent": "blue",
+        "badge": "直连核心",
+        "groups": [
+          {
+            "label": "自动登记健康 Pod IP",
+            "accent": "blue",
+            "pods": [
+              {"name": "SNEG: kubeforge-go", "meta": "10.20.0.15:8080 / .1.14:8080", "accent": "emerald"},
+              {"name": "SNEG: go-canary", "meta": "track=canary 独立后端组", "accent": "amber"},
+              {"name": "SNEG: frontend", "meta": "Nginx 静态前端 Pod 集合", "accent": "sky"}
+            ]
+          },
+          {
+            "label": "云端健康检查器",
+            "accent": "emerald",
+            "pods": [
+              {"name": "GoogleHC 探针", "meta": "130.211/22, 35.191/16 -> :8080", "accent": "emerald"}
+            ]
+          }
+        ],
+        "disks": ["ReadinessGate 1/1 零宕机滚更"]
+      },
+      {
+        "title": "worker-node-1 (Spot)",
+        "role": "us-central1-a · 节点 A",
+        "spec": "e2-standard-2 · UBUNTU_CONTAINERD",
+        "accent": "emerald",
+        "badge": "Worker A",
+        "groups": [
+          {
+            "label": "NEG 直连命中业务 Pod",
+            "accent": "emerald",
+            "pods": [
+              {"name": "kubeforge-go (稳定)", "meta": "Pod 10.20.0.15:8080 · 90%", "accent": "emerald"},
+              {"name": "kubeforge-frontend", "meta": "UID 101 · :8080 静态与反代", "accent": "sky"}
+            ]
+          },
+          {
+            "label": "传统路径对比 (已绕过)",
+            "accent": "slate",
+            "pods": [
+              {"name": "kube-proxy / NodePort", "meta": "不接 LB 流量，零跨节点二跳", "accent": "slate"}
+            ]
+          }
+        ],
+        "disks": ["防火墙须放通 TCP 8080 入向"]
+      },
+      {
+        "title": "worker-node-2 (Spot)",
+        "role": "us-central1-a · 节点 B",
+        "spec": "e2-standard-2 · UBUNTU_CONTAINERD",
+        "accent": "emerald",
+        "badge": "Worker B",
+        "groups": [
+          {
+            "label": "NEG 直连命中业务 Pod",
+            "accent": "emerald",
+            "pods": [
+              {"name": "kubeforge-go (稳定)", "meta": "Pod 10.20.1.14:8080 · 90%", "accent": "emerald"},
+              {"name": "go-canary (金丝雀)", "meta": "v2.1.0-canary · 10%/Header", "accent": "amber"}
+            ]
+          },
+          {
+            "label": "传统路径对比 (已绕过)",
+            "accent": "slate",
+            "pods": [
+              {"name": "kube-proxy / NodePort", "meta": "避免 SNAT 丢源 IP 与耗 CPU", "accent": "slate"}
+            ]
+          }
+        ],
+        "disks": ["与节点 A 反亲和打散高可用"]
+      }
+    ],
+    "bottom_compare": "路径对比：传统 NodePort = LB → Node1:31234 → kube-proxy 跨机 SNAT → Node2 Pod (多一跳)   |   GKE NEG = LB → 直连目标 Pod IP:8080 (零二跳)",
+    "note": "滚动发版时 ReadinessGate 会等到 GoogleHC 将新 Pod 判为 Healthy 后才淘汰老 Pod，杜绝切换瞬间 502。",
+    "footer": "KubeForge 第 07 册 · GKE VPC-Native Container-Native LB (NEG) 物理直连拓扑"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "07n_ingress_vs_gateway_matrix.png",
+    "title": "传统 Ingress vs 新一代 Gateway API 四大核心维度对照矩阵",
+    "subtitle": "从角色分离、跨命名空间授权、权重灰度到 Header 匹配，一图看懂面试高频标准答案",
+    "tag": "选型对照矩阵",
+    "columns": [
+      {
+        "title": "传统 Ingress (networking.k8s.io/v1)",
+        "sub": "第四代 L7 入口 · 适合存量与简单 Host/Path 转发",
+        "accent": "amber",
+        "badge": "存量过渡",
+        "items": [
+          {
+            "k": "1. 角色分离 (职责边界)",
+            "v": "基础设施、TLS 证书与所有业务路由全挤在 1 个 Ingress YAML 里；\n业务改动路径时极易误伤 SRE 维护的证书与监听器配置。"
+          },
+          {
+            "k": "2. 跨命名空间路由 (多团队隔离)",
+            "v": "支持极弱且缺乏官方统一授权模型，容易出现越权劫持同名 Host\n或不同团队被迫把规则揉进同一个命名空间。"
+          },
+          {
+            "k": "3. 流量权重金丝雀灰度",
+            "v": "原生规范无 weight 字段！只能依赖厂商私有注解（如 Nginx 注解），\n切回 GCE Ingress 或跨云迁移时规则全部失效。"
+          },
+          {
+            "k": "4. Header / Query 精准路由",
+            "v": "同样只能靠五花八门的 annotations 拼接正则，难读难审易出错，\n团队每换一套控制器就要重新学习方言。"
+          },
+          {
+            "k": "5. 云端健康检查定制与成本",
+            "v": "GCE 需另配 BackendConfig CRD 定制路径；若与 Gateway 并存，\n会额外拉起第二台 L7 LB，每月白烧约 $18 转发规则费。"
+          }
+        ]
+      },
+      {
+        "title": "新一代 Gateway API (gateway.networking.k8s.io/v1)",
+        "sub": "第五代云原生标准 · 本课程生产主线推荐",
+        "accent": "emerald",
+        "badge": "主线首选",
+        "recommended": true,
+        "items": [
+          {
+            "k": "1. 角色分离 (三层解耦)",
+            "v": "平台基建组管 GatewayClass（选产品）· 运维 SRE 管 Gateway\n（管 VIP 与 TLS）· 业务开发管 HTTPRoute（只改自己路由）。"
+          },
+          {
+            "k": "2. 跨命名空间路由 (显式授权)",
+            "v": "通过 Gateway allowedRoutes 配合 ReferenceGrant 做白名单授权，\n不同业务命名空间可安全共享同一个网关 VIP 省钱又隔离。"
+          },
+          {
+            "k": "3. 流量权重金丝雀灰度",
+            "v": "backendRefs[].weight 为 GA 一等公民字段，90/10 切流与\n100/0 秒级回滚全部标准化，跨 GKE / EKS / ACK 通用。"
+          },
+          {
+            "k": "4. Header / Query 精准路由",
+            "v": "原生 matches[].headers 支持 X-Canary: always 等精准条件，\n且规范强制「最长路径 > 带 Header > 兜底 /」确定性排序。"
+          },
+          {
+            "k": "5. 云端健康检查定制与成本",
+            "v": "GKE 原生 HealthCheckPolicy 直接 targetRef 绑定 Service:8080\n/readyz；切过来后务必在 Helm 中设 ingress.enabled=false。"
+          }
+        ]
+      }
+    ],
+    "note": "面试答法先抛「三层角色分离 + 跨 NS 授权 + 原生权重与 Header」，再补「关闭旧 Ingress 省 $18/月」。",
+    "footer": "KubeForge 第 07 册 · Ingress vs Gateway API 架构差异与跨云可移植对照"
+  },
+  {
+    "type": "step_guide",
+    "output": "07o_canary_rollout_step_guide.png",
+    "title": "金丝雀灰度从 0% → 10% → 50% → 100% 及秒级回滚 4 步 SOP",
+    "subtitle": "全程只调整 HTTPRoute 相对权重（weight），零 Pod 重建、零流量闪断，故障爆发 3 秒止血",
+    "tag": "灰度发布 SOP",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "0% 金丝雀 + Header 暗测",
+        "badge": "零公网风险",
+        "accent": "sky",
+        "where": "k8s-mgr 终端 A（部署 canary）",
+        "desc": "先设普通 /api 权重为 100/0，公网零影响；仅用 X-Canary: always 请求头定向打入金丝雀做烟雾验证与日志核对。",
+        "cmd": "curl -fsS -H \"X-Canary: always\" \"http://${GW_IP}/api/items\" | jq -c '{version,git_sha}'",
+        "verify": "5/5 命中 v2.1.0-canary 且 Loki 正常吐出 canary10"
+      },
+      {
+        "num": 2,
+        "title": "10% 小流量真实灰度",
+        "badge": "观察 5-15m",
+        "accent": "emerald",
+        "where": "deploy/gateway/02-httproute-canary.yaml",
+        "desc": "将规则 2 权重改为 stable:90 / canary:10；观察延迟 P95、5xx 错误率与 Redis 连接池是否平稳，无异常再放量。",
+        "cmd": "for i in $(seq 1 30); do curl -fsS \"http://${GW_IP}/api/items\" | jq -r '.version'; done | sort | uniq -c",
+        "verify": "稳定版约 26-28 次 / 金丝雀约 2-4 次，5xx=0%"
+      },
+      {
+        "num": 3,
+        "title": "50% 扩量 → 100% 全量切换",
+        "badge": "稳态推进",
+        "accent": "violet",
+        "where": "k8s-mgr 终端 A / GitOps PR",
+        "desc": "确认 10% 阶段告警静默后先扩至 50/50（同步扩金丝雀副本防过载），再切换 0/100 并更新主 Deployment 镜像版本。",
+        "cmd": "kubectl -n kubeforge scale deploy kubeforge-go-canary --replicas=2\n# 权重依次推至 50/50 -> 0/100",
+        "verify": "双副本 Healthy 且新版本持续稳跑无 OOM 或延迟飙升"
+      },
+      {
+        "num": 4,
+        "title": "异常爆发 3 秒权重回滚",
+        "badge": "应急止血",
+        "accent": "rose",
+        "where": "k8s-mgr 终端 A（无需删 Pod）",
+        "desc": "若 5xx 飙升立即 patch 权重回 100/0 秒级止血；若启用了 Argo CD selfHeal，须先暂停自愈或同步提 Git 回滚。",
+        "cmd": "kubectl -n kubeforge patch httproute kubeforge-route --type='json' \\\n  -p='[{\"op\":\"replace\",\"path\":\"/spec/rules/1/backendRefs/0/weight\",\"value\":100},{\"op\":\"replace\",\"path\":\"/spec/rules/1/backendRefs/1/weight\",\"value\":0}]'",
+        "verify": "curl 连打 10 次 100% 返回稳定版 v2.1.0，故障现场保留待查"
+      }
+    ],
+    "note": "回滚时保留报错的金丝雀 Pod 现场先抓日志，不要一慌就 delete deployment 毁灭排障证据。",
+    "footer": "KubeForge 第 07 册 · Gateway API 渐进式灰度放量与秒级回滚标准流程"
+  },
+  {
+    "type": "arch_flow",
+    "output": "07p_duplicate_lb_cost_flow.png",
+    "title": "误开 Helm Ingress + 手建 Gateway 双 LB 多烧 $18/月 根因与防呆流",
+    "subtitle": "云端每多一条外部 L7 转发规则约多花 $0.025/h（~$18/月），用三道检查把账单牢牢锁在 1 条规则",
+    "tag": "防重复计费",
+    "row_gap": 74,
+    "rows": [
+      {
+        "label": "踩坑链路\n(双份计费)",
+        "accent": "rose",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "e1",
+            "title": "Helm 默认开着 Ingress",
+            "badge": "常见误操作",
+            "body": "values.yaml 误设\ningress.enabled: true\nArgo CD 同步时默默拉起\n旧版 GCE Ingress",
+            "accent": "rose",
+            "num": 1
+          },
+          {
+            "id": "e2",
+            "title": "手建 Gateway 并存",
+            "badge": "又多 1 条 VIP",
+            "body": "手动 apply gateway-api.yaml\n生成第二条 Forwarding Rule\n(gkegw1-* 与 k8s2-* 共存)\n彼此独立计费!",
+            "accent": "amber",
+            "num": 2
+          },
+          {
+            "id": "e3",
+            "title": "账单翻倍 + IP 挤爆",
+            "badge": "多烧 ~$18/月",
+            "body": "2 个 LB 约 $36/月\n且白占 us-central1 宝贵的\n外部 IP 4/4 配额\n后续服务直接 Pending",
+            "accent": "rose",
+            "highlight": true,
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "防呆闭环\n(锁死 1 个 LB)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "f1",
+            "title": "关死 Helm 旧入口开关",
+            "badge": "源码级防呆",
+            "body": "values.yaml 固化:\ningress:\n  enabled: false\n复习旧 Ingress 时才临时传参",
+            "accent": "emerald",
+            "num": 4
+          },
+          {
+            "id": "f2",
+            "title": "清理残留并核对转发规则",
+            "badge": "CLI 一键验真",
+            "body": "kubectl get ingress -A\n删光多余 Ingress 后查:\ngcloud compute\nforwarding-rules list",
+            "accent": "sky",
+            "num": 5
+          },
+          {
+            "id": "f3",
+            "title": "下课加 --detach-lb 归零",
+            "badge": "隔夜 $0/h",
+            "body": "先删 Gateway/Route 等 60s\n再跑 pause_lab.sh --detach-lb\n确认规则归 0 防孤儿扣费",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {"from": "e1", "to": "e2", "label": "叠加", "color": "#e11d48"},
+      {"from": "e2", "to": "e3", "label": "双 LB 账单", "color": "#e11d48"},
+      {"from": "e3", "to": "f1", "label": "根治方案", "color": "#059669"},
+      {"from": "f1", "to": "f2", "label": "上线复核", "color": "#0284c7"},
+      {"from": "f2", "to": "f3", "label": "下课归零", "color": "#059669"}
+    ],
+    "note": "先关 values.yaml 的 ingress.enabled=false，再用 forwarding-rules list 亲眼核实数量。",
+    "footer": "KubeForge 第 07 册 · 规避 Ingress + Gateway 双 LB 重复计费防呆检查流"
+  },
+  {
+    "type": "step_guide",
+    "output": "07q_502_bad_gateway_triage_guide.png",
+    "title": "新手高频网关 502 / 503 / 404 / <pending> 四大故障定位卡片",
+    "subtitle": "遇错别急着删集群重来：按症状对号入座，用一条命令精准定位根因与秒解路径",
+    "tag": "故障定位卡片",
+    "layout": "2x2",
+    "card_height": 258,
+    "steps": [
+      {
+        "num": 1,
+        "title": "502 Bad Gateway / Empty reply",
+        "badge": "最高频 TOP1",
+        "accent": "rose",
+        "where": "刚 apply 完 0-5m 或探针失败",
+        "desc": "先看是不是 3-5 分钟 LB 全球收敛预热；超时仍报则查防火墙是否挡了 GoogleHC，或 HealthCheckPolicy 端口误写成 80。",
+        "cmd": "gcloud compute backend-services list --project=k8s-learn-shy\nkubectl -n kubeforge describe healthcheckpolicy kubeforge-go-hc",
+        "verify": "确认 port=8080 且放通 130.211.0.0/22 与 35.191.0.0/16"
+      },
+      {
+        "num": 2,
+        "title": "503 / fault filter abort",
+        "badge": "零健康后端",
+        "accent": "amber",
+        "where": "Service 显绿 OK 但 pod 0/0",
+        "desc": "后端 EndpointSlice 为空（如 Selector 拼错）或所有 Pod /readyz 变红被摘除；注意网页绿色 OK 只代表 Service 名片已建。",
+        "cmd": "kubectl -n kubeforge get endpointslice -l kubernetes.io/service-name=kubeforge-go\nkubectl -n kubeforge get pods -o wide",
+        "verify": "ENDPOINTS 非 <unset> 且 Pod READY 1/1、READINESS GATES 1/1"
+      },
+      {
+        "num": 3,
+        "title": "404 Not Found 路由未命中",
+        "badge": "规则未挂载",
+        "accent": "violet",
+        "where": "HTTPRoute / Ingress 规则区",
+        "desc": "90% 因 HTTPRoute 未挂到 Gateway (Attached Routes: 0)、Host/Path 前缀不匹配，或跨命名空间漏配 ReferenceGrant。",
+        "cmd": "kubectl -n kubeforge describe httproute kubeforge-route | tail -n 25\ncurl -i \"http://${GW_IP}/api/items\"",
+        "verify": "Conditions 同时出现 Accepted=True 与 ResolvedRefs=True"
+      },
+      {
+        "num": 4,
+        "title": "ADDRESS <pending> / Unknown",
+        "badge": "缺子网/配额满",
+        "accent": "blue",
+        "where": "Gateway / Ingress 创建期",
+        "desc": "误用 regional 网关却缺 REGIONAL_MANAGED_PROXY 代理子网会永久 Unknown；若旧 LB 未清导致 IP 满额也会卡住等待。",
+        "cmd": "kubectl -n kubeforge get gateway,ingress\n# 改用 gke-l7-global-external-managed 并清理残留 LB",
+        "verify": "2-4 分钟后分配到公网 VIP 且 PROGRAMMED 变为 True"
+      }
+    ],
+    "note": "先查「预热时间 → 端点 0/0 → 路由挂载 → 子网/配额」，95% 网关报错可在 3 分钟内定性。",
+    "footer": "KubeForge 第 07 册 · 网关 502 / 503 / 404 / <pending> 四大高频故障速查卡"
+  }
+]

@@ -1,0 +1,1080 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "08h_jenkins_dashboard_webui.png",
+    "title": "Jenkins LTS (:8080) 控制台首页与任务构建列表导览",
+    "subtitle": "通过 SSH 加密隧道打开 127.0.0.1:8080，认识 V1 归档任务与 V2 GitOps 流水线入口",
+    "tag": "Jenkins 首页",
+    "url": "http://127.0.0.1:8080/",
+    "app_name": "Jenkins 2.541.3 LTS",
+    "header_badge": "k8s-mgr 内网监听",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "新建任务",
+      "人员",
+      "构建历史",
+      "*仪表盘",
+      "系统管理",
+      "我的视图",
+      "凭据管理"
+    ],
+    "breadcrumbs": "仪表盘  /  KubeForge CI 任务总览（仅本地 SSH -L 8080 可达）",
+    "kpis": [
+      {
+        "label": "运行载体",
+        "value": "jenkins 容器",
+        "sub": "jenkins_home 卷持久",
+        "accent": "blue"
+      },
+      {
+        "label": "隧道端口",
+        "value": "127.0.0.1:8080",
+        "sub": "零公网端口暴露",
+        "accent": "emerald"
+      },
+      {
+        "label": "推荐任务",
+        "value": "v2-gitops",
+        "sub": "零 GKE 集群凭据",
+        "accent": "violet"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "任务构建列表（Status / Job / 上次成功 / 耗时）",
+        "btn": "新建任务",
+        "headers": [
+          "状态",
+          "任务名称",
+          "流水线文件",
+          "上次构建",
+          "耗时"
+        ],
+        "highlight_row": 1,
+        "rows": [
+          [
+            "OK 归档",
+            "kubeforge-v1-direct",
+            "Jenkinsfile.v1",
+            "#3 (V1直连)",
+            "1m 42s"
+          ],
+          [
+            "OK 主线",
+            "kubeforge-v2-gitops",
+            "Jenkinsfile.v2",
+            "#1 (流程演示)",
+            "~13s"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "首次解锁密码读取命令（在 k8s-mgr 终端执行，严禁入 Git）",
+        "lines": [
+          "sudo docker ps --filter name=jenkins",
+          "sudo docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword",
+          "# 登录后选 Install suggested plugins 并创建管理员账号"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "确认 SSH 隧道地址",
+        "text": "Jenkins 仅绑定 k8s-mgr 的 127.0.0.1:8080；本地浏览器打不开时，先检查 PowerShell 隧道窗口是否断开。",
+        "action": "访问 127.0.0.1:8080"
+      },
+      {
+        "num": 2,
+        "zone": "nav:4",
+        "title": "系统管理与插件中心",
+        "text": "首次解锁后在此管理 Pipeline 插件、Docker 环境与节点工具；切勿在管理页长期存放集群高权限 kubeconfig。",
+        "action": "点 系统管理 检查插件"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:1",
+        "title": "进入 V2 GitOps 流水线",
+        "text": "对比旧版直连任务 kubeforge-v1-direct，学习主线任务 kubeforge-v2-gitops 已彻底移除 kubectl 部署命令。",
+        "action": "点击 kubeforge-v2-gitops"
+      },
+      {
+        "num": 4,
+        "zone": "panel:0:btn",
+        "title": "新建任务向导入口",
+        "text": "创建 Pipeline 类型任务，绑定 Git 仓库或直接粘贴 Jenkinsfile.v2；配合 Build Now 触发验证。",
+        "action": "点 新建任务 选 Pipeline"
+      }
+    ],
+    "note": "首次启动若流水线报 Docker socket 权限不足，重建容器时加 --group-add $(stat -c '%g' /var/run/docker.sock)。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/08 第 2.1 节 · Jenkins 2.541.3 LTS）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "08i_jenkins_stage_view_webui.png",
+    "title": "Jenkins 5 阶段流水线视图导览：拉码单测 → 构建扫描 → 改 GitOps 仓",
+    "subtitle": "拆解 kubeforge-v2-gitops 五段式门禁，标出 Trivy 安全闸门与 yq 更新 values.yaml 关键避坑点",
+    "tag": "Stage View 导览",
+    "url": "http://127.0.0.1:8080/job/kubeforge-v2-gitops/",
+    "app_name": "Jenkins · Stage View",
+    "header_badge": "kubeforge-v2-gitops",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "*状态与 Stage View",
+      "配置 (Configure)",
+      "立即构建 (Build Now)",
+      "变更记录",
+      "工作空间"
+    ],
+    "breadcrumbs": "仪表盘  /  kubeforge-v2-gitops  /  5 阶段流水线视图",
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "V2 纯 CI 五阶段执行链路（全程零 kubectl / 零 GKE 集群凭据）",
+        "nodes": [
+          {
+            "label": "1. 拉码与单测",
+            "sub": "Checkout + Go\ngo test -v ./...",
+            "accent": "blue"
+          },
+          {
+            "label": "2. 构建镜像",
+            "sub": "docker build\nv2.0.N-sha",
+            "accent": "sky"
+          },
+          {
+            "label": "3. Trivy 门禁",
+            "sub": "漏洞扫描闸门\nexit-code 1 阻断",
+            "accent": "amber"
+          },
+          {
+            "label": "4. 推送至 AR",
+            "sub": "us-central1 AR\n不可变 Tag",
+            "accent": "violet"
+          },
+          {
+            "label": "5. 改 GitOps 仓",
+            "sub": "仅改 values.yaml\nArgo CD 接力",
+            "accent": "emerald"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "构建历史与耗时说明（诚实区分流程演示与真实编译推送）",
+        "btn": "Build Now",
+        "headers": [
+          "构建号",
+          "结果",
+          "触发方式",
+          "总耗时",
+          "备注"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "#1",
+            "OK 全绿",
+            "手工演示",
+            "~13s (1s/段)",
+            "无凭据流程演示构建"
+          ],
+          [
+            "#2",
+            "OK 全绿",
+            "真实 CI 参考",
+            "1-3 分钟",
+            "含单测/构建/扫洞/推送"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "Stage 5 精确改写镜像 Tag（勿用全局 sed 误改前端 frontend.image.tag！）",
+        "lines": [
+          "# 正确做法：使用 yq 仅更新 Go 后端第 5 行 image.tag",
+          "yq -i '.image.tag = strenv(APP_TAG)' deploy/helm/kube-forge/values.yaml",
+          "# 禁区：sed -i 's|tag: .*|...|' 会同时改坏第 56 行 Nginx 前端 tag!"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:1",
+        "title": "Configure 绑定 Jenkinsfile",
+        "text": "在配置页指定 Git 仓库地址与 Script Path（jenkins/Jenkinsfile.v2），也可切换 Pipeline script 快速试跑。",
+        "action": "点 配置 查看脚本路径"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:2",
+        "title": "Trivy 安全扫描门禁",
+        "text": "演示脚本用 --exit-code 0 只出报告；生产环境改为 --exit-code 1，发现高危 CVE 直接拦住不让推镜像。",
+        "action": "核对 Trivy 退出码策略"
+      },
+      {
+        "num": 3,
+        "zone": "topo:0:4",
+        "title": "只改 Git 不碰集群",
+        "text": "V2 彻底删掉 kubectl apply，只用 yq 精确改写 values.yaml 里的 image.tag，把发布权交给集群内 Argo CD。",
+        "action": "确认脚本无 kubectl 命令"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:0",
+        "title": "点开 #1 看 Console Output",
+        "text": "实测截图 #1 每段 1s 为演示流程跑通；日常排障点击构建号进入 Console Output 逐行查报错堆栈。",
+        "action": "点 #1 -> Console Output"
+      }
+    ],
+    "note": "严禁使用 :latest 标签；务必用 v2.0.${BUILD_NUMBER}-${GIT_SHA} 不可变 Tag 让 Argo CD 精准感知版本变更。",
+    "footer": "示意图 · 界面分区导览（对应真实截图 docs/images/08a_jenkins_pipeline_stage_annotated.png）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "08j_argocd_apps_grid_webui.png",
+    "title": "Argo CD v3.6.7 (:18443) 应用卡片墙导览：识别 Synced 与 OutOfSync",
+    "subtitle": "登录后首屏一目了然判断每个微服务是绿灯稳态、黄灯漂移还是红灯异常降级",
+    "tag": "Argo CD 卡片墙",
+    "url": "https://127.0.0.1:18443/applications",
+    "app_name": "Argo CD v3.6.7",
+    "header_badge": "argocd 命名空间",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "*Applications",
+      "Settings",
+      "User Info",
+      "Documentation"
+    ],
+    "breadcrumbs": "Applications  /  All Clusters (https://kubernetes.default.svc)",
+    "kpis": [
+      {
+        "label": "已同步资源",
+        "value": "Synced 15/15",
+        "sub": "main (e196dc3)",
+        "accent": "emerald"
+      },
+      {
+        "label": "漂移预警",
+        "value": "OutOfSync",
+        "sub": "Git 与实况不一致",
+        "accent": "amber"
+      },
+      {
+        "label": "自愈开关",
+        "value": "Auto-Sync",
+        "sub": "prune + selfHeal",
+        "accent": "sky"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "cards",
+        "title": "应用卡片状态墙（三种典型状态对照示意图）",
+        "cards": [
+          {
+            "title": "kubeforge-go",
+            "sub": "ns: kubeforge | main e196dc3",
+            "status": "Synced / Healthy (稳态)",
+            "accent": "emerald"
+          },
+          {
+            "title": "kubeforge-go (漂移态)",
+            "sub": "frontend: 4 vs Git 2",
+            "status": "OutOfSync / Healthy (警告)",
+            "accent": "amber"
+          },
+          {
+            "title": "demo-broken-app (示意)",
+            "sub": "新镜像拉取失败示例",
+            "status": "OutOfSync / Degraded (故障)",
+            "accent": "rose"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "两大核心状态灯组合判读表（牢记 Healthy 不等于 Synced！）",
+        "btn": "REFRESH",
+        "headers": [
+          "Sync 状态",
+          "Health 状态",
+          "含义解读",
+          "建议动作"
+        ],
+        "highlight_row": 1,
+        "rows": [
+          [
+            "Synced",
+            "Healthy",
+            "集群现状与 Git 一致且运行正常",
+            "保持观测即可"
+          ],
+          [
+            "OutOfSync",
+            "Healthy",
+            "副本数或配置被改，但 Pod 都活着",
+            "点 DIFF 核对差异"
+          ],
+          [
+            "OutOfSync",
+            "Degraded",
+            "变更漂移且有 Pod 崩溃或 Pending",
+            "查事件并 git revert"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "HTTPS 自签证书端口 18443",
+        "text": "管理机转发 svc/argocd-server 18443:443 后再经 SSH 隧道访问；浏览器提示证书不安全点「高级 -> 继续前往」。",
+        "action": "打开 https://127.0.0.1:18443"
+      },
+      {
+        "num": 2,
+        "zone": "card:0:0",
+        "title": "绿灯稳态卡片 kubeforge-go",
+        "text": "绿勾 Synced + 绿心 Healthy 代表 15 个对象与 Git Commit e196dc3 完全一致，点击卡片进入资源拓扑树。",
+        "action": "点击 kubeforge-go 卡片"
+      },
+      {
+        "num": 3,
+        "zone": "card:0:1",
+        "title": "黄灯漂移态（Healthy!=Synced）",
+        "text": "手改 frontend 副本为 4 后多出的 Pod 也健康，故同时显示 Healthy 与 OutOfSync，切勿只看绿心误判一致。",
+        "action": "点卡片 -> DIFF 查字段"
+      },
+      {
+        "num": 4,
+        "zone": "card:0:2",
+        "title": "红灯降级态排查路径",
+        "text": "镜像 Tag 写错或探针失败会变 Degraded；点进异常 Pod 查看 Events 与 Logs，优先回滚坏提交。",
+        "action": "排查红心异常资源"
+      }
+    ],
+    "note": "用户名为 admin；初始密码：kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath=\"{.data.password}\" | base64 -d",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/08 第 4.3 节 · Argo CD v3.6.7）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "08k_argocd_resource_tree_webui.png",
+    "title": "Argo CD 应用拓扑资源树导览：Deployment → Pod → Service / SNEG",
+    "subtitle": "把抽象 YAML 关系摊成直观链路图，同时看清云端 GKE 自动生成的 SNEG 与无 HPA 靶标资源",
+    "tag": "拓扑资源树",
+    "url": "https://127.0.0.1:18443/applications/kubeforge-go?view=tree",
+    "app_name": "Argo CD · Resource Tree",
+    "header_badge": "Synced 15 / OutOfSync 0",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "APP DETAILS",
+      "APP DIFF",
+      "SYNC",
+      "REFRESH",
+      "HISTORY",
+      "*TREE VIEW"
+    ],
+    "breadcrumbs": "Applications  /  kubeforge-go  /  main (e196dc3)  /  Resource Tree",
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "核心资源调用与归属关系链（绿灯稳态下全链路串联）",
+        "nodes": [
+          {
+            "label": "Deployment",
+            "sub": "frontend / go\n期望副本 2",
+            "accent": "blue"
+          },
+          {
+            "label": "ReplicaSet",
+            "sub": "控制器自动生成\n追踪版本哈希",
+            "accent": "sky"
+          },
+          {
+            "label": "Pod x2",
+            "sub": "Healthy 绿心\n探针就绪中",
+            "accent": "emerald"
+          },
+          {
+            "label": "Service / Route",
+            "sub": "ClusterIP 转发\nHTTPRoute 接入",
+            "accent": "violet"
+          },
+          {
+            "label": "GKE SNEG",
+            "sub": "云端原生端点组\n直连 Pod IP",
+            "accent": "cyan"
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "受管核心工作负载与 HPA 归属核对清单",
+        "btn": "TREE / LIST",
+        "headers": [
+          "资源名",
+          "类型",
+          "HPA 托管",
+          "副本 / 状态",
+          "漂移实验表现"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "kubeforge-frontend",
+            "Deployment",
+            "否 (无 HPA)",
+            "2 / Healthy",
+            "scale 4 立即 OutOfSync"
+          ],
+          [
+            "kubeforge-go",
+            "Deployment",
+            "是 (2..5)",
+            "2 / Healthy",
+            "HPA 抢先压回 2 副本"
+          ],
+          [
+            "kubeforge-redis-0",
+            "StatefulSet",
+            "否",
+            "1 / Healthy",
+            "受 NetPol 隔离保护"
+          ],
+          [
+            "kubeforge-sneg",
+            "SNEG (GKE)",
+            "云端派生",
+            "OK Ready",
+            "自动关联容器负载均衡"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "topo:0:0",
+        "title": "Deployment 顶层声明",
+        "text": "Deployment 由 Helm Chart 模板渲染而来，记录目标镜像 Tag 与副本数，是 Argo CD 比对 Git 的起点。",
+        "action": "点击节点查看 Live Manifest"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:2",
+        "title": "ReplicaSet 下的稳态 Pod",
+        "text": "每个绿心 Pod 代表实例通过 readinessProbe；点开 Pod 节点可在浏览器直接看实时 Logs 与 Events。",
+        "action": "点 Pod 看 Logs / Events"
+      },
+      {
+        "num": 3,
+        "zone": "topo:0:4",
+        "title": "自动发现 GKE 原生 SNEG",
+        "text": "Service 右侧自动挂出 servicenetworkendpointgroup（NEG），印证第 07 册容器原生负载均衡直达 Pod。",
+        "action": "观察 Service 右侧 SNEG"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:0",
+        "title": "认准无 HPA 的 frontend",
+        "text": "kubeforge-go 挂了 HPA 会把空闲副本压回 2；只有无 HPA 的 kubeforge-frontend 才最适合演示漂移。",
+        "action": "漂移实验选中 frontend"
+      }
+    ],
+    "note": "资源树左侧边栏汇总 Synced 15 / OutOfSync 0；切换到右上角 LIST 视图可按 Kind/Namespace 快速筛选对象。",
+    "footer": "示意图 · 界面分区导览（对应真实截图 docs/images/08b_argocd_synced_topology_annotated.png）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "08l_argocd_diff_sync_webui.png",
+    "title": "Argo CD Diff 漂移比对视图与一键 SYNC / AUTO-SYNC 操作导览",
+    "subtitle": "手改 kubeforge-frontend 副本为 4 后，逐行对比 Git 期望态与集群实况并安全执行纠偏",
+    "tag": "Diff 与 Sync",
+    "url": "https://127.0.0.1:18443/applications/kubeforge-go?view=diff",
+    "app_name": "Argo CD · App Diff",
+    "header_badge": "OutOfSync (1)",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "APP DETAILS",
+      "*APP DIFF",
+      "SYNC",
+      "REFRESH",
+      "SYNC POLICY"
+    ],
+    "breadcrumbs": "Applications  /  kubeforge-go  /  OutOfSync from main (e196dc3)  /  Diff",
+    "kpis": [
+      {
+        "label": "同步状态",
+        "value": "OutOfSync (1)",
+        "sub": "Synced 14 / 漂移 1",
+        "accent": "amber"
+      },
+      {
+        "label": "健康状态",
+        "value": "Healthy (17)",
+        "sub": "多出 2 个 Pod 也健康",
+        "accent": "emerald"
+      },
+      {
+        "label": "Auto-Sync 策略",
+        "value": "已临时暂停",
+        "sub": "便于肉眼捕获 Diff",
+        "accent": "rose"
+      }
+    ],
+    "panels": [
+      {
+        "kind": "code",
+        "title": "逐行 YAML 差异视图（Desired Git Manifest vs Live Cluster State）",
+        "lines": [
+          "apiVersion: apps/v1",
+          "kind: Deployment  |  metadata.name: kubeforge-frontend",
+          "spec:",
+          "-  replicas: 2   # [Git 期望值] main (e196dc3) values.yaml",
+          "+  replicas: 4   # [集群实况] 人工执行 kubectl scale 产生漂移!"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "受管资源差异清单（点 SYNC 前务必确认不是生产应急扩容）",
+        "btn": "SYNC / AUTO-SYNC",
+        "headers": [
+          "资源名",
+          "Sync 状态",
+          "差异字段",
+          "纠偏后动作"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "kubeforge-frontend",
+            "OutOfSync",
+            "spec.replicas: 4 -> 2",
+            "缩回 2 个副本"
+          ],
+          [
+            "kubeforge-go",
+            "Synced",
+            "无差异 (HPA 2..5)",
+            "保持稳态"
+          ],
+          [
+            "kubeforge-redis",
+            "Synced",
+            "无差异",
+            "保持稳态"
+          ]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:0",
+        "title": "精准定位 1 个漂移对象",
+        "text": "Synced 14 / OutOfSync 1 说明全应用只有 kubeforge-frontend 偏离了 Git 声明，排查面瞬间收窄。",
+        "action": "先点 DIFF 确认漂移源"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:1",
+        "title": "看懂 Healthy 17 变多真相",
+        "text": "多出来的 2 个野生 Pod 同样正常运行，故健康统计升至 17；这正是「健康 ≠ 一致」的经典考题。",
+        "action": "对照 Pod 数量 4 vs 2"
+      },
+      {
+        "num": 3,
+        "zone": "panel:0",
+        "title": "先 Diff 核对再点 Sync",
+        "text": "逐行确认减号为 Git 期望值（2）、加号为集群现值（4），排除他人正在线上紧急止血后再同步。",
+        "action": "逐行审查 replicas 差异"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1:btn",
+        "title": "手工 SYNC 与重开 Auto-Sync",
+        "text": "点 SYNC 单次拉回；或恢复 automated.prune + selfHeal 让 Argo CD 在几秒内自动收敛并持续守护。",
+        "action": "确认无误后点 SYNC"
+      }
+    ],
+    "note": "线上大促如需手工 kubectl scale 扩容止血，必须先关闭 selfHeal，否则 5 秒后会被自动缩回造成二次事故。",
+    "footer": "示意图 · 界面分区导览（对应真实截图 docs/images/08c_argocd_outofsync_drift_annotated.png）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "08m_argocd_history_rollback_webui.png",
+    "title": "Argo CD History 与 git revert 秒级回滚历史版本操作页导览",
+    "subtitle": "对比声明式 git revert 审计回滚与紧急界面 ROLLBACK 按钮的使用边界与防覆盖提醒",
+    "tag": "历史与回滚",
+    "url": "https://127.0.0.1:18443/applications/kubeforge-go?view=history",
+    "app_name": "Argo CD · History",
+    "header_badge": "Audit Trail 完整审计",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "APP DETAILS",
+      "APP DIFF",
+      "SYNC",
+      "*HISTORY",
+      "PARAMETERS"
+    ],
+    "breadcrumbs": "Applications  /  kubeforge-go  /  History and Rollback",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "同步历史版本记录（每次 Git Commit 均留存独立部署 ID）",
+        "btn": "ROLLBACK",
+        "headers": [
+          "ID",
+          "Git Commit / 摘要",
+          "目标版本",
+          "状态",
+          "部署说明"
+        ],
+        "highlight_row": 0,
+        "rows": [
+          [
+            "3",
+            "revert: scale frontend to 3",
+            "main (HEAD)",
+            "Synced",
+            "反向提交，审计完整"
+          ],
+          [
+            "2",
+            "chore: scale frontend to 3",
+            "main (旧版)",
+            "OK 历史",
+            "模拟误扩容变更记录"
+          ],
+          [
+            "1",
+            "feat: initial chart v2.1.0",
+            "main (e196dc3)",
+            "OK 基线",
+            "初始 3 层微服务"
+          ]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "推荐回滚方式：git revert（保留完整故障审计链，严禁 git push -f！）",
+        "lines": [
+          "# 1. 声明式回滚（推荐！Auto-Sync 开启状态直接生效）",
+          "git revert --no-edit HEAD && git push origin main",
+          "# 2. 应急 CLI 回滚（必须先关 auto-sync，否则立刻被拉回 HEAD）",
+          "argocd app set kubeforge-go --sync-policy none && argocd app rollback kubeforge-go 1"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "row:0:0",
+        "title": "最新 git revert 回滚记录",
+        "text": "通过新增一条反向 Commit 把 frontend 从 3 拉回 2，既有故障历史、又有修复责任人与时间戳。",
+        "action": "确认 HEAD 为 Synced"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:1",
+        "title": "绝不强推覆盖故障提交",
+        "text": "严禁 git reset --hard && push -f；保留 ID 2 历史记录方便团队复盘定位问题变更与发布时间。",
+        "action": "保留旧版本作审计依据"
+      },
+      {
+        "num": 3,
+        "zone": "panel:0:btn",
+        "title": "界面 ROLLBACK 前提条件",
+        "text": "点历史行的 ROLLBACK 按钮前必须先关闭 Auto-Sync，否则 Argo CD 检测到与 Git HEAD 不同又会立刻覆盖回去。",
+        "action": "先关 Auto-Sync 再回滚"
+      },
+      {
+        "num": 4,
+        "zone": "panel:1",
+        "title": "CLI 一键查历史与硬刷新",
+        "text": "日常可用 argocd app history kubeforge-go 列出修订号，push revert 后加 hard refresh 免等 3 分钟轮询。",
+        "action": "运行 git revert + push"
+      }
+    ],
+    "note": "应急用界面/CLI 回滚止血后，记得补一条 git revert 提交把 Git 状态对齐，再重新打开 Auto-Sync 与 selfHeal。",
+    "footer": "示意图 · 界面分区导览（对齐 tutorials/08 第 6.4 及 7.1-7.2 节回滚演练）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "08n_jenkins_v1_vs_v2_matrix.png",
+    "title": "CI/CD V1 (Jenkins 直推) vs V2 (Jenkins CI + Argo CD GitOps) 安全与审计对比",
+    "subtitle": "为什么企业不一步到位堆工具？先看清 V1 直持管理员凭据推送的痛点，再理解 V2 拉模式架构价值",
+    "tag": "V1 vs V2 对比",
+    "columns": [
+      {
+        "title": "V1 · Push 直连部署",
+        "sub": "Jenkinsfile.v1 直调 kubectl apply",
+        "accent": "rose",
+        "badge": "旧方案/高危",
+        "items": [
+          {
+            "k": "流水线职责边界",
+            "v": "校验 -> 构建 -> 扫描 -> 推镜像 -> Jenkins 直接执行 kubectl apply 改生产"
+          },
+          {
+            "k": "集群凭据暴露面",
+            "v": "Jenkins 长期持有高权限 kubeconfig 或 SA Token；一旦插件爆漏洞即整集群沦陷"
+          },
+          {
+            "k": "镜像与清单变更",
+            "v": "命令行 set image 临时覆盖；Git 里的 YAML 与线上运行版本容易逐步脱节"
+          },
+          {
+            "k": "配置漂移 (Drift)",
+            "v": "值班手工 kubectl scale / edit 后无人察觉，线上真实状态变成黑盒"
+          },
+          {
+            "k": "回滚与审计能力",
+            "v": "翻构建号重跑或手敲 rollout undo；若漏写 change-cause 注解则历史全为 <none>"
+          },
+          {
+            "k": "仓库对比证据",
+            "v": "git tag v1-jenkins-direct（用于面试现场直观展示架构演进前态）"
+          }
+        ]
+      },
+      {
+        "title": "V2 · Pull GitOps 声明式",
+        "sub": "Jenkinsfile.v2 纯 CI + Argo CD 主动拉取",
+        "accent": "emerald",
+        "badge": "默认推荐",
+        "recommended": true,
+        "items": [
+          {
+            "k": "流水线职责边界",
+            "v": "前置 Go 单测 -> 构建 -> Trivy 门禁 -> 推 AR -> 仅用 yq 改写 Git values.yaml"
+          },
+          {
+            "k": "集群凭据暴露面",
+            "v": "Jenkins 零集群管理员凭据！仅集群内部 Argo CD 只读拉取 Git 仓库"
+          },
+          {
+            "k": "镜像与清单变更",
+            "v": "强制不可变 Tag (v2.0.N-sha) 写入唯一事实来源 SSOT (Git values.yaml)"
+          },
+          {
+            "k": "配置漂移 (Drift)",
+            "v": "秒级亮黄灯 OutOfSync 并逐行呈现 DIFF；开启 selfHeal 可自动纠偏回稳态"
+          },
+          {
+            "k": "回滚与审计能力",
+            "v": "git revert <commit> && push 全自动可审计回滚，完整保留变更人与时间戳"
+          },
+          {
+            "k": "仓库对比证据",
+            "v": "git tag v2-argocd-gitops（现场执行 git diff v1..v2 --stat 一眼看懂）"
+          }
+        ]
+      }
+    ],
+    "note": "面试答法：V1 到 V2 不是追时髦换工具，而是为了「零集群凭据外泄 + 唯一事实来源 SSOT + 漂移可发现可自愈」。",
+    "footer": "对齐 tutorials/08 第 1.2 与 2.3 节 · jenkins/Jenkinsfile.v1 & Jenkinsfile.v2"
+  },
+  {
+    "type": "arch_flow",
+    "output": "08o_gitops_drift_selfheal_flow.png",
+    "title": "手改 kubectl scale 触发漂移 → Argo CD 标黄 → Self-Heal 拉回闭环",
+    "subtitle": "直观理解「健康 ≠ 一致（Healthy ≠ Synced）」以及为什么漂移演练要选无 HPA 的 kubeforge-frontend",
+    "tag": "漂移自愈闭环",
+    "rows": [
+      {
+        "label": "人为漂移\n(触发报警)",
+        "accent": "amber",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "d1",
+            "title": "人工误操作扩容",
+            "badge": "实测靶标",
+            "body": "kubectl -n kubeforge scale\ndeploy kubeforge-frontend\n--replicas=4 (无 HPA 托管)",
+            "accent": "rose",
+            "num": 1
+          },
+          {
+            "id": "d2",
+            "title": "Controller 持续比对",
+            "badge": "Git SSOT",
+            "body": "Live Cluster (4 副本)\nvs Git main (e196dc3)\nvalues.yaml 声明 replicas: 2",
+            "accent": "amber",
+            "num": 2
+          },
+          {
+            "id": "d3",
+            "title": "标黄 OutOfSync (1)",
+            "badge": "Healthy 17",
+            "body": "多出 2 个 Pod 也正常运行\n但状态违背 Git 清单\nDIFF 逐行标红标绿",
+            "accent": "amber",
+            "highlight": true,
+            "num": 3
+          }
+        ]
+      },
+      {
+        "label": "Self-Heal\n(自动收敛)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          {
+            "id": "h1",
+            "title": "开启 selfHeal 或 SYNC",
+            "badge": "纠偏开关",
+            "body": "patch syncPolicy.automated\nprune: true, selfHeal: true\n(或人工审查后点 SYNC)",
+            "accent": "sky",
+            "num": 4
+          },
+          {
+            "id": "h2",
+            "title": "API Server 覆写收敛",
+            "badge": "自动缩容",
+            "body": "Argo CD 向 kube-apiserver\n发送 Patch 改回 replicas: 2\n终止 2 个野生 Pod",
+            "accent": "blue",
+            "num": 5
+          },
+          {
+            "id": "h3",
+            "title": "回归绿灯稳态",
+            "badge": "闭环完成",
+            "body": "Synced 15 / OutOfSync 0\nHealthy 15 (frontend x2)\n恢复 Git 唯一事实来源",
+            "accent": "emerald",
+            "highlight": true,
+            "num": 6
+          }
+        ]
+      }
+    ],
+    "arrows": [
+      {
+        "from": "d1",
+        "to": "d2",
+        "label": "产生差异",
+        "accent": "rose"
+      },
+      {
+        "from": "d2",
+        "to": "d3",
+        "label": "发现漂移",
+        "accent": "amber"
+      },
+      {
+        "from": "d3",
+        "to": "h1",
+        "label": "触发自愈",
+        "color": "#0284c7"
+      },
+      {
+        "from": "h1",
+        "to": "h2",
+        "label": "Patch 覆写",
+        "accent": "sky"
+      },
+      {
+        "from": "h2",
+        "to": "h3",
+        "label": "校验一致",
+        "accent": "emerald"
+      }
+    ],
+    "note": "kubeforge-go 挂有 HPA (2..5) 会先压回 2 副本不易观察黄灯；大促应急手改副本前必须先关闭 selfHeal！",
+    "footer": "对齐 tutorials/08 第 6.2-6.4 节 · 真实截图 08b (稳态) -> 08c (OutOfSync 1)"
+  },
+  {
+    "type": "step_guide",
+    "output": "08p_cicd_gitops_step_guide.png",
+    "title": "新手首次跑通「改代码 → 推镜像 → 改 values.yaml → 同步」四步 SOP",
+    "subtitle": "对照这 4 张卡片按顺序敲完，独立走通一次零集群凭据的企业级 GitOps 发版全链路",
+    "tag": "发版 SOP",
+    "layout": "2x2",
+    "card_height": 236,
+    "steps": [
+      {
+        "num": 1,
+        "title": "改业务代码并跑通前置单测",
+        "badge": "CI 门禁",
+        "where": "本地开发机 / Jenkins Stage 1",
+        "desc": "修改 Go 服务代码后先跑单测；失败立刻中止流水线，避免浪费时间打包漏洞镜像。",
+        "cmd": "cd app-go && go test -v ./...",
+        "verify": "全部用例 PASS，未触碰任何集群资源",
+        "accent": "blue"
+      },
+      {
+        "num": 2,
+        "title": "打不可变镜像、Trivy 扫描并推 AR",
+        "badge": "不可变 Tag",
+        "where": "k8s-mgr Jenkins（零 GKE 凭据）",
+        "desc": "使用版本号+Commit 短哈希命名，严禁 :latest；扫过高危漏洞后推送至 us-central1 AR。",
+        "cmd": "APP_TAG=v2.0.2-a1b2c3d; trivy image --exit-code 1 ...",
+        "verify": "AR 仓库出现新镜像及 sha256 Digest",
+        "accent": "violet"
+      },
+      {
+        "num": 3,
+        "title": "精准更新 values.yaml 并推送 Git",
+        "badge": "Git SSOT",
+        "where": "GitOps 仓（GitHub 或集群内 git-server）",
+        "desc": "用 yq 精准改写后端 image.tag（勿用全局 sed 误改前端）；提交并推送到 main 分支。",
+        "cmd": "yq -i '.image.tag=strenv(APP_TAG)' values.yaml && git push",
+        "verify": "git diff 仅变更目标 1 行 tag 字段",
+        "accent": "amber"
+      },
+      {
+        "num": 4,
+        "title": "Argo CD 拉取同步并核验稳态",
+        "badge": "Pull 收敛",
+        "where": "Argo CD UI :18443 或 CLI",
+        "desc": "执行 hard refresh 跳过 3 分钟轮询，观察滚动升级与绿灯状态；异常则直接 git revert。",
+        "cmd": "argocd app get kubeforge-go --hard-refresh",
+        "verify": "Synced / Healthy 绿灯且新 Pod 就绪",
+        "accent": "emerald"
+      }
+    ],
+    "note": "切勿在交给 Argo CD 托管后又同时手动跑 helm upgrade，双写会互相覆盖制造配置漂移。",
+    "footer": "KubeForge · 第 08 册新手首次完整 GitOps 发布实操卡片"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "08q_argocd_server_side_topology.png",
+    "title": "k8s-mgr 上 Jenkins 与 GKE 内 Argo CD / git-server 协作边界与端口拓扑",
+    "subtitle": "清晰标出集群外推仓库 vs 集群内拉仓库的双 URL 路线、--server-side 安装边界及 SSH -L 转发端口",
+    "tag": "协作边界拓扑",
+    "ingress_bar": "本地浏览器 SSH -L 隧道：127.0.0.1:8080 (Jenkins)  |  127.0.0.1:18443 (Argo CD HTTPS)  |  127.0.0.1:19418 (git-server)",
+    "columns": [
+      {
+        "title": "k8s-mgr (集群外管理机)",
+        "role": "e2-medium · 2C/4G · Docker 工具栈",
+        "spec": "仅做 CI 构建与安全隧道转发，V2 零管理员凭据",
+        "accent": "blue",
+        "badge": "集群外 Push",
+        "groups": [
+          {
+            "label": "CI 与运维进程",
+            "accent": "blue",
+            "pods": [
+              {
+                "name": "jenkins (LTS 2.541.3)",
+                "meta": "127.0.0.1:8080 · V2 无 kubectl",
+                "accent": "blue"
+              },
+              {
+                "name": "port-forward 转发器",
+                "meta": ":18443 -> Argo CD :443",
+                "accent": "sky"
+              },
+              {
+                "name": "git push 推送通道",
+                "meta": "git://127.0.0.1:19418/...",
+                "accent": "amber"
+              },
+              {
+                "name": "helm / trivy / yq / argocd",
+                "meta": "渲染校验、漏洞门禁与回滚 CLI",
+                "accent": "slate"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "jenkins_home Docker 卷 (跨停机保留)",
+          "30GB pd-standard 系统工具盘"
+        ]
+      },
+      {
+        "title": "GKE · argocd 命名空间",
+        "role": "Argo CD v3.6.7 (--server-side 安装)",
+        "spec": "绕开 applicationsets CRD 262144 bytes 上限",
+        "accent": "violet",
+        "badge": "集群内 Pull",
+        "groups": [
+          {
+            "label": "控制面与零 PAT Git 服务",
+            "accent": "violet",
+            "pods": [
+              {
+                "name": "argocd-server",
+                "meta": "ClusterIP :443 (UI / API / CLI)",
+                "accent": "violet"
+              },
+              {
+                "name": "argocd-application-controller",
+                "meta": "对比 Git 与集群 · selfHeal",
+                "accent": "blue"
+              },
+              {
+                "name": "argocd-repo-server + redis",
+                "meta": "拉 Git + 内置 helm template",
+                "accent": "sky"
+              },
+              {
+                "name": "git-server (alpine:3.20)",
+                "meta": "svc :9418 · 含 git-daemon",
+                "accent": "amber"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "emptyDir: {} (仅实验! 生产换 GitHub)",
+          "metadata.managedFields (SSA 记账)"
+        ]
+      },
+      {
+        "title": "GKE · kubeforge 命名空间",
+        "role": "2 x e2-standard-2 Spot (4C/16G)",
+        "spec": "UBUNTU_CONTAINERD · 目标部署域",
+        "accent": "emerald",
+        "badge": "业务稳态域",
+        "groups": [
+          {
+            "label": "Argo CD 托管三层应用 (15 对象)",
+            "accent": "emerald",
+            "pods": [
+              {
+                "name": "kubeforge-go (HPA 2..5)",
+                "meta": "UID 10001 · :8080 · 挂 HPA",
+                "accent": "emerald"
+              },
+              {
+                "name": "kubeforge-frontend (x2)",
+                "meta": "无 HPA · 漂移演练靶标",
+                "accent": "amber"
+              },
+              {
+                "name": "kubeforge-redis-0",
+                "meta": "StatefulSet · :6379 · NetPol",
+                "accent": "cyan"
+              },
+              {
+                "name": "Service / GKE SNEG",
+                "meta": "自动关联容器原生负载均衡",
+                "accent": "violet"
+              }
+            ]
+          }
+        ],
+        "disks": [
+          "standard-rwo 云盘按需动态卷",
+          "kubeforge-redis-secret 凭据"
+        ]
+      }
+    ],
+    "bottom_compare": "双 URL 协作：外部推 git://127.0.0.1:19418/kube-forge-lab.git  <->  内部拉 git://git-server.argocd.svc.cluster.local:9418/kube-forge-lab.git",
+    "note": "切勿使用缺 git-daemon 的 alpine/git 镜像；Argo CD 控制面另含 dex/notifications/applicationset 共 7 个 Pod。",
+    "footer": "对齐 tutorials/08 第 4.1 与 5.2 节 · deploy/argocd-git/incluster-git-server.yaml"
+  }
+]

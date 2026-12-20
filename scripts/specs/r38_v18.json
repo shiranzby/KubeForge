@@ -1,0 +1,655 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "18g_tekton_dashboard_pipelineruns_webui.png",
+    "title": "Tekton Dashboard (:19097) PipelineRuns 列表与绿灯验收导览",
+    "subtitle": "经 SSH -L 19097 打开可视化控制台，筛选 default 命名空间并核验 kubeforge-ci-run-1 全绿状态",
+    "tag": "PipelineRuns 导览",
+    "url": "http://127.0.0.1:19097/#/namespaces/default/pipelineruns",
+    "app_name": "Tekton Dashboard · PipelineRuns",
+    "header_badge": "NS: default",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "Pipelines",
+      "*PipelineRuns",
+      "StepActions",
+      "Tasks",
+      "ClusterTasks",
+      "TaskRuns",
+      "CustomRuns"
+    ],
+    "breadcrumbs": "Tekton  /  default  /  PipelineRuns（真实 run-1 记录 + 典型状态示意）",
+    "kpis": [
+      { "label": "本机安全隧道", "value": "127.0.0.1:19097", "sub": "svc/tekton-dashboard:9097", "accent": "emerald" },
+      { "label": "实测耗时", "value": "35s (Poll 7)", "sub": "unit 22s + build 6s + gitops 6s", "accent": "sky" },
+      { "label": "Tasks 完成度", "value": "3 / 3 Passed", "sub": "Failed: 0 · Skipped: 0", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "PipelineRuns 列表（首行对齐 evidence/26 实测，后 2 行为常见状态对照示意）",
+        "btn": "+ Create",
+        "headers": ["名称", "所属 Pipeline", "状态", "耗时", "触发方式"],
+        "highlight_row": 0,
+        "rows": [
+          ["kubeforge-ci-run-1", "kubeforge-ci-pipeline", "Succeeded (OK)", "35s", "kubectl apply"],
+          ["kubeforge-ci-run-2", "kubeforge-ci-pipeline", "Running", "14s", "Trigger (示意)"],
+          ["kubeforge-ci-run-0", "kubeforge-ci-pipeline", "Failed", "19s", "单测失败 (示意)"]
+        ]
+      },
+      {
+        "kind": "cards",
+        "title": "kubeforge-ci-run-1 三阶段 DAG 绿灯汇总（串行 runAfter 接力）",
+        "cards": [
+          { "title": "1. unit-test (22s)", "sub": "go-unit-test · 4 项 Go 单测", "status": "OK 含冷启绑定 1Gi PVC", "accent": "emerald" },
+          { "title": "2. kaniko-build (6s)", "sub": "kaniko-build-check · 读版本", "status": "OK 写出 digest.txt", "accent": "sky" },
+          { "title": "3. gitops-sync (6s)", "sub": "gitops-bump-tag · 推标签", "status": "OK 零 cluster-admin", "accent": "violet" }
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "核对隧道端口 :19097",
+        "text": "管理机需先 port-forward svc/tekton-dashboard 19097:9097，再由本机 SSH -L 19097 映射访问。",
+        "action": "打开 127.0.0.1:19097"
+      },
+      {
+        "num": 2,
+        "zone": "nav_active",
+        "title": "切换到 PipelineRuns 视图",
+        "text": "左侧菜单列出 Tekton 核心 CRD 家族；日常验收发车结果优先点开 PipelineRuns。",
+        "action": "点左侧 PipelineRuns"
+      },
+      {
+        "num": 3,
+        "zone": "row:0:0",
+        "title": "确认实测 run-1 全绿",
+        "text": "kubeforge-ci-run-1 显示 Succeeded (OK) 代表 3 个 TaskRun Pod 全部正常退出，点入可看日志。",
+        "action": "点击 kubeforge-ci-run-1"
+      },
+      {
+        "num": 4,
+        "zone": "kpi:1",
+        "title": "读懂耗时分布判断冷启动",
+        "text": "首个 Task 耗时 22s 主要耗在绑定 1Gi RWO PVC 和拉镜像，后续 Task 各仅 6s。",
+        "action": "核对 Tasks 3/3 无失败"
+      }
+    ],
+    "note": "列表仅展示当前所选命名空间；若页面空白，先确认右上角命名空间已切为 default。",
+    "footer": "示意图 · 界面分区导览（对齐 evidence/26 与真实截图 18a）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "18h_tekton_taskrun_step_logs_webui.png",
+    "title": "Tekton TaskRun 各 Step (git-clone / test / kaniko) 实时日志导览",
+    "subtitle": "深色日志页签示意：还原生产多 Step 串行 TaskRun 的拉码、单测与 Kaniko 无特权构建输出",
+    "tag": "Step 实时日志",
+    "url": "http://127.0.0.1:19097/#/namespaces/default/taskruns/kubeforge-prod-build",
+    "app_name": "Tekton Dashboard · Logs",
+    "header_badge": "状态: Running -> OK",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "PipelineRuns",
+      "*TaskRuns",
+      "step-git-clone",
+      "step-go-test",
+      "step-kaniko-build",
+      "Details / YAML",
+      "Status / Events"
+    ],
+    "breadcrumbs": "default  /  TaskRuns  /  kubeforge-prod-build  /  Logs（生产多 Step 示意）",
+    "panels": [
+      {
+        "kind": "table",
+        "title": "同一 TaskRun Pod 内 Step 执行顺序（由 entrypoint 信号文件控制串行）",
+        "headers": ["Step 容器名", "使用镜像", "状态", "耗时"],
+        "highlight_row": 2,
+        "rows": [
+          ["step-git-clone", "alpine/git:2.45", "Succeeded (OK)", "3s"],
+          ["step-go-test", "golang:1.23-alpine", "Succeeded (OK)", "9s"],
+          ["step-kaniko-build", "kaniko-executor:v1.23.2", "Running (OK)", "18s"]
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "实时日志流 · Logs (step-git-clone -> step-go-test -> step-kaniko-build)",
+        "lines": [
+          "[step-git-clone] 20:44:19 Entrypoint initialization",
+          "[step-git-clone] Cloning repo -> /workspace/source (commit a91c3e2)",
+          "[step-go-test]   PASS TestHealthAndReady (0.00s)",
+          "[step-go-test]   PASS TestItemsMemoryFallbackAndPost (0.03s)",
+          "[step-go-test]   PASS TestTraceparentPropagation (0.00s)",
+          "[step-go-test]   PASS TestAIDiagnoseOfflineAndMockOllama (0.00s)",
+          "[step-kaniko]    INFO Using caching version of cmd: COPY go.mod go.sum ./",
+          "[step-kaniko]    INFO Pushing image to AR/Harbor (no docker.sock / rootless)",
+          "[step-kaniko]    INFO Digest written -> /tekton/results/IMAGE_DIGEST"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "左侧按 Step 切换日志",
+        "text": "每个 Step 都是同 Pod 内的独立容器；排障时可直接点击具体失败步骤，不必淹没在混合日志里。",
+        "action": "点击 step-kaniko-build"
+      },
+      {
+        "num": 2,
+        "zone": "row:0:2",
+        "title": "识别 Kaniko 无特权镜像",
+        "text": "生产构建使用 kaniko-project/executor:v1.23.2-debug，在用户态打包推送，无须特权模式。",
+        "action": "核查镜像 Tag 与状态"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "读懂 entrypoint 串行前缀",
+        "text": "首行 Entrypoint initialization 说明 Tekton 已注入协调器，确保克隆、单测与打包严格按序跑完。",
+        "action": "检查 PASS 与 Digest"
+      },
+      {
+        "num": 4,
+        "zone": "nav:6",
+        "title": "卡住时切到 Events 排查",
+        "text": "若 Step 一直停留在 Pending 或无日志输出，切到 Details/Events 查看拉镜像 401 或 PVC 挂载告警。",
+        "action": "必要时切 Status/Events"
+      }
+    ],
+    "note": "等价 CLI 命令：tkn pr logs kubeforge-ci-run-1 -f 或 kubectl logs -l tekton.dev/taskRun=... --all-containers。",
+    "footer": "示意图 · 生产多 Step 日志分区导览（本册实验版日志见真实截图 18a 与 evidence/26）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "18i_tekton_pipelines_tasks_list_webui.png",
+    "title": "Tekton Pipelines 与可复用 Tasks 定义清单界面导览",
+    "subtitle": "区分「声明式可复用蓝图」与「一次性运行实例」：改一次 Task 即可服务多条流水线",
+    "tag": "Pipelines 与 Tasks",
+    "url": "http://127.0.0.1:19097/#/namespaces/default/tasks",
+    "app_name": "Tekton Dashboard · Catalog",
+    "header_badge": "apiVersion: tekton.dev/v1",
+    "accent": "blue",
+    "theme": "light",
+    "sidebar": [
+      "Pipelines",
+      "PipelineRuns",
+      "StepActions",
+      "*Tasks",
+      "ClusterTasks",
+      "TaskRuns"
+    ],
+    "breadcrumbs": "default  /  可复用定义清单（Pipelines 蓝图 + Tasks 工位手册）",
+    "kpis": [
+      { "label": "Pipeline 蓝图", "value": "1 条", "sub": "kubeforge-ci-pipeline", "accent": "blue" },
+      { "label": "已注册 Tasks", "value": "3 个", "sub": "go-unit / kaniko / gitops", "accent": "sky" },
+      { "label": "闲置构建算力", "value": "0 Pod", "sub": "纯 CRD 定义不占节点 RAM", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "table",
+        "title": "Pipelines 定义清单（DAG 编排蓝图）",
+        "btn": "+ Create",
+        "headers": ["Pipeline 名称", "Namespace", "Tasks 数", "Workspace 槽位", "复用度"],
+        "highlight_row": 0,
+        "rows": [
+          ["kubeforge-ci-pipeline", "default", "3 (串行)", "shared-ws", "Ready (可复用)"]
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "Tasks 定义清单（对齐 labs/05-tekton/tekton-pipeline.yaml）",
+        "headers": ["Task 名称", "镜像", "Params / WS", "职责说明"],
+        "highlight_row": 1,
+        "rows": [
+          ["go-unit-test", "alpine:3.20 (实验)", "ws: source", "跑 4 项单测写 version.txt"],
+          ["kaniko-build-check", "alpine:3.20 (模拟)", "IMAGE + source", "生产换 kaniko-executor"],
+          ["gitops-bump-tag", "alpine:3.20 (实验)", "ws: source", "读 digest 推进 GitOps"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:0",
+        "title": "在 Pipelines 看整条 DAG",
+        "text": "点入 kubeforge-ci-pipeline 可查看 runAfter 依赖与参数透传，不触发实际 Pod 运行。",
+        "action": "点击左侧 Pipelines"
+      },
+      {
+        "num": 2,
+        "zone": "nav_active",
+        "title": "在 Tasks 管理工位 SOP",
+        "text": "Tasks 是跨 Pipeline 复用的标准积木；新版亦支持用 StepActions 复用更细粒度的单个步骤。",
+        "action": "核对 3 个 Task 列表"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:1",
+        "title": "区分实验模拟与生产镜像",
+        "text": "仓库实验为免配仓库密钥采用 alpine:3.20 模拟接力；上线时直接替换为 kaniko-build-push-prod。",
+        "action": "查 kaniko-build-check"
+      },
+      {
+        "num": 4,
+        "zone": "kpi:2",
+        "title": "确认纯定义零资源开销",
+        "text": "与 Jenkins 常驻 Agent 不同，Tasks 和 Pipelines 只是存放在 etcd 的 YAML 对象，平时耗 0 算力。",
+        "action": "确认无闲置构建 Pod"
+      }
+    ],
+    "note": "官方已不推荐广泛使用集群级 ClusterTasks，生产多团队共享请改用 Remote Resolvers 按版本拉取 Git/Hub Task。",
+    "footer": "示意图 · 界面分区导览（对齐 labs/05-tekton/tekton-pipeline.yaml 全部 CRD 对象）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "18j_tekton_triggers_eventlistener_webui.png",
+    "title": "Tekton Triggers (EventListener -> TriggerBinding -> TriggerTemplate) 配置页导览",
+    "subtitle": "生产进阶扩展：接收 Git Webhook 自动创建带 generateName 的唯一 PipelineRun",
+    "tag": "Triggers 自动触发",
+    "url": "http://127.0.0.1:19097/#/extensions/triggers/eventlisteners",
+    "app_name": "Tekton Dashboard · Triggers",
+    "header_badge": "扩展组件: triggers.tekton.dev",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "Pipelines",
+      "PipelineRuns",
+      "*EventListeners",
+      "TriggerBindings",
+      "TriggerTemplates",
+      "Interceptors"
+    ],
+    "breadcrumbs": "Tekton Triggers  /  Git Push 自动触发三件套配置导览（第 7.1 节进阶）",
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "事件驱动流水线链路（先 HMAC 验签，再提取字段，最后渲染发车单）",
+        "nodes": [
+          { "label": "EventListener", "sub": "常驻轻量 HTTP 入口\nHMAC Secret 验签", "accent": "violet" },
+          { "label": "TriggerBinding", "sub": "提取 git-revision\n与 repo-clone-url", "accent": "sky" },
+          { "label": "TriggerTemplate", "sub": "generateName 防撞名\ntimeouts: 15m", "accent": "blue" },
+          { "label": "PipelineRun", "sub": "kubeforge-ci-run-x8f2k\n动态挂 1Gi PVC", "accent": "emerald" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "关键触发对象与核心字段清单（triggers.tekton.dev/v1beta1）",
+        "headers": ["资源类型", "对象名", "提取 / 渲染关键字段", "状态"],
+        "highlight_row": 2,
+        "rows": [
+          ["EventListener", "github-el", "github Secret HMAC 验签", "Ready (OK)"],
+          ["TriggerBinding", "github-push-binding", "head_commit.id -> revision", "Ready (OK)"],
+          ["TriggerTemplate", "kubeforge-ci-template", "generateName 防并发撞名", "Ready (OK)"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav_active",
+        "title": "部署轻量 EventListener",
+        "text": "Triggers 单独安装后会在 Dashboard 出现扩展栏；EventListener 负责接收 GitHub/GitLab POST。",
+        "action": "安装 Triggers 扩展组件"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:0",
+        "title": "必配 Interceptor HMAC 验签",
+        "text": "严禁裸露无鉴权 Webhook URL，务必通过 Secret 校验请求签名，防止恶意伪造构建耗尽集群算力。",
+        "action": "配置 github Secret 验签"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:1",
+        "title": "用 Binding 抽取变量",
+        "text": "TriggerBinding 只管从 JSON 请求体抽取 commit SHA 和仓库地址，实现模板与平台解耦。",
+        "action": "核对 body.head_commit.id"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:2",
+        "title": "永远使用 generateName",
+        "text": "TriggerTemplate 严禁写死固定 metadata.name；改用 generateName 并设 timeouts: 15m 防死锁占盘。",
+        "action": "确认 generateName 字段"
+      }
+    ],
+    "note": "本册最小实验仅安装了 Pipelines + Dashboard；Triggers 需按需额外 apply 官方 triggers release。",
+    "footer": "示意图 · Triggers 配置导览（对齐 tutorials/18 第 7.1 节 YAML 骨架）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "18k_tekton_workspace_pvc_webui.png",
+    "title": "shared-ws PVC Workspace 绑定与多 TaskRun 共享源码目录界面导览",
+    "subtitle": "直观查看 volumeClaimTemplate 如何自动申请 1Gi RWO 云盘并在 3 个串行 TaskRun 间传递产物",
+    "tag": "Workspace PVC",
+    "url": "http://127.0.0.1:19097/#/namespaces/default/pipelineruns/kubeforge-ci-run-1",
+    "app_name": "Tekton Dashboard · Workspaces",
+    "header_badge": "PVC: 1Gi ReadWriteOnce",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Overview 概览",
+      "TaskRuns 树",
+      "Parameters 参数",
+      "*Workspaces 卷",
+      "YAML 清单"
+    ],
+    "breadcrumbs": "PipelineRun: kubeforge-ci-run-1  /  Workspaces  /  shared-ws -> /workspace/source",
+    "panels": [
+      {
+        "kind": "form",
+        "title": "Workspace 绑定详情（volumeClaimTemplate 动态申请独立云盘）",
+        "fields": [
+          { "k": "Workspace 名称", "v": "shared-ws（映射至每个 Task 的 source 槽位）" },
+          { "k": "绑定 PVC 名称", "v": "pvc-xxxxxxxxxx（按单自动创建，删 Run 级联释放）" },
+          { "k": "访问模式 / 容量", "v": "ReadWriteOnce (RWO)  |  1Gi  (standard-rwo)" },
+          { "k": "同节点亲和保护", "v": "Affinity Assistant 已开启（防 Multi-Attach）" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "跨 TaskRun Pod 共享文件接力轨迹（同一路径 /workspace/source）",
+        "headers": ["TaskRun 节点", "挂载路径", "读取 / 写入文件", "状态"],
+        "highlight_row": 1,
+        "rows": [
+          ["1. unit-test", "/workspace/source", "写入 version.txt (v2.2.0)", "Succeeded (OK)"],
+          ["2. kaniko-build", "/workspace/source", "读 version.txt -> 写 digest.txt", "Succeeded (OK)"],
+          ["3. gitops-sync", "/workspace/source", "读 digest.txt (sha256:verified...)", "Succeeded (OK)"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav_active",
+        "title": "查 PipelineRun 的 Workspaces",
+        "text": "在此页签确认抽象槽位 shared-ws 已绑定为真实 PVC，而不是误配成仅单 Pod 可见的 emptyDir。",
+        "action": "切到 Workspaces 页签"
+      },
+      {
+        "num": 2,
+        "zone": "field:0:2",
+        "title": "警惕 RWO 多节点调度炸弹",
+        "text": "ReadWriteOnce 块盘同一时刻只能挂到 1 台节点；并行多 Task 跨节点并发会卡死在 Multi-Attach error。",
+        "action": "并发大任务改 RWX 卷"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:3",
+        "title": "保持 Affinity Assistant 开启",
+        "text": "默认开启亲和性助手后，Tekton 会把共享同一 RWO PVC 的 TaskRun Pod 强制调度到同一工作节点。",
+        "action": "勿随意关亲和助手"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:1",
+        "title": "小字符串优先改用 Results",
+        "text": "类似版本号或 sha256 digest（<4KiB）建议走 Results 传递，既免挂盘冲突又能自动建立 DAG 依赖。",
+        "action": "核查 version/digest 接力"
+      }
+    ],
+    "note": "等价排查命令：kubectl get pvc -l tekton.dev/pipelineRun=kubeforge-ci-run-1 可查看动态生成的云盘。",
+    "footer": "示意图 · Workspace 绑定导览（对齐 tekton-pipeline.yaml 第 76-119 行）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "18l_tekton_pod_workspace_topology.png",
+    "title": "Tekton 控制器、Webhook、TaskRun 临时 Pod 与 shared-ws PVC 拓扑",
+    "subtitle": "拆解「无常驻 Slave」底层运行现场：InitContainer 注入 entrypoint、Kaniko 无特权构建与跨 Pod 共享卷",
+    "tag": "底层运行拓扑",
+    "ingress_bar": "触发入口：kubectl apply / Triggers  ->  kube-apiserver  ->  validation.webhook.pipeline.tekton.dev:443 (先过就绪门禁!)",
+    "columns": [
+      {
+        "title": "tekton-pipelines NS",
+        "role": "轻量化控制平面 · 零业务构建",
+        "spec": "约 ~1.2 GiB 常驻内存",
+        "accent": "blue",
+        "badge": "控制与准入",
+        "groups": [
+          { "label": "核心控制器与 UI", "accent": "blue", "pods": [
+            { "name": "tekton-pipelines-controller", "meta": "监听 CR · 编排 TaskRun Pod", "accent": "blue" },
+            { "name": "tekton-pipelines-webhook", "meta": "TLS :443 · 默认值与字段校验", "accent": "rose" },
+            { "name": "tekton-dashboard", "meta": "ClusterIP :9097 -> 隧道 :19097", "accent": "sky" },
+            { "name": "remote-resolvers", "meta": "NS: tekton-pipelines-resolvers", "accent": "slate" }
+          ] }
+        ],
+        "disks": ["Secret: webhook-certs (TLS)", "Validating/Mutating Webhook"]
+      },
+      {
+        "title": "TaskRun 临时 Pod",
+        "role": "按需创建 · 跑完即销毁",
+        "spec": "例：kubeforge-ci-run-1-*",
+        "accent": "emerald",
+        "badge": "核心执行单元",
+        "groups": [
+          { "label": "InitContainers (先串行跑完)", "accent": "amber", "pods": [
+            { "name": "prepare", "meta": "拷贝 entrypoint 二进制到 /tekton", "accent": "amber" },
+            { "name": "place-scripts", "meta": "解码 YAML script 写共享卷", "accent": "amber" }
+          ] },
+          { "label": "Step Containers (信号量串行)", "accent": "emerald", "pods": [
+            { "name": "step-unit-test / clone", "meta": "写 marker 后放行下一步", "accent": "emerald" },
+            { "name": "step-kaniko-executor", "meta": "用户态构建推仓 (无特权!)", "accent": "cyan" }
+          ] }
+        ],
+        "disks": ["/tekton/scripts (emptyDir)", "/tekton/results (emptyDir)"]
+      },
+      {
+        "title": "Workspace & 共享存储",
+        "role": "跨 TaskRun Pod 传递产物",
+        "spec": "volumeClaimTemplate 动态建盘",
+        "accent": "violet",
+        "badge": "持久化卷",
+        "groups": [
+          { "label": "单机 RWO vs 多机 RWX", "accent": "violet", "pods": [
+            { "name": "shared-ws (1Gi RWO PVC)", "meta": "GCE PD standard-rwo · 仅同节点", "accent": "violet" },
+            { "name": "Affinity Assistant", "meta": "强制串行/并发 Pod 落同节点", "accent": "sky" },
+            { "name": "生产替代: RWX / Results", "meta": "CephFS / Filestore 跨节点并发", "accent": "emerald" }
+          ] }
+        ],
+        "disks": ["/workspace/source (PVC 挂载)", "version.txt · digest.txt"]
+      }
+    ],
+    "bottom_compare": "执行生命周期：T+0s unit-test (22s, 含绑定 PVC)  ->  T+22s kaniko-build (6s)  ->  T+28s gitops-sync (6s)  ->  T+35s 全部 Completed 释放算力",
+    "note": "刚安装完 Tekton 时若 webhook Pod 尚未 Ready，Service Endpoints 为空，所有 Task/PipelineRun 提交都会被拒！",
+    "footer": "对齐 evidence/26-tekton-pipelinerun.txt 与 tutorials/18 第 5.2 / 6.3 节"
+  },
+  {
+    "type": "step_guide",
+    "output": "18m_webhook_race_rollout_gate_step.png",
+    "title": "刚装完 Tekton 报 no endpoints available for webhook 竞态与 4 步门禁 SOP",
+    "subtitle": "彻底避开实测必踩真坑：先确认 Deployment Ready 与 Endpoints 有 IP，再提交 PipelineRun YAML",
+    "tag": "Webhook 门禁 SOP",
+    "layout": "2x2",
+    "card_height": 250,
+    "steps": [
+      {
+        "num": 1,
+        "title": "安装 Pipelines 与 Dashboard",
+        "badge": "注册 3 个 Webhook",
+        "accent": "sky",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "官方 release 会同步注册 Validating 与 Mutating Webhook，此时镜像仍在拉取，切勿立刻 apply 业务 YAML。",
+        "cmd": "kubectl apply -f .../pipeline/latest/release.yaml\nkubectl apply -f .../dashboard/latest/release.yaml",
+        "verify": "出现 webhook.pipeline.tekton.dev 资源"
+      },
+      {
+        "num": 2,
+        "title": "等待三大 Deployment rollout 就绪",
+        "badge": "必做门禁",
+        "accent": "rose",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "依次阻塞等待 controller、webhook 与 dashboard 全部通过 Readiness Probe，杜绝 0~30s 抢跑报错。",
+        "cmd": "kubectl -n tekton-pipelines rollout status deploy/tekton-pipelines-webhook --timeout=180s\nkubectl -n tekton-pipelines rollout status deploy/tekton-pipelines-controller --timeout=180s",
+        "verify": "返回 successfully rolled out"
+      },
+      {
+        "num": 3,
+        "title": "核验 Webhook Service Endpoints",
+        "badge": "有真实 Pod IP",
+        "accent": "amber",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "直接检查后端 Endpoints 非空（非 <none>）；超时未就绪则 describe pod 查 Spot 节点内存不足或证书 Secret。",
+        "cmd": "kubectl -n tekton-pipelines get endpoints tekton-pipelines-webhook\nkubectl -n tekton-pipelines describe pod -l app=tekton-pipelines-webhook",
+        "verify": "Endpoints 显示 10.x.x.x:8443"
+      },
+      {
+        "num": 4,
+        "title": "安全提交流水线并观察运行",
+        "badge": "校验放行",
+        "accent": "emerald",
+        "where": "labs/05-tekton 目录",
+        "desc": "此时 Webhook 校验正常放行入库；提交后立即用 -w 观察 3 个 TaskRun 按序转为 Succeeded。",
+        "cmd": "kubectl apply -f ~/k8s-learn-gcp/labs/05-tekton/tekton-pipeline.yaml\nkubectl get pipelinerun kubeforge-ci-run-1 -w",
+        "verify": "Poll 约 35s 后变为 Succeeded"
+      }
+    ],
+    "note": "若集群故障导致 Webhook 死锁连删除都被拦，可先备份并临时删除 ValidatingWebhookConfiguration 急救。",
+    "footer": "对齐 tutorials/18 第 5.1-5.2 节与 evidence/26 第 87-89 行实测记录"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "18n_dind_vs_kaniko_security_matrix.png",
+    "title": "挂 docker.sock / DinD 特权构建 vs Kaniko 无特权用户态构建安全对照",
+    "subtitle": "云原生安全面试必考红线：为什么现代 K8s 集群 CI 严禁开启 privileged 与挂载宿主机 Socket",
+    "tag": "安全与缓存对照",
+    "columns": [
+      {
+        "title": "挂载 docker.sock / DinD",
+        "sub": "传统特权 Docker 构建 (高危)",
+        "accent": "rose",
+        "badge": "严禁生产",
+        "items": [
+          { "k": "容器逃逸风险", "v": "极高！一行 docker run -v /:/host 即可 chroot 接管整台宿主机，窃取所有业务 Secret 与证书。" },
+          { "k": "集群运行时兼容", "v": "现代 K8s (含 GKE 1.36) 已改用 containerd，节点根本不存在 /var/run/docker.sock。" },
+          { "k": "特权权限要求", "v": "DinD 必须开启 privileged: true 与内核 overlayfs，直接突破 Pod Security Restricted 基线。" },
+          { "k": "构建缓存机制", "v": "依赖宿主机本地磁盘层缓存，节点漂移或 Spot 回收即失效，易撑爆节点根盘。" },
+          { "k": "适用建议", "v": "仅限极隔离单机开发机；多租户或公有云 K8s CI 一律禁用。" }
+        ]
+      },
+      {
+        "title": "Kaniko 用户态构建",
+        "sub": "kaniko-project/executor:v1.23.2",
+        "accent": "emerald",
+        "badge": "本册推荐",
+        "recommended": true,
+        "items": [
+          { "k": "容器逃逸风险", "v": "极低！零 Docker Daemon、零 docker.sock、零 privileged，仅在普通容器用户态执行指令。" },
+          { "k": "集群运行时兼容", "v": "100% 运行时无关，完美兼容 containerd / CRI-O 与 GKE Spot 等托管节点。" },
+          { "k": "特权权限要求", "v": "无需挂载宿主机路径；只需把 Harbor/AR 的 config.json Secret 挂进 DOCKER_CONFIG。" },
+          { "k": "构建缓存与内存", "v": "--cache=true 远端仓库层缓存提速 3–5 倍；--snapshot-mode=redo 降低大项目 OOM 风险。" },
+          { "k": "不可变交付产出", "v": "原生支持 --digest-file 输出 sha256 digest 传入 Results，供 Argo CD 精确回滚。" }
+        ]
+      },
+      {
+        "title": "BuildKit Rootless",
+        "sub": "或 Buildah 无守护进程方案",
+        "accent": "sky",
+        "badge": "并发进阶",
+        "items": [
+          { "k": "容器逃逸风险", "v": "低（非 root 用户命名空间运行），但部分版本需配合特定 AppArmor / seccomp 配置。" },
+          { "k": "集群运行时兼容", "v": "兼容 containerd，需核验集群 PSA 策略与内核 userns 支持状态。" },
+          { "k": "特权权限要求", "v": "Rootless 模式无需 privileged，可满足高安全多租户镜像构建规范。" },
+          { "k": "构建缓存与性能", "v": "支持多阶段并发 DAG 构建与多架构 (amd64/arm64)，大仓库导出缓存更快。" },
+          { "k": "适用建议", "v": "适合需要多架构交叉编译或高并发极速打包的成熟平台团队。" }
+        ]
+      }
+    ],
+    "note": "Kaniko 秘诀：Secret 文件名必须是 config.json（非 .dockerconfigjson 原样），并通过 DOCKER_CONFIG 指向其目录。",
+    "footer": "对齐 tutorials/18 第 3.1-3.2 节与面试 Q3（Kaniko 调优与供应链安全）"
+  },
+  {
+    "type": "arch_flow",
+    "output": "18o_tekton_ci_to_argocd_cd_flow.png",
+    "title": "Tekton 无特权 CI -> GitOps Digest -> Argo CD Pull 部署完整分工流",
+    "subtitle": "零 cluster-admin 黄金安全闭环：CI 只负责出镜像与改清单摘要，CD 只在集群内拉取同步",
+    "tag": "CI/CD 安全分工",
+    "rows": [
+      {
+        "label": "CI 构建域\n(Tekton)",
+        "accent": "sky",
+        "height": 152,
+        "nodes": [
+          { "id": "c1", "title": "1. 代码与触发", "badge": "Git + Triggers", "body": "git push / PR Webhook\nHMAC 验签后创建\n唯一 PipelineRun", "accent": "sky", "num": 1 },
+          { "id": "c2", "title": "2. 单测与扫漏", "badge": "go-unit-test", "body": "跑 4 项 Go 单元测试\n可叠加 SAST / Lint\n失败立即阻断流水线", "accent": "blue", "num": 2 },
+          { "id": "c3", "title": "3. Kaniko 推仓", "badge": "零特权用户态", "body": "使用 Robot 最小账号\n推 Harbor / 云仓 AR\n产出不可变 sha256", "accent": "emerald", "num": 3, "highlight": true }
+        ]
+      },
+      {
+        "label": "信任边界\n(GitOps)",
+        "accent": "violet",
+        "height": 152,
+        "nodes": [
+          { "id": "g1", "title": "4. 推进 Digest", "badge": "gitops-bump-tag", "body": "仅提交 GitOps 仓\nvalues.yaml 摘要变更\n无任何 K8s 写权限!", "accent": "violet", "num": 4 },
+          { "id": "g2", "title": "5. Argo CD Pull", "badge": "第 08 册协同", "body": "集群内控制器主动监听\n对比期望与运行态\n执行滚动更新与自愈", "accent": "amber", "num": 5, "highlight": true },
+          { "id": "g3", "title": "6. GKE 业务运行", "badge": "kubeforge NS", "body": "节点凭只读权限拉取\nsha256 锁定字节一致\n出事 git revert 秒回", "accent": "emerald", "num": 6 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "c1", "to": "c2", "label": "克隆" },
+      { "from": "c2", "to": "c3", "label": "通过" },
+      { "from": "c3", "to": "g1", "label": "sha256 digest", "color": "#059669" },
+      { "from": "g1", "to": "g2", "label": "Git Pull", "color": "#7c3aed" },
+      { "from": "g2", "to": "g3", "label": "声明式 Sync" }
+    ],
+    "note": "绝对红线：Tekton 的 ServiceAccount 无需目标命名空间 Deploy 权限，更严禁绑定 cluster-admin！",
+    "footer": "联动第 08 册 Argo CD + 第 17 册 Harbor Robot/Trivy + 第 18 册 Tekton 无特权 CI"
+  },
+  {
+    "type": "step_guide",
+    "output": "18p_shared_ws_pvc_cleanup_step.png",
+    "title": "避免遗留 shared-ws PVC 隐性计费的四步清理验收 SOP",
+    "subtitle": "volumeClaimTemplate 动态创建的 1Gi GCE PD 不会自动随 Pod 结束消失，结课务必按序回收",
+    "tag": "零残留清理 SOP",
+    "layout": "2x2",
+    "card_height": 248,
+    "steps": [
+      {
+        "num": 1,
+        "title": "删除 PipelineRun 触发级联回收",
+        "badge": "先删上层 CR",
+        "accent": "sky",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "不要只手动删 Pod！删除 PipelineRun 会自动级联清理 3 个 TaskRun、临时 Pod 以及关联的动态 1Gi PVC。",
+        "cmd": "kubectl delete -f ~/k8s-learn-gcp/labs/05-tekton/tekton-pipeline.yaml \\\n  --ignore-not-found",
+        "verify": "kubeforge-ci-run-1 已移除"
+      },
+      {
+        "num": 2,
+        "title": "核验零残留 shared-ws 孤儿 PVC",
+        "badge": "防持续扣费",
+        "accent": "rose",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "按标签排查是否仍有未回收的动态 PVC；生产中建议部署 Tekton Pruner CronJob 定时保留最近 10 条记录。",
+        "cmd": "kubectl get pvc -l tekton.dev/pipelineRun=kubeforge-ci-run-1\nkubectl get pvc -A | grep -i tekton || echo OK_NO_RESIDUE",
+        "verify": "输出 No resources found"
+      },
+      {
+        "num": 3,
+        "title": "按需卸载 Tekton 与 Dashboard",
+        "badge": "释放 ~1.2 GiB",
+        "accent": "amber",
+        "where": "管理机 k8s-mgr 终端",
+        "desc": "若本周不再做 CI 实验，顺序删除 Dashboard 与 Pipelines release 清单，同时清理 Admission Webhook。",
+        "cmd": "kubectl delete -f .../dashboard/latest/release.yaml --ignore-not-found\nkubectl delete -f .../pipeline/latest/release.yaml --ignore-not-found",
+        "verify": "tekton-pipelines 命名空间清空"
+      },
+      {
+        "num": 4,
+        "title": "清理 :19097 隧道与休眠集群",
+        "badge": "费用归 $0",
+        "accent": "emerald",
+        "where": "k8s-mgr 与本机 Git Bash",
+        "desc": "关闭本地遗留 port-forward 进程释放 19097 端口；明日续学第 19 册执行 pause_lab.sh 缩至 0 节点。",
+        "cmd": "pkill -f \"port-forward.*19097\" 2>/dev/null || true\nbash scripts/pause_lab.sh --detach-lb",
+        "verify": "端口已释放且集群算力归零"
+      }
+    ],
+    "note": "仅卸载控制器而不删 PipelineRun 容易留下 orphan PVC；先执行第 1、2 步确认清空最稳妥！",
+    "footer": "对齐 tutorials/18 第九章清理指南与下课省钱操作表"
+  }
+]

@@ -1,0 +1,686 @@
+[
+  {
+    "type": "webui_walkthrough",
+    "output": "20g_kibana_data_view_create_webui.png",
+    "title": "Kibana 8.15 (:15601) 创建 kubeforge-logs-* Data View 索引视图导览",
+    "subtitle": "经 SSH -L 15601 隧道打开全中文 Kibana，绑定通配符索引模式与 @timestamp 时间轴字段",
+    "tag": "Kibana Data View",
+    "url": "http://127.0.0.1:15601/app/management/kibana/dataViews",
+    "app_name": "Kibana 8.15.3 · 数据视图 (Data Views)",
+    "header_badge": "I18N: zh-CN | ES 8.15",
+    "accent": "sky",
+    "theme": "light",
+    "sidebar": [
+      "Analytics / Discover",
+      "Analytics / Dashboards",
+      "Management / Dev Tools",
+      "Stack / ILM 生命周期",
+      "*Stack / Data Views"
+    ],
+    "breadcrumbs": "Stack Management (堆栈管理)  /  Data Views (数据视图)  /  + 创建数据视图",
+    "kpis": [
+      { "label": "本机隧道端口", "value": "127.0.0.1:15601", "sub": "转发 svc/kibana:5601", "accent": "emerald" },
+      { "label": "匹配按日索引", "value": "1 个已命中", "sub": "kubeforge-logs-2026.12.22", "accent": "sky" },
+      { "label": "默认时间字段", "value": "@timestamp", "sub": "UTC 纳秒级事件时间", "accent": "violet" }
+    ],
+    "panels": [
+      {
+        "kind": "form",
+        "title": "创建数据视图（对齐 tutorials/20 第 5.1 节参数）",
+        "fields": [
+          { "k": "名称 (Name)", "v": "kubeforge-logs（Discover 左上角下拉框显示名）" },
+          { "k": "索引模式", "v": "kubeforge-logs-*（自动覆盖未来每天新建索引）" },
+          { "k": "时间戳字段", "v": "@timestamp  [date]（驱动时间窗与直方图聚合）", "btn": "保存视图" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "右侧实时预览：匹配 kubeforge-logs-* 的索引与文档（对齐 evidence/28）",
+        "headers": ["已匹配索引", "健康 / 副本", "文档数", "大小 / 状态"],
+        "highlight_row": 0,
+        "rows": [
+          ["kubeforge-logs-2026.12.22", "yellow (1P/1R)", "1", "7.5kb · OK 已命中"],
+          [".kibana-* (系统索引)", "green (1P/0R)", "系统元数据", "不纳入视图"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "url",
+        "title": "核对隧道端口 :15601",
+        "text": "按 tunnel_helper.ps1 规范将 svc/kibana:5601 映射到本机 15601，实验环境无公网暴露与 TLS。",
+        "action": "打开 127.0.0.1:15601"
+      },
+      {
+        "num": 2,
+        "zone": "nav:4",
+        "title": "进入堆栈管理 -> 数据视图",
+        "text": "Kibana 8.x 将旧版 Index Pattern 更名为 Data View，需先创建后才能在 Discover 中检索日志。",
+        "action": "点击左侧 Data Views"
+      },
+      {
+        "num": 3,
+        "zone": "field:0:1",
+        "title": "务必使用通配符 kubeforge-logs-*",
+        "text": "Logstash 按 UTC 天级滚动建索引；填通配符后第二天新索引自动纳入，无需人工重复建视图。",
+        "action": "填写 kubeforge-logs-*"
+      },
+      {
+        "num": 4,
+        "zone": "field:0:2",
+        "title": "选 @timestamp 并保存",
+        "text": "绑定时间字段后可按过去 15 分钟 / 24 小时缩放直方图；右侧若显示已命中 1 个索引即成功。",
+        "action": "点击保存数据视图"
+      }
+    ],
+    "note": "保存后切到 Analytics -> Discover 即可看到真实入库文档（见实测截图 20a）；若提示 0 命中，先查 Logstash 日志与索引名。",
+    "footer": "示意图 · Kibana 8.15.3 创建 Data View 导览（端口对齐 scripts/tunnel_helper.ps1，数据对齐 evidence/28）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "20h_kibana_discover_kql_search_webui.png",
+    "title": "Kibana Discover (:15601) 使用 KQL 检索 status >= 500 与字段筛选导览",
+    "subtitle": "用 KQL 精准圈出 5xx 报错、排除探针噪声，并提取 app.trace_id 联动第 21 册 SkyWalking 链路追踪",
+    "tag": "Discover KQL 检索",
+    "url": "http://127.0.0.1:15601/app/discover",
+    "app_name": "Kibana 8.15.3 · Discover 日志检索",
+    "header_badge": "View: kubeforge-logs-*",
+    "accent": "emerald",
+    "theme": "light",
+    "sidebar": [
+      "*Analytics / Discover",
+      "Analytics / Dashboards",
+      "Management / Dev Tools",
+      "Stack / ILM 生命周期",
+      "Stack / Data Views"
+    ],
+    "breadcrumbs": "Data View: kubeforge-logs  /  过去 15 分钟  /  可用字段: app.status / app.path / app.trace_id",
+    "kpis": [
+      { "label": "当前 KQL 命中", "value": "12 / 1,420", "sub": "排障场景演示（过滤 5xx）", "accent": "rose" },
+      { "label": "时间窗粒度", "value": "自动 - 30 秒", "sub": "可鼠标拖选尖峰缩放", "accent": "sky" },
+      { "label": "结构化子对象", "value": "app.* 已隔离", "sub": "Logstash target=>\"app\"", "accent": "emerald" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "KQL 搜索栏 + 时序直方图（示例演示 kubeforge-go:v2.2.0 故障检索）",
+        "query": "app.status >= 500 and not app.path : \"/healthz\"",
+        "bars": [
+          { "k": "15:08", "v": 1, "accent": "emerald" },
+          { "k": "15:09", "v": 2, "accent": "emerald" },
+          { "k": "15:10", "v": 12, "accent": "rose" },
+          { "k": "15:11", "v": 9, "accent": "rose" },
+          { "k": "15:12", "v": 2, "accent": "amber" }
+        ],
+        "result_lines": [
+          "15:10:14  |  ERR 500  |  GET /api/items  |  latency=0ms  |  version=v2.0.0",
+          "trace_id  :  4bf92f3577b34da6a3ce929d0e0e4736   |   pipeline=filebeat-kafka-logstash-es"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "字段面板快捷筛选结果（点击左侧字段名「+」号即可固定为表格列）",
+        "headers": ["@timestamp", "app.level", "app.status", "app.path", "app.trace_id"],
+        "highlight_row": 0,
+        "rows": [
+          ["15:10:14.509", "error", "500 Error", "/api/items", "4bf92f35...4736"],
+          ["15:10:15.102", "error", "500 Error", "/api/items", "9ac81e04...2b19"],
+          ["20:52:41.912", "(冒烟样本)", "msg 字段", "hello-kafka-zk", "pipeline 水印OK"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "query:0",
+        "title": "输入 KQL 表达式回车即查",
+        "text": "KQL 支持 >=、and、or、not 组合与自动补全；排查业务报错优先用 app.status >= 500 并排除 /healthz 探针。",
+        "action": "输入 app.status >= 500"
+      },
+      {
+        "num": 2,
+        "zone": "kpi:1",
+        "title": "框选直方图尖峰缩小窗口",
+        "text": "故障时刻绿色柱体会骤然蹿高（如 15:10）；直接用鼠标在柱图上拖拽框选，瞬间屏蔽前后无关噪声。",
+        "action": "拖拽框选报错尖峰"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:0",
+        "title": "固定列并复制 app.trace_id",
+        "text": "把 level/status/path/trace_id 点「+」号固定为列；展开报错行复制 trace_id 即可全局还原单次请求轨迹。",
+        "action": "点字段旁 + 号加列"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:2",
+        "title": "核对实测冒烟文档与业务日志",
+        "text": "无业务流量时可先搜 pipeline : \"filebeat-kafka-logstash-es\" 验真第 15 册 Kafka 冒烟消息（图 20a）。",
+        "action": "搜 pipeline 验证通路"
+      }
+    ],
+    "note": "若搜 app.status 报无字段，用 not _exists_ : app.status 筛出未解包样本，并按图 20p 排查 Logstash JSON 解析。",
+    "footer": "示意图 · Kibana Discover KQL 排查导览（500 日志字段对齐 evidence/17，冒烟样本对齐 evidence/28）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "20i_kibana_devtools_es_dsl_webui.png",
+    "title": "Kibana Dev Tools (:15601) 执行 _cat/indices 与 ES DSL 聚合查询导览",
+    "subtitle": "无需 kubectl exec 进容器，直接在深色 Console 调试索引健康度、副本数与报错聚合统计",
+    "tag": "Dev Tools 深色控制台",
+    "url": "http://127.0.0.1:15601/app/dev_tools#/console",
+    "app_name": "Kibana 8.15.3 · Dev Tools Console",
+    "header_badge": "ES REST API | Dark Mode",
+    "accent": "cyan",
+    "theme": "dark",
+    "sidebar": [
+      "Analytics / Discover",
+      "Analytics / Dashboards",
+      "*Management / Dev Tools",
+      "Stack / ILM 生命周期",
+      "Stack / Data Views"
+    ],
+    "breadcrumbs": "Management  /  Dev Tools  /  Console（左侧发 HTTP/DSL 请求 · 右侧实时返回 JSON）",
+    "panels": [
+      {
+        "kind": "code",
+        "title": "左侧请求编辑器（Ctrl+Enter 快捷键执行光标所在代码块）",
+        "lines": [
+          "# 1. 查看所有索引健康度、主副分片与磁盘占用（倒序抓大索引）",
+          "GET _cat/indices?v&s=store.size:desc",
+          "",
+          "# 2. ES DSL 聚合：按状态码与接口路径统计近 15 分钟报错 Top 5",
+          "GET kubeforge-logs-*/_search",
+          "{ \"size\": 0, \"query\": { \"range\": { \"app.status\": { \"gte\": 500 } } },",
+          "  \"aggs\": { \"by_path\": { \"terms\": { \"field\": \"app.path.keyword\", \"size\": 5 } } } }"
+        ]
+      },
+      {
+        "kind": "code",
+        "title": "右侧 JSON 响应区（_cat/indices 摘自真实 evidence/28）",
+        "lines": [
+          "health status index                        pri rep docs.count store.size",
+          "yellow open   kubeforge-logs-2026.12.22      1   1          1      7.5kb",
+          "green  open   .internal.alerts-default...    1   0          0       227b",
+          "",
+          "# 单节点实验想消除 yellow？执行下面 PUT 将副本改为 0（生产严禁!）：",
+          "PUT kubeforge-logs-*/_settings  { \"index\": { \"number_of_replicas\": 0 } }",
+          "// 响应: { \"acknowledged\": true }   -> 再查 _cluster/health 即变 green"
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:2",
+        "title": "进入 Dev Tools -> Console",
+        "text": "Console 自带 ES 路径与 JSON 语法自动补全，比在终端里拼 curl 单双引号转义快十倍且不易出错。",
+        "action": "点击左侧 Dev Tools"
+      },
+      {
+        "num": 2,
+        "zone": "panel:0",
+        "title": "用 size:0 只算聚合省内存",
+        "text": "写 ES DSL 统计 Top 报错路径时务必设 size:0，避免拉回海量明细；聚合字段需用 .keyword 精确分桶。",
+        "action": "按 Ctrl+Enter 执行查询"
+      },
+      {
+        "num": 3,
+        "zone": "panel:1",
+        "title": "一眼看穿单节点 yellow 根因",
+        "text": "实测索引 pri=1, rep=1；单数据节点不允许主副同机，故呈正常 yellow（系统索引 rep=0 全 green）。",
+        "action": "核对 pri 与 rep 列"
+      },
+      {
+        "num": 4,
+        "zone": "url",
+        "title": "安全提醒：关掉免密需 RBAC",
+        "text": "实验环境设 xpack.security.enabled=false 才可免登录执行 PUT/DELETE；生产必须配只读审计账号。",
+        "action": "慎用 DELETE /_settings"
+      }
+    ],
+    "note": "等价 CLI：kubectl -n logging-efk exec sts/elasticsearch -- curl -s 'http://localhost:9200/_cat/indices?v'。",
+    "footer": "示意图 · Kibana Dev Tools 深色界面导览（_cat/indices 行对齐真实 evidence/28-elfk-pipeline.txt）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "20j_kibana_ilm_index_lifecycle_webui.png",
+    "title": "Kibana ILM 索引生命周期 (:15601) Hot -> Warm -> Delete 自动清理配置页导览",
+    "subtitle": "配好 30GB/1d Rollover 与 30 天过期删除，从源头杜绝 ES 磁盘飙到 95% 触发只读锁",
+    "tag": "ILM 生命周期配置",
+    "url": "http://127.0.0.1:15601/app/management/data/index_lifecycle_policies",
+    "app_name": "Kibana 8.15.3 · ILM 策略管理",
+    "header_badge": "Policy: kubeforge-logs-ilm",
+    "accent": "amber",
+    "theme": "light",
+    "sidebar": [
+      "Analytics / Discover",
+      "Analytics / Dashboards",
+      "Management / Dev Tools",
+      "*Stack / ILM 生命周期",
+      "Stack / Data Views"
+    ],
+    "breadcrumbs": "Stack Management  /  Index Lifecycle Policies  /  kubeforge-logs-ilm（对齐第 7.2 节模板）",
+    "panels": [
+      {
+        "kind": "topology",
+        "title": "自动滚转与过期清理阶段流转（防止只写不删打爆 95% Flood-stage 水位线）",
+        "nodes": [
+          { "label": "Hot 热阶段 (0-3d)", "sub": "SSD 高频读写\n30GB 或 1d rollover", "accent": "rose" },
+          { "label": "Warm 温阶段 (3-14d)", "sub": "只读 + forcemerge\n段合并=1 省内存", "accent": "amber" },
+          { "label": "Cold/Frozen (可选)", "sub": "对象存储快照\n低成本合规留存", "accent": "sky" },
+          { "label": "Delete 删除 (>30d)", "sub": "整索引安全销毁\n立刻释放磁盘空间", "accent": "slate" }
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "策略 kubeforge-logs-ilm 动作明细（与 PUT /_ilm/policy 模板 1:1 一致）",
+        "btn": "保存策略",
+        "headers": ["阶段 (Phase)", "min_age 触发", "核心动作 (Actions)", "预期收益"],
+        "highlight_row": 0,
+        "rows": [
+          ["hot (热写)", "0ms", "rollover: 30gb / 1d", "单分片维持 10-50 GiB"],
+          ["warm (温读)", "3d", "forcemerge(1) + readonly", "压缩段文件降堆开销"],
+          ["delete (清理)", "30d", "delete 整索引", "严防触碰 85%/95% 水位"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "nav:3",
+        "title": "进入 ILM 索引生命周期页",
+        "text": "若未绑定 ILM，ES 索引只会无限增长直至触碰 95% Flood-stage 自动加只读锁导致 Logstash 429 停写。",
+        "action": "打开 ILM 生命周期菜单"
+      },
+      {
+        "num": 2,
+        "zone": "topo:0:0",
+        "title": "Hot 阶段设好单分片黄金上限",
+        "text": "将 max_primary_shard_size 设为 30gb、max_age 设为 1d，避免几 KB 小分片过多或 >100GB 巨型分片。",
+        "action": "开启 Rollover 开关"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:1",
+        "title": "Warm 阶段合并段并置只读",
+        "text": "日志超过 3 天不再修改，执行 forcemerge(max_num_segments=1) 可大幅减少 Lucene 文件句柄与内存。",
+        "action": "设 min_age=3d 合并段"
+      },
+      {
+        "num": 4,
+        "zone": "row:1:2",
+        "title": "Delete 务必删整索引而非文档",
+        "text": "设 min_age=30d 自动删除整个旧索引才能立即归还磁盘；只按查询删文档需等段合并后才释放。",
+        "action": "绑定至 Index Template"
+      }
+    ],
+    "note": "创建 ILM 策略后还需挂载到 kubeforge-logs 的 Index Template 并配置写入别名，才会对新索引自动生效。",
+    "footer": "示意图 · Kibana ILM 配置页导览（策略 JSON 见 tutorials/20 第 7.2 节，水位线原理见图 20f）"
+  },
+  {
+    "type": "webui_walkthrough",
+    "output": "20k_kibana_error_log_dashboard_webui.png",
+    "title": "Kibana 可视化错误日志大盘 (:15601) 级别柱状图 / Top 路径 / 状态码分布导览",
+    "subtitle": "把百万行日志浓缩为一张值班 SRE 排障大盘，30 秒定位哪个接口、哪个版本在疯狂吐 5xx",
+    "tag": "错误日志大盘",
+    "url": "http://127.0.0.1:15601/app/dashboards#/view/kubeforge-error-overview",
+    "app_name": "Kibana 8.15.3 · Lens 可视化大盘",
+    "header_badge": "Auto-Refresh: 30s",
+    "accent": "violet",
+    "theme": "light",
+    "sidebar": [
+      "Analytics / Discover",
+      "*Analytics / Dashboards",
+      "Management / Dev Tools",
+      "Stack / ILM 生命周期",
+      "Stack / Data Views"
+    ],
+    "breadcrumbs": "Analytics  /  Dashboards  /  KubeForge 错误日志值班大盘（演示数据 · 对齐 v2.2.0 字段）",
+    "kpis": [
+      { "label": "近 15 分钟总日志", "value": "14,820", "sub": "来自 filebeat->kafka->ls", "accent": "sky" },
+      { "label": "5xx 报错占比", "value": "2.4% (356)", "sub": "环比飙升触发告警排查", "accent": "rose" },
+      { "label": "P95 慢请求延迟", "value": "482 ms", "sub": "按 app.latency_ms 聚合", "accent": "amber" }
+    ],
+    "panels": [
+      {
+        "kind": "query",
+        "title": "面板 A · 日志级别分布柱状图（app.level.keyword 按桶计数）",
+        "query": "cluster.name : \"k8s-learn-gke\" and not app.path : \"/healthz\"",
+        "bars": [
+          { "k": "INFO", "v": 12400, "accent": "emerald" },
+          { "k": "WARN", "v": 1820, "accent": "amber" },
+          { "k": "ERROR", "v": 560, "accent": "rose" },
+          { "k": "FATAL", "v": 40, "accent": "violet" }
+        ],
+        "result_lines": [
+          "图例解读: WARN/ERROR 突然抬升时，点击对应柱体即可为全盘自动加上级别过滤条件！"
+        ]
+      },
+      {
+        "kind": "table",
+        "title": "面板 B & C · Top 报错路径与 HTTP 状态码分布（排查金丝雀与热点接口）",
+        "headers": ["接口路径 (app.path)", "主要状态码", "报错次数", "版本 (app.version)", "态势"],
+        "highlight_row": 0,
+        "rows": [
+          ["/api/items", "500 Error", "248", "v2.2.0-canary", "FIRING 重点查"],
+          ["/api/orders/pay", "504 Error", "74", "v2.2.0", "Degraded 慢上游"],
+          ["/api/cache/read", "502 Error", "34", "v2.1.9", "Degraded 偶发"],
+          ["/api/health", "200 OK", "14,464", "all", "Healthy 已过滤"]
+        ]
+      }
+    ],
+    "callouts": [
+      {
+        "num": 1,
+        "zone": "kpi:1",
+        "title": "盯住 5xx 错误率异常基线",
+        "text": "Grafana 告警提示 5xx 飙升后，来此大盘一眼确认真实错误数量及起止时间窗，再下钻明细。",
+        "action": "确认时间窗对齐告警"
+      },
+      {
+        "num": 2,
+        "zone": "query:0",
+        "title": "点击级别柱体一键全局联动",
+        "text": "Kibana Lens 支持点击 ERROR 柱子直接下发过滤条件，面板 B/C 会同步只展示 Error 级请求分布。",
+        "action": "单击 ERROR 柱状条"
+      },
+      {
+        "num": 3,
+        "zone": "row:1:0",
+        "title": "Top 报错路径秒锁故障接口",
+        "text": "如 /api/items 在 v2.2.0-canary 占比最高，可直接判定金丝雀引入 Bug 并立刻触发回滚止血。",
+        "action": "核对版本列定位灰度"
+      },
+      {
+        "num": 4,
+        "zone": "nav:0",
+        "title": "回跳 Discover 提取 trace_id",
+        "text": "带当前过滤条件切回 Discover 拿到任意 app.trace_id，即可跳往第 21 册 SkyWalking 看 Span 瀑布图。",
+        "action": "切回 Discover 查 trace"
+      }
+    ],
+    "note": "本页数值为故障演练示意；真实运行 kubeforge-go:v2.2.0 后，只需拖拽 app.level/path/status 即可 3 分钟拼出同款大盘。",
+    "footer": "示意图 · Kibana Lens 错误日志大盘导览（联动第 6.2 节四步排障闭环与第 21 册 SkyWalking）"
+  },
+  {
+    "type": "topology_allocation",
+    "output": "20l_elfk_5components_pod_topology.png",
+    "title": "ELFK 五大组件在双 Worker 节点的物理放置、跨 NS 调用与 PVC 规划",
+    "subtitle": "standard (2 x e2-standard-2 Spot, 4C/16G) 同跑 middleware(Kafkax3) + logging-efk 合计约 ~5.7 GiB 稳稳够用",
+    "tag": "五组件节点拓扑",
+    "ingress_bar": "跨 NS FQDN: kafka.middleware.svc.cluster.local:9092 (kubeforge-logs, 3P/RF=2)   |   本机隧道: 127.0.0.1:15601 -> kibana:5601",
+    "columns": [
+      {
+        "title": "Worker · hppv",
+        "role": "GKE Spot · UBUNTU_CONTAINERD",
+        "spec": "e2-standard-2 (2C / 8GiB)",
+        "accent": "emerald",
+        "badge": "Worker A",
+        "groups": [
+          { "label": "logging-efk（调度示例）", "accent": "sky", "pods": [
+            { "name": "elasticsearch-0 (8.15.3)", "meta": "STS · req 1536Mi / lim 2560Mi · :9200", "accent": "blue" },
+            { "name": "kibana (8.15.3)", "meta": "Deploy · req 512Mi / lim 1536Mi · :5601", "accent": "cyan" }
+          ] },
+          { "label": "middleware（evidence/23 实测）", "accent": "amber", "pods": [
+            { "name": "kafka-1 (cp-kafka:7.7.1)", "meta": "broker.id=1 · P2 Leader, P1 副本", "accent": "violet" },
+            { "name": "zookeeper-0 (7.7.1)", "meta": ":2181 协调 · 生产须设 3 副本", "accent": "amber" }
+          ] }
+        ],
+        "disks": [
+          "ES: 实验 emptyDir / 生产 50Gi SSD PVC",
+          "sysctl: vm.max_map_count=262144"
+        ]
+      },
+      {
+        "title": "Worker · s4hn",
+        "role": "GKE Spot · UBUNTU_CONTAINERD",
+        "spec": "e2-standard-2 (2C / 8GiB)",
+        "accent": "blue",
+        "badge": "Worker B",
+        "groups": [
+          { "label": "logging-efk（调度示例）", "accent": "sky", "pods": [
+            { "name": "logstash (8.15.3)", "meta": "Deploy · req 768Mi / lim 1536Mi · -Xmx512m", "accent": "amber" }
+          ] },
+          { "label": "middleware（evidence/23 实测）", "accent": "amber", "pods": [
+            { "name": "kafka-0 (cp-kafka:7.7.1)", "meta": "broker.id=0 · P0 Leader, P2 副本", "accent": "violet" },
+            { "name": "kafka-2 (cp-kafka:7.7.1)", "meta": "broker.id=2 · P1 Leader, P0 副本", "accent": "violet" }
+          ] },
+          { "label": "业务日志产生端（核心栈）", "accent": "emerald", "pods": [
+            { "name": "kubeforge-go (v2.2.0)", "meta": "stdout JSON -> /var/log/pods/...", "accent": "emerald" }
+          ] }
+        ],
+        "disks": [
+          "Kafka: 实验 emptyDir / 生产 RBD PVC",
+          "Logstash: 可扩 replicas=3 对齐 3 分区"
+        ]
+      },
+      {
+        "title": "数据链路 & 持久卷",
+        "role": "跨命名空间解耦与生产改造",
+        "spec": "logging-efk <-> middleware",
+        "accent": "violet",
+        "badge": "流转与 PVC",
+        "groups": [
+          { "label": "5 组件单向流水线", "accent": "violet", "pods": [
+            { "name": "1. filebeat -> 2. kafka", "meta": "gzip 压缩 · round_robin 3 分区", "accent": "cyan" },
+            { "name": "2. kafka -> 3. logstash", "meta": "group_id=logstash-elfk (earliest)", "accent": "amber" },
+            { "name": "3. logstash -> 4. ES", "meta": "Bulk 写入 kubeforge-logs-YYYY.MM.dd", "accent": "blue" },
+            { "name": "4. ES <- 5. kibana", "meta": "HTTP :9200 检索 · 隧道 :15601", "accent": "emerald" }
+          ] }
+        ],
+        "disks": [
+          "Filebeat data: 生产 hostPath 防重采",
+          "ES 生产: volumeClaimTemplates x3"
+        ]
+      }
+    ],
+    "daemonsets": [
+      { "name": "filebeat (logging-efk)", "meta": "8.15.3 · 每节点 1 份 · req 128Mi" },
+      { "name": "挂载 /var/log (RO)", "meta": "防容器软链失效 · 含 pods 真实文件" },
+      { "name": "kube-proxy / gke-metrics", "meta": "集群内置网络与基础指标组件" },
+      { "name": "node-exporter", "meta": "采集 CPU/内存/磁盘水位线" }
+    ],
+    "bottom_compare": "资源合计：logging-efk (5 Pod, req ~3.0 GiB / lim ~6.3 GiB) + middleware (~2.5 GiB) ≈ ~5.7 GiB  |  生产 ES 至少 3 数据节点跨区部署！",
+    "note": "kafka-0/1/2 与 zk-0 位置来自 evidence/23 实测；logging-efk 单副本 Pod 调度位置按默认调度器示意，重启可能漂移。",
+    "footer": "对齐 labs/07-efk-elfk/*、evidence/23 与 evidence/28（生产必换 emptyDir 为 SSD PVC 并扩 >=3 节点）"
+  },
+  {
+    "type": "comparison_matrix",
+    "output": "20m_es_jvm_heap_oom_tuning_matrix.png",
+    "title": "ES JVM 堆内存调优对照：-Xms/-Xmx <= 50% 容器上限 vs 设满引发 OOMKilled 137",
+    "subtitle": "Elasticsearch 底层 Lucene 严重依赖 OS Page Cache，给 JVM 堆「设满」反而更快触发 Linux OOM Killer！",
+    "tag": "JVM 堆内存避坑",
+    "columns": [
+      {
+        "title": "错误写法：堆设满 100%",
+        "sub": "ES_JAVA_OPTS=\"-Xms2560m -Xmx2560m\"",
+        "accent": "rose",
+        "badge": "必炸 OOM 137",
+        "items": [
+          { "k": "容器内存配比", "v": "limits.memory = 2560Mi\nJVM 堆直接吃掉 100% (2560Mi)" },
+          { "k": "堆外内存与缓存", "v": "零剩余！Direct Memory、线程栈与 Lucene OS Page Cache 全部窒息。" },
+          { "k": "真实故障表现", "v": "刚建几个索引即被 cgroup OOM Killer 击杀，Pod 报 OOMKilled (Exit 137) 无限重启。" },
+          { "k": "检索性能后果", "v": "即便勉强启动，因缺 Page Cache 频繁读磁盘，查询延迟飙升数倍。" }
+        ]
+      },
+      {
+        "title": "隐患写法：不等宽 / 超 31GB",
+        "sub": "-Xms512m -Xmx2g 或生产 -Xmx40g",
+        "accent": "amber",
+        "badge": "GC 抖动 / 浪费",
+        "items": [
+          { "k": "动态扩缩堆危害", "v": "Xms != Xmx 时 JVM 运行期动态扩缩堆，会诱发长时间 Stop-The-World Full GC。" },
+          { "k": "Compressed OOPs 阈值", "v": "生产大机单实例堆超过 ~31GB 后指针压缩失效，可用对象空间反而倒退。" },
+          { "k": "常见误判症状", "v": "探针偶尔超时、集群心跳短暂掉线、CPU 尖峰伴随查询抖动。" },
+          { "k": "正确改造动作", "v": "固定 Xms == Xmx；大内存节点宁可拆多实例或控制在 26-30g 内。" }
+        ]
+      },
+      {
+        "title": "黄金法则（本仓库实配）",
+        "sub": "ES_JAVA_OPTS=\"-Xms1g -Xmx1g\"",
+        "accent": "emerald",
+        "badge": "推荐标准",
+        "recommended": true,
+        "items": [
+          { "k": "容器内存配比", "v": "requests 1536Mi / limits 2560Mi\n堆 1g = limits 的 40% (<=50%)" },
+          { "k": "堆外内存与缓存", "v": "预留 ~1.5 GiB 给堆外结构与 Linux OS Page Cache 加速 Lucene mmap！" },
+          { "k": "启动稳定性", "v": "Xms == Xmx 启动即锁定内存，配合 vm.max_map_count=262144 零 OOM。" },
+          { "k": "生产扩展上限", "v": "按 50% 规则线性放大，单实例严守 <=31g（如大内存节点配 30g）。" }
+        ]
+      }
+    ],
+    "note": "同法则适用于 Logstash（labs/07 实配 limits 1536Mi，LS_JAVA_OPTS=\"-Xms512m -Xmx512m\"，占 33% 稳稳安全）。",
+    "footer": "对齐 labs/07-efk-elfk/elasticsearch-kibana.yaml 与 tutorials/20 第 3.1 节黄金法则"
+  },
+  {
+    "type": "step_guide",
+    "output": "20n_elfk_bringup_verify_step.png",
+    "title": "启动 ELFK 五组件并逐跳验收文档流进 Kibana 的四步 SOP",
+    "subtitle": "拒绝盲等瞎猜：按「依赖检查 -> 顺序就绪 -> 逐跳抓数 -> Kibana 水印」快速闭环",
+    "tag": "启动与逐跳验收",
+    "layout": "2x2",
+    "card_height": 256,
+    "steps": [
+      {
+        "num": 1,
+        "title": "核验 Kafka Topic 并拉起 ELFK",
+        "badge": "前置依赖",
+        "accent": "blue",
+        "where": "k8s-mgr 终端（确认 middleware 在线）",
+        "desc": "确认跨 NS 目标 kubeforge-logs（3P/RF=2）已存在，再一键部署 logging-efk 全部 3 份清单。",
+        "cmd": "kubectl -n middleware exec kafka-0 -- kafka-topics --list --bootstrap-server localhost:9092\nbash ~/k8s-learn-gcp/scripts/lab_profile.sh up efk",
+        "verify": "输出含 kubeforge-logs 且开始创建资源"
+      },
+      {
+        "num": 2,
+        "title": "按序等待 5 个 Pod 全部就绪",
+        "badge": "约 2-3 分钟",
+        "accent": "sky",
+        "where": "k8s-mgr 终端观察 rollout",
+        "desc": "ES 与 Kibana 首启拉镜像较慢，按依赖顺序等 StatefulSet、Deployment 与 DaemonSet 滚动完成。",
+        "cmd": "kubectl -n logging-efk rollout status sts/elasticsearch --timeout=240s\nkubectl -n logging-efk rollout status deploy/kibana deploy/logstash ds/filebeat",
+        "verify": "get pods 显示 5/5 Pod Running"
+      },
+      {
+        "num": 3,
+        "title": "逐跳核验 Filebeat -> Kafka -> ES",
+        "badge": "逐跳验真",
+        "accent": "amber",
+        "where": "依次查日志 / Lag / ES 接口",
+        "desc": "Filebeat 看 harvester 计数；Kafka 看 logstash-elfk 消费组 Lag 归零；ES 查索引与样本 docs.count。",
+        "cmd": "kubectl -n logging-efk exec sts/elasticsearch -- curl -s localhost:9200/_cat/indices?v\nkubectl -n logging-efk logs ds/filebeat --tail=20",
+        "verify": "见 kubeforge-logs-YYYY.MM.dd 且 docs>=1"
+      },
+      {
+        "num": 4,
+        "title": "隧道进 Kibana :15601 核对水印",
+        "badge": "端到端闭环",
+        "accent": "emerald",
+        "where": "本机浏览器 127.0.0.1:15601",
+        "desc": "建 kubeforge-logs-* Data View 后进 Discover，搜索 pipeline 字段确认文档确经完整 ELFK 链路。",
+        "cmd": "kubectl -n logging-efk port-forward svc/kibana 15601:5601\n# KQL: pipeline : \"filebeat-kafka-logstash-es\"",
+        "verify": "直方图亮柱且见 pipeline 水印字段"
+      }
+    ],
+    "note": "单节点 ES 默认显示 yellow（unassigned_shards:1）属正常现象，只需核对主分片全在线且 _search 成功返回！",
+    "footer": "对齐 tutorials/20 第 2 / 4.1 / 5.1 节与 evidence/28-elfk-pipeline.txt 真实部署记录"
+  },
+  {
+    "type": "arch_flow",
+    "output": "20o_kafka_buffer_spike_protection_flow.png",
+    "title": "日志洪峰来袭时 Kafka 缓冲削峰保护 Logstash / ES 免于雪崩背压流",
+    "subtitle": "对比数据库抖动瞬间 50,000 条/秒 ERROR 洪峰：直连 EFK 当场雪崩 vs ELFK 靠磁盘队列稳健消化",
+    "tag": "削峰背压机制",
+    "row_gap": 84,
+    "rows": [
+      {
+        "label": "直连 EFK\n(无缓冲雪崩)",
+        "accent": "rose",
+        "height": 152,
+        "nodes": [
+          { "id": "s1", "title": "业务故障日志洪峰", "badge": "50,000/s", "body": "100 个 Pod 瞬间狂打\nERROR + 堆栈追踪\n流量激增 500 倍!", "accent": "rose", "num": 1 },
+          { "id": "s2", "title": "Filebeat 直砸 ES", "badge": "无中转缓存", "body": "仅靠内存小队列硬抗\n无法持久化大体积积压\n瞬间冲垮 Bulk 线程池", "accent": "rose", "num": 2 },
+          { "id": "s3", "title": "ES Full GC / 拒收", "badge": "429 报错", "body": "EsRejectedExecution\nJVM 停顿心跳丢失\n集群变 red 甚至重启", "accent": "amber", "num": 3, "highlight": true },
+          { "id": "s4", "title": "故障现场日志丢失", "badge": "排障盲区", "body": "最需要查日志救命时刻\n日志平台自己先挂了\n事后复盘无从查证", "accent": "rose", "num": 4 }
+        ]
+      },
+      {
+        "label": "ELFK 削峰\n(本册防崩链)",
+        "accent": "emerald",
+        "height": 152,
+        "nodes": [
+          { "id": "k1", "title": "Filebeat gzip 写入", "badge": "省 60-80%", "body": "开启 compression: gzip\nround_robin 轮询 3 分区\nrequired_acks=1 极速落盘", "accent": "cyan", "num": 1 },
+          { "id": "k2", "title": "Kafka 磁盘蓄水池", "badge": "kubeforge-logs", "body": "3P / RF=2 顺序写磁盘\n轻松扛十万级/秒尖峰\n下游停机数小时不丢!", "accent": "amber", "num": 2, "highlight": true },
+          { "id": "k3", "title": "Logstash 平稳拉取", "badge": "Lag 告警", "body": "group_id=logstash-elfk\n按自身节奏消化与 ETL\n可扩容至 replicas=3", "accent": "emerald", "num": 3 },
+          { "id": "k4", "title": "ES 匀速 Bulk 入库", "badge": "零 429 保护", "body": "维持健康写入速率\n洪峰后 Lag 缓缓归零\n日志一条不丢完整查!", "accent": "blue", "num": 4 }
+        ]
+      }
+    ],
+    "arrows": [
+      { "from": "s1", "to": "s2", "label": "直冲", "accent": "rose" },
+      { "from": "s2", "to": "s3", "label": "打爆", "accent": "rose" },
+      { "from": "s3", "to": "s4", "label": "雪崩", "accent": "rose" },
+      { "from": "s1", "to": "k1", "label": "同源洪峰", "color": "#059669" },
+      { "from": "k1", "to": "k2", "label": "压缩入队", "accent": "cyan" },
+      { "from": "k2", "to": "k3", "label": "限速消费", "accent": "emerald" },
+      { "from": "k3", "to": "k4", "label": "批量写入", "accent": "blue" }
+    ],
+    "note": "ELFK 第一黄金告警指标是 Kafka 消费者组 logstash-elfk 的 Consumer Lag；持续上升先扩 Logstash 至与分区数相等（3 副本）。",
+    "footer": "对齐 labs/07-efk-elfk/filebeat-daemonset.yaml、logstash-pipeline.yaml 与 tutorials/20 第 1.1 节"
+  },
+  {
+    "type": "step_guide",
+    "output": "20p_logstash_pipeline_debug_step.png",
+    "title": "Logstash JSON 解包失败 / _grokparsefailure 四步定位与修复 SOP",
+    "subtitle": "遇业务堆栈非 JSON、双重转义或字段类型冲突时，按此闭环秒级排障不崩管道",
+    "tag": "管道异常排查 SOP",
+    "layout": "2x2",
+    "card_height": 256,
+    "steps": [
+      {
+        "num": 1,
+        "title": "筛出解析失败与漏字段样本",
+        "badge": "症状定位",
+        "accent": "rose",
+        "where": "Kibana Discover 或 ES _search",
+        "desc": "业务日志突然缺 app.status 或冒出 _jsonparsefailure / _grokparsefailure 标签时，先抓出典型样本。",
+        "cmd": "# KQL: tags : \"_grokparsefailure\" or tags : \"_jsonparsefailure\"\n# 或: not _exists_ : app.status",
+        "verify": "拿到异常文档的 event.original"
+      },
+      {
+        "num": 2,
+        "title": "对照 Logs 与原文定性根因",
+        "badge": "三类真凶",
+        "accent": "amber",
+        "where": "k8s-mgr 终端查 Logstash 日志",
+        "desc": "核查三类高频问题：① 纯文本 panic 堆栈混入 JSON 流；② 双重编码导致 [message] 非对象；③ mapper 字段类型冲突。",
+        "cmd": "kubectl -n logging-efk logs deploy/logstash --tail=80 \\\n  | grep -E 'json|grok|mapper_parsing|warn'",
+        "verify": "明确是格式混杂还是 codec 错配"
+      },
+      {
+        "num": 3,
+        "title": "加固 logstash.conf 防护规则",
+        "badge": "最小修复",
+        "accent": "blue",
+        "where": "labs/07-efk-elfk/logstash-pipeline.yaml",
+        "desc": "保留正则守卫 /^\\{.*\\}$/、target => \"app\" 隔离与 skip_on_invalid_json => true；纯文本行改用条件 grok 兜底。",
+        "cmd": "if [message] and [message] =~ /^\\{.*\\}$/ {\n  json { source => \"message\" target => \"app\" skip_on_invalid_json => true } }",
+        "verify": "无非法 JSON 拖垮管道或污染顶层"
+      },
+      {
+        "num": 4,
+        "title": "热更新重启并验真错误归零",
+        "badge": "闭环验收",
+        "accent": "emerald",
+        "where": "k8s-mgr 终端滚动 Logstash",
+        "desc": "重新 apply ConfigMap 后执行 rollout restart 使配置生效，补发测试报文并复核 ES Mapping 与解析标签。",
+        "cmd": "kubectl apply -f labs/07-efk-elfk/logstash-pipeline.yaml\nkubectl -n logging-efk rollout restart deploy/logstash",
+        "verify": "新日志 app.* 规整且无 parsefailure"
+      }
+    ],
+    "note": "若报错 mapper_parsing_exception（如同名字段先字符串后对象），须用 target=>\"app\" 隔离并配显式 Index Template。",
+    "footer": "对齐 labs/07-efk-elfk/logstash-pipeline.yaml（含双重编码说明注释）与 tutorials/20 第 3.3 / 8.2 节"
+  }
+]

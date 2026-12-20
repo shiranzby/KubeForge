@@ -1,0 +1,334 @@
+[
+  {
+    "input": "docs/images/raw/10a_fault_pods_ui.png",
+    "output": "docs/images/10a_fault_pods_ui_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          262,
+          125,
+          496,
+          212
+        ],
+        "arrow_from": [
+          380,
+          263
+        ],
+        "arrow_to": [
+          380,
+          214
+        ],
+        "label_pos": [
+          262,
+          265
+        ],
+        "label": "红框告警：fault-bad-image 当前 0 / 计划 1（点进排障！）"
+      },
+      {
+        "num": "2",
+        "box": [
+          500,
+          125,
+          1425,
+          212
+        ],
+        "arrow_from": [
+          960,
+          336
+        ],
+        "arrow_to": [
+          960,
+          214
+        ],
+        "label_pos": [
+          740,
+          338
+        ],
+        "label": "健康对照：frontend / go / canary / redis 全部达标"
+      },
+      {
+        "num": "3",
+        "box": [
+          12,
+          650,
+          180,
+          700
+        ],
+        "arrow_from": [
+          275,
+          675
+        ],
+        "arrow_to": [
+          182,
+          675
+        ],
+        "label_pos": [
+          280,
+          655
+        ],
+        "label": "左侧「事件」汇总全命名空间异常"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12c_kuboard_cluster_overview.png",
+    "output": "docs/images/12c_kuboard_cluster_overview_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1100,
+          12,
+          1380,
+          62
+        ],
+        "arrow_from": [
+          1065,
+          34
+        ],
+        "arrow_to": [
+          1098,
+          34
+        ],
+        "label_pos": [
+          745,
+          12
+        ],
+        "label": "K8s v1.36.6 + Kuboard v3.5.2.9"
+      },
+      {
+        "num": "2",
+        "box": [
+          415,
+          120,
+          1230,
+          286
+        ],
+        "arrow_from": [
+          1246,
+          198
+        ],
+        "arrow_to": [
+          1232,
+          198
+        ],
+        "label_pos": [
+          1248,
+          178
+        ],
+        "label": "命名空间卡片（点进切换）"
+      },
+      {
+        "num": "3",
+        "box": [
+          265,
+          370,
+          912,
+          682
+        ],
+        "arrow_from": [
+          590,
+          745
+        ],
+        "arrow_to": [
+          590,
+          684
+        ],
+        "label_pos": [
+          350,
+          750
+        ],
+        "label": "2/2 节点就绪 · CPU 29.3% · 内存 72.8% (8.56/11.77 GiB)"
+      },
+      {
+        "num": "4",
+        "box": [
+          12,
+          520,
+          240,
+          560
+        ],
+        "arrow_from": [
+          250,
+          820
+        ],
+        "arrow_to": [
+          130,
+          562
+        ],
+        "label_pos": [
+          15,
+          825
+        ],
+        "label": "点此快速切换 kubeforge / argocd / monitoring"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12d_kuboard_kubeforge_workloads.png",
+    "output": "docs/images/12d_kuboard_kubeforge_workloads_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          262,
+          125,
+          496,
+          212
+        ],
+        "arrow_from": [
+          380,
+          260
+        ],
+        "arrow_to": [
+          380,
+          214
+        ],
+        "label_pos": [
+          262,
+          262
+        ],
+        "label": "故障对照：fault-bad-image (0/1 红灯)"
+      },
+      {
+        "num": "2",
+        "box": [
+          500,
+          125,
+          956,
+          212
+        ],
+        "arrow_from": [
+          728,
+          326
+        ],
+        "arrow_to": [
+          728,
+          214
+        ],
+        "label_pos": [
+          555,
+          328
+        ],
+        "label": "Tier 1 Nginx (2/2) + Tier 2 Go API (2/2)"
+      },
+      {
+        "num": "3",
+        "box": [
+          960,
+          125,
+          1425,
+          212
+        ],
+        "arrow_from": [
+          1192,
+          392
+        ],
+        "arrow_to": [
+          1192,
+          214
+        ],
+        "label_pos": [
+          985,
+          394
+        ],
+        "label": "Canary 灰度 (1/1) + Tier 3 Redis (1/1)"
+      },
+      {
+        "num": "4",
+        "box": [
+          12,
+          455,
+          240,
+          560
+        ],
+        "arrow_from": [
+          310,
+          505
+        ],
+        "arrow_to": [
+          242,
+          505
+        ],
+        "label_pos": [
+          315,
+          485
+        ],
+        "label": "可视化编辑 ConfigMap / Secret / PVC / NetPol"
+      }
+    ]
+  },
+  {
+    "input": "docs/images/raw/12f_kuboard_logs_web_terminal.png",
+    "output": "docs/images/12f_kuboard_logs_web_terminal_annotated.png",
+    "annotations": [
+      {
+        "num": "1",
+        "box": [
+          1055,
+          290,
+          1158,
+          330
+        ],
+        "arrow_from": [
+          930,
+          395
+        ],
+        "arrow_to": [
+          1106,
+          332
+        ],
+        "label_pos": [
+          770,
+          395
+        ],
+        "label": "在线文件浏览器"
+      },
+      {
+        "num": "2",
+        "box": [
+          1158,
+          290,
+          1308,
+          330
+        ],
+        "arrow_from": [
+          1230,
+          466
+        ],
+        "arrow_to": [
+          1230,
+          332
+        ],
+        "label_pos": [
+          1035,
+          468
+        ],
+        "label": "实时追踪 / 下载容器日志"
+      },
+      {
+        "num": "3",
+        "box": [
+          1308,
+          290,
+          1396,
+          330
+        ],
+        "arrow_from": [
+          1352,
+          538
+        ],
+        "arrow_to": [
+          1352,
+          332
+        ],
+        "label_pos": [
+          1180,
+          540
+        ],
+        "label": "一键打开浏览器 Web 终端！"
+      }
+    ]
+  }
+]
