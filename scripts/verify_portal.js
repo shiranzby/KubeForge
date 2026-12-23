@@ -87,11 +87,14 @@ for (const bundle of ['course-data.js', 'interview-data.js', 'manifests-data.js'
   if (!re.test(html)) errs.push(`Missing ?v=<sha8> cache-busting on ${bundle}`);
 }
 
-// 7. Check shydoc 3-column reader, inline prev/next, mobile reading topbar, and #v-sizing subtabs
+// 7. Check shydoc 3-column reader, inline prev/next, mobile reading topbar, #v-sizing subtabs, animations, dataflows & draggable topology
 for (const cls of [
   'book-chapter-nav', 'book-reader-article', 'book-reader-context', 'article-toc',
   'book-mobile-backdrop', 'dir-list', 'catalog-hero', 'chapter-inline-nav',
-  'mobile-reading-switch', 'mobile-reader-head', 'sizingSubtabs', 'cmd-hit'
+  'mobile-reading-switch', 'mobile-reader-head', 'sizingSubtabs', 'sizingSubSlider',
+  'placeViewToggle', 'placeViewSlider', 'courseViewToggle', 'courseViewSlider',
+  'toggleTocSidebarBtn', 'toggleOutlineSidebarBtn', 'fd-back-hint',
+  'topoSvg', 'topoShell', 'topoInspector', 'df-diagram-svg', 'buildDataflowDiagramSvg', 'cmd-hit'
 ]) {
   if (!html.includes(cls)) errs.push(`Missing required reader/catalog/workbench token: ${cls}`);
 }
@@ -101,4 +104,4 @@ if (errs.length) {
   for (const e of errs) console.error('ERROR:', e);
   process.exit(1);
 }
-console.log('PORTAL QA PASS: #2563eb, shiran-theme-v5 + paper, 5 tabs, 3 bundles ?v=<sha8>, #fileDrawer, #panoModal, shydoc reader OK!');
+console.log('PORTAL QA PASS: #2563eb, shiran-theme-v5 + paper, 5 tabs, 3 bundles ?v=<sha8>, body-portal select, adaptive sandbox, dataflow SVGs, draggable topology OK!');

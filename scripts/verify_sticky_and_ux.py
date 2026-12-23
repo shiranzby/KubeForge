@@ -224,50 +224,107 @@ def main() -> int:
         assert v850["topNav"] == "none" and v850["mbn"] != "none" and v850["scrollW"] <= 851, v850
         assert v2560["containerW"] >= 2400, f"Container still locked by max-width: {v2560}"
 
-        # 5. #v-arch equal-height alignment + 5 illustrated flow cards + zero kubeadm block
+        # 5. #v-arch equal-height alignment + 5 full vector dataflow SVGs + zero kubeadm block + 33-node SVG text-fit check
         set_vp(cdp, 1440, 900)
         arch = cdp.eval("""(async () => {
           switchView('arch');
-          await new Promise(r => setTimeout(r, 150));
+          await new Promise(r => setTimeout(r, 200));
           const c = document.getElementById('archCanvasCard').getBoundingClientRect();
           const i = document.getElementById('inspectorBox').getBoundingClientRect();
+          const dfSvgs = [...document.querySelectorAll('#flowCardsBox .df-diagram-svg')];
+          const dfBoxCounts = dfSvgs.map(s => s.querySelectorAll('rect').length);
+          const evBtns = document.querySelectorAll('#flowCardsBox .df-ev-btn').length;
+          const panoOverflows = [];
+          document.querySelectorAll('#panoSvg .node').forEach(g => {
+            const bg = g.querySelector('rect.bg');
+            if (!bg) return;
+            const maxX = parseFloat(bg.getAttribute('x')) + parseFloat(bg.getAttribute('width')) - 4;
+            g.querySelectorAll('text').forEach(tx => {
+              const bb = tx.getBBox();
+              if (bb.x + bb.width > maxX + 1.5) panoOverflows.push({ id: g.dataset.id, text: tx.textContent, over: Math.round(bb.x + bb.width - maxX) });
+            });
+          });
           return {
             nodes: document.querySelectorAll('#panoSvg .node').length,
             canvasTop: Math.round(c.top), canvasH: Math.round(c.height),
             insTop: Math.round(i.top), insH: Math.round(i.height),
             flowCards: document.querySelectorAll('#flowCardsBox .df-card').length,
+            dfSvgCount: dfSvgs.length, dfBoxCounts, evBtns,
+            panoOverflows,
             hasKubeadmSection: document.getElementById('v-arch').innerText.includes('本地 kubeadm'),
           };
         })()""")
-        print("ARCH:", arch)
-        assert arch["nodes"] == 33 and arch["flowCards"] == 5 and not arch["hasKubeadmSection"], arch
+        print("ARCH:", json.dumps(arch, ensure_ascii=False))
+        assert arch["nodes"] == 33 and arch["flowCards"] == 5 and arch["dfSvgCount"] == 5 and not arch["hasKubeadmSection"], arch
+        assert all(cnt >= 5 for cnt in arch["dfBoxCounts"]), arch
         assert abs(arch["canvasTop"] - arch["insTop"]) <= 2, arch
         assert abs(arch["canvasH"] - arch["insH"]) <= 3, arch
-        shot_arch = cdp.send("Page.captureScreenshot", {"format": "png"})
-        (ROOT / "scratch" / "arch-qa.png").write_bytes(base64.b64decode(shot_arch["result"]["data"]))
+        if arch["panoOverflows"]:
+            print("WARN/OVERFLOW IN PANO SVG:", arch["panoOverflows"])
+        cdp.eval("document.getElementById('flowCardsBox').scrollIntoView({behavior:'instant', block:'start'});")
+        time.sleep(0.25)
+        shot_df = cdp.send("Page.captureScreenshot", {"format": "png"})
+        (ROOT / "scratch" / "qa-dataflows.png").write_bytes(base64.b64decode(shot_df["result"]["data"]))
 
-        # 6. #v-sizing 3 subtabs + host filter + card/table toggle + kubeadm migration workbench
+        # 6. #v-sizing 3 subtabs + sliding pill + draggable K8s topology graph + cards/table + kubeadm migration
         sizing = cdp.eval("""(async () => {
           switchView('sizing');
-          await new Promise(r => setTimeout(r, 120));
+          setSizingTab('topology');
+          setPlaceMode('graph');
+          await new Promise(r => setTimeout(r, 260));
+          const topoNodes = document.querySelectorAll('#topoSvg .topo-node').length;
+          const topoEdges = document.querySelectorAll('#topoSvg .topo-edge').length;
+          // Drag test on t-gosvc (+80px, +45px) via PointerEvent
+          const svg = document.getElementById('topoSvg');
+          const nd = svg.querySelector('.topo-node[data-tid="t-gosvc"]');
+          const beforeT = nd.getAttribute('transform');
+          const beforeEdge = svg.querySelector('.topo-edge[data-from="t-gosvc"]')?.getAttribute('d');
+          const r = nd.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          nd.dispatchEvent(new PointerEvent('pointerdown', { clientX: cx, clientY: cy, bubbles: true, pointerId: 1 }));
+          nd.dispatchEvent(new PointerEvent('pointermove', { clientX: cx + 80, clientY: cy + 45, bubbles: true, pointerId: 1 }));
+          nd.dispatchEvent(new PointerEvent('pointerup', { clientX: cx + 80, clientY: cy + 45, bubbles: true, pointerId: 1 }));
+          await new Promise(r => setTimeout(r, 80));
+          const afterT = nd.getAttribute('transform');
+          const afterEdge = svg.querySelector('.topo-edge[data-from="t-gosvc"]')?.getAttribute('d');
+          document.getElementById('topoResetBtn').click();
+          await new Promise(r => setTimeout(r, 80));
+          const resetT = svg.querySelector('.topo-node[data-tid="t-gosvc"]')?.getAttribute('transform');
+
+          // Sliding pill check across 3 #sizingSubtabs
+          const sl = document.getElementById('sizingSubSlider');
+          const getX = () => sl.style.transform;
+          const x0 = getX();
+          setPlaceMode('cards');
+          await new Promise(r => setTimeout(r, 80));
           const cardsInit = document.querySelectorAll('#placementMount .comp-group').length;
           const cardItems = document.querySelectorAll('#placementMount .ccard').length;
           setPlaceMode('table');
           const rows = document.querySelectorAll('#placementMount .place-tbl tbody tr').length;
-          setPlaceMode('cards');
+          setPlaceMode('graph');
+
           document.querySelector('#sizingSubtabs [data-stab="calc"]').click();
-          await new Promise(r => setTimeout(r, 80));
+          await new Promise(r => setTimeout(r, 120));
+          const x1 = getX();
           const calcActive = document.getElementById('sp-calc').classList.contains('active');
           const has64 = document.getElementById('v-sizing').innerText.includes('64G');
           document.querySelector('#sizingSubtabs [data-stab="migrate"]').click();
-          await new Promise(r => setTimeout(r, 80));
+          await new Promise(r => setTimeout(r, 120));
+          const x2 = getX();
           const migActive = document.getElementById('sp-migrate').classList.contains('active');
           const migSteps = document.querySelectorAll('#migNavList button').length;
-          return { cardsInit, cardItems, rows, calcActive, has64, migActive, migSteps };
+          document.querySelector('#sizingSubtabs [data-stab="topology"]').click();
+          await new Promise(r => setTimeout(r, 200));
+          return { topoNodes, topoEdges, beforeT, afterT, resetT, edgeMoved: beforeEdge !== afterEdge, x0, x1, x2, cardsInit, cardItems, rows, calcActive, has64, migActive, migSteps };
         })()""")
-        print("SIZING:", sizing)
+        print("SIZING & TOPO:", json.dumps(sizing, ensure_ascii=False))
+        assert sizing["topoNodes"] >= 20 and sizing["topoEdges"] >= 24, sizing
+        assert sizing["beforeT"] != sizing["afterT"] and sizing["edgeMoved"] and sizing["resetT"] == sizing["beforeT"], sizing
+        assert sizing["x0"] != sizing["x1"] and sizing["x1"] != sizing["x2"], sizing
         assert sizing["cardsInit"] >= 4 and sizing["cardItems"] >= 12 and sizing["rows"] >= 10 and not sizing["has64"], sizing
         assert sizing["calcActive"] and sizing["migActive"] and sizing["migSteps"] == 8, sizing
+        shot_topo = cdp.send("Page.captureScreenshot", {"format": "png"})
+        (ROOT / "scratch" / "qa-topology.png").write_bytes(base64.b64decode(shot_topo["result"]["data"]))
 
         # 7. #courseLib single-row filter-bar at 1440px
         filter_bar = cdp.eval("""(async () => {
@@ -325,7 +382,7 @@ def main() -> int:
             assert pin["rightEdge"] >= pin["innerW"] - 24, f"Outline not flush right at {vw}: {pin}"
             assert 50 <= pin["leftTop"] <= 150 and 50 <= pin["rightTop"] <= 150, pin
 
-        # Inline prev/next single-row check on vol 05 at 1440px + #panoModal scroll restore + #fileDrawer
+        # Desktop collapsible sidebars + toolbar alignment + font-size + #fileDrawer + #panoModal
         set_vp(cdp, 1440, 900)
         reader_fx = cdp.eval("""(async () => {
           openVolume('05');
@@ -333,28 +390,95 @@ def main() -> int:
           const cinLinks = [...document.querySelectorAll('.chapter-inline-nav a')];
           const tops = cinLinks.map(a => Math.round(a.getBoundingClientRect().top));
           const rnavLinks = [...document.querySelectorAll('#readerNav a, #readerNav button')].map(a => Math.round(a.getBoundingClientRect().top));
+          // Toolbar height & top alignment on desktop
+          const bSearch = document.querySelector('.brt-search').getBoundingClientRect();
+          const bSel = document.querySelector('#courseReader .cselect-btn').getBoundingClientRect();
+          const bExp = document.getElementById('exportMdBtn').getBoundingClientRect();
+          // Desktop sidebar collapse toggle
+          const lay = document.querySelector('.book-chapter-layout');
+          document.getElementById('toggleTocSidebarBtn').click();
+          const tocCol = lay.classList.contains('toc-collapsed');
+          document.getElementById('toggleOutlineSidebarBtn').click();
+          const outCol = lay.classList.contains('outline-collapsed');
+          document.getElementById('toggleTocSidebarBtn').click();
+          document.getElementById('toggleOutlineSidebarBtn').click();
+          // File drawer check
           openFileDrawer('docs/artifacts-and-manifests.md');
-          await new Promise(r => setTimeout(r, 150));
+          await new Promise(r => setTimeout(r, 240));
           const fdOpen = document.getElementById('fileDrawerMask').classList.contains('open');
           const fdLen = (document.getElementById('fdBody')?.innerText || '').length;
+          const fdLeft1440 = Math.round(document.querySelector('.file-drawer').getBoundingClientRect().left);
           closeFileDrawer();
-          await new Promise(r => setTimeout(r, 100));
+          await new Promise(r => setTimeout(r, 150));
           window.scrollTo({ top: 1500, behavior: 'instant' });
           const sy0 = Math.round(window.scrollY);
           openPanoModal('traffic');
-          await new Promise(r => setTimeout(r, 120));
+          await new Promise(r => setTimeout(r, 150));
           const modalOpen = document.getElementById('panoModal').classList.contains('open');
+          const frame = document.getElementById('svgFrame');
+          const panoHScroll1440 = frame.scrollWidth - frame.clientWidth;
           closePanoModal();
-          await new Promise(r => setTimeout(r, 120));
+          await new Promise(r => setTimeout(r, 140));
           const sy1 = Math.round(window.scrollY);
-          return { cinCount: cinLinks.length, cinTops: tops, rnavTops: rnavLinks, fdOpen, fdLen, modalOpen, sy0, sy1 };
+          return {
+            cinCount: cinLinks.length, cinTops: tops, rnavTops: rnavLinks,
+            dAlign: { sH: Math.round(bSearch.height), selH: Math.round(bSel.height), expH: Math.round(bExp.height), selTop: Math.round(bSel.top), expTop: Math.round(bExp.top) },
+            tocCol, outCol, fdOpen, fdLen, fdLeft1440, modalOpen, panoHScroll1440, sy0, sy1
+          };
         })()""")
         print("READER FX:", reader_fx)
         assert reader_fx["cinCount"] >= 2 and reader_fx["cinCount"] % 2 == 0 and abs(reader_fx["cinTops"][0] - reader_fx["cinTops"][1]) <= 4, reader_fx
         if reader_fx["cinCount"] == 4:
             assert abs(reader_fx["cinTops"][2] - reader_fx["cinTops"][3]) <= 4, reader_fx
-        assert reader_fx["fdOpen"] and reader_fx["fdLen"] > 200, reader_fx
-        assert reader_fx["modalOpen"] and abs(reader_fx["sy0"] - reader_fx["sy1"]) <= 2, reader_fx
+        assert abs(reader_fx["dAlign"]["selH"] - reader_fx["dAlign"]["expH"]) <= 1, reader_fx
+        assert abs(reader_fx["dAlign"]["selTop"] - reader_fx["dAlign"]["expTop"]) <= 1, reader_fx
+        assert reader_fx["tocCol"] and reader_fx["outCol"], reader_fx
+        assert reader_fx["fdOpen"] and reader_fx["fdLen"] > 200 and reader_fx["fdLeft1440"] >= 400, reader_fx
+        assert reader_fx["modalOpen"] and reader_fx["panoHScroll1440"] <= 2 and abs(reader_fx["sy0"] - reader_fx["sy1"]) <= 2, reader_fx
+
+        # 780x900 narrow window check: #panoModal 2x3 tabs slider visible & ZERO horizontal scroll! + #fileDrawer left gap at 820px!
+        set_vp(cdp, 780, 900)
+        p780 = cdp.eval("""(async () => {
+          openVolume('02');
+          await new Promise(r => setTimeout(r, 150));
+          openPanoModal('all');
+          await new Promise(r => setTimeout(r, 600));
+          const sl = document.getElementById('flowSlider').getBoundingClientRect();
+          const act = document.querySelector('#flowTabs .ftab.active').getBoundingClientRect();
+          const slStyle = getComputedStyle(document.getElementById('flowSlider'));
+          const fr = document.getElementById('svgFrame');
+          return {
+            slDisp: slStyle.display, slOp: slStyle.opacity, slW: Math.round(sl.width), slH: Math.round(sl.height),
+            actW: Math.round(act.width), actH: Math.round(act.height), actLeft: Math.round(act.left), slLeft: Math.round(sl.left),
+            hScroll: fr.scrollWidth - fr.clientWidth
+          };
+        })()""")
+        print("PANO MODAL 780px:", p780)
+        assert p780["slDisp"] != "none" and float(p780["slOp"]) > 0.5 and abs(p780["slW"] - p780["actW"]) <= 2 and abs(p780["slLeft"] - p780["actLeft"]) <= 2, p780
+        assert p780["hScroll"] <= 2, f"Panorama still scrolls horizontally at 780px: {p780}"
+        shot_pm = cdp.send("Page.captureScreenshot", {"format": "png"})
+        (ROOT / "scratch" / "qa-pano-modal-780.png").write_bytes(base64.b64decode(shot_pm["result"]["data"]))
+        cdp.eval("closePanoModal();")
+
+        set_vp(cdp, 820, 900)
+        fd820 = cdp.eval("""(async () => {
+          openFileDrawer('docs/artifacts-and-manifests.md');
+          await new Promise(r => setTimeout(r, 380));
+          const left = Math.round(document.querySelector('.file-drawer').getBoundingClientRect().left);
+          const el = document.elementFromPoint(30, 400);
+          return { left, maskHit: el && el.id === 'fileDrawerMask', innerW: window.innerWidth };
+        })()""")
+        shot_fd = cdp.send("Page.captureScreenshot", {"format": "png"})
+        (ROOT / "scratch" / "qa-drawer-820.png").write_bytes(base64.b64decode(shot_fd["result"]["data"]))
+        fd_closed = cdp.eval("""(async () => {
+          const m = document.getElementById('fileDrawerMask');
+          m.dispatchEvent(new PointerEvent('pointerdown', { clientX: 30, clientY: 400, bubbles: true }));
+          m.dispatchEvent(new PointerEvent('pointerup', { clientX: 30, clientY: 400, bubbles: true }));
+          await new Promise(r => setTimeout(r, 200));
+          return !m.classList.contains('open');
+        })()""")
+        print("FILE DRAWER 820px:", fd820, "CLOSED_BY_BACKDROP:", fd_closed)
+        assert fd820["left"] >= 180 and fd820["maskHit"] and fd_closed, (fd820, fd_closed)
 
         # Capture 1920x1080 edge-pinned reader in Dark + Paper mode AND #courseLib filter bar screenshot
         set_vp(cdp, 1440, 900)
@@ -404,20 +528,41 @@ def main() -> int:
         print("ALL 24 VOLUMES AUDIT:", json.dumps(all_vols, ensure_ascii=False))
         assert all_vols["count"] == 24 and len(all_vols["issues"]) == 0, all_vols
 
-        # 11. Mobile 390x844 reader check: sticky < | 章节 大纲 | 🔍 topbar + 1/row inline nav + zero overflow
+        # 11. Mobile 390x844 reader check: sticky topbar + aligned body-portal font select + real font change + drawer gap + zero overflow
         set_vp(cdp, 390, 844, mobile=True)
         mob = cdp.eval("""(async () => {
-          openVolume('05');
-          await new Promise(r => setTimeout(r, 220));
+          openVolume('02');
+          await new Promise(r => setTimeout(r, 260));
           const mrh = document.getElementById('mobileReaderHead');
           const mrhStyle = mrh ? getComputedStyle(mrh).display : 'missing';
           const cinLinks = [...document.querySelectorAll('.chapter-inline-nav a')].map(a => Math.round(a.getBoundingClientRect().top));
           const scrollWReader = document.documentElement.scrollWidth;
-          // Also capture mobile reader preview screenshot for review
-          return { mrhStyle, cinLinks, scrollWReader };
+          // Alignment check: YAML btn | font .cselect-btn | export .md btn
+          const btns = [...document.querySelectorAll('.book-reader-toolbar .btn, .book-reader-toolbar .cselect-btn')].filter(el => el.getBoundingClientRect().width > 0);
+          const rects = btns.map(el => ({ t: Math.round(el.getBoundingClientRect().top), h: Math.round(el.getBoundingClientRect().height), txt: el.innerText.trim() }));
+          // Open body-portal font select menu
+          const fsBtn = document.querySelector('#courseReader .cselect-btn');
+          fsBtn.click();
+          await new Promise(r => setTimeout(r, 150));
+          const menu = document.querySelector('body > .cselect-menu.open');
+          const mr = menu ? menu.getBoundingClientRect() : { height: 0, width: 0, top: 0, left: 0 };
+          const opt = menu?.querySelector('[data-v="18.5px"]');
+          const or = opt ? opt.getBoundingClientRect() : null;
+          const hitEl = or ? document.elementFromPoint(or.left + or.width / 2, or.top + or.height / 2) : null;
+          const optHitOk = !!(hitEl && opt && (hitEl === opt || opt.contains(hitEl)));
+          const menuZ = menu ? Number(getComputedStyle(menu).zIndex) : 0;
+          return { mrhStyle, cinLinks, scrollWReader, rects, menuH: Math.round(mr.height), menuZ, optHitOk, inBody: !!(menu && menu.parentElement === document.body) };
         })()""")
         shot_m = cdp.send("Page.captureScreenshot", {"format": "png"})
-        (ROOT / "scratch" / "mobile-reader-qa.png").write_bytes(base64.b64decode(shot_m["result"]["data"]))
+        (ROOT / "scratch" / "qa-font-mobile.png").write_bytes(base64.b64decode(shot_m["result"]["data"]))
+        font_changed = cdp.eval("""(async () => {
+          document.querySelector('body > .cselect-menu.open [data-v="18.5px"]').click();
+          await new Promise(r => setTimeout(r, 220));
+          const big = getComputedStyle(document.getElementById('readerBody')).fontSize;
+          applyReadingFontSize('15px');
+          await new Promise(r => setTimeout(r, 100));
+          return big;
+        })()""")
         mob_home = cdp.eval("""(() => {
           switchView('home');
           return {
@@ -425,8 +570,11 @@ def main() -> int:
             mbnCount: document.querySelectorAll('#mobileBottomNav .mbn-btn').length,
           };
         })()""")
-        print("MOBILE 390px:", mob, mob_home)
+        print("MOBILE 390px:", mob, "FONT_18_5:", font_changed, "HOME:", mob_home)
         assert mob["mrhStyle"] != "none" and mob["scrollWReader"] <= 391, mob
+        assert mob["inBody"] and mob["menuH"] >= 110 and mob["menuZ"] >= 9000 and mob["optHitOk"], mob
+        assert all(abs(r["h"] - mob["rects"][0]["h"]) <= 1 and abs(r["t"] - mob["rects"][0]["t"]) <= 1 for r in mob["rects"]), mob
+        assert font_changed == "18.5px", f"Font size did not change: {font_changed}"
         assert len(mob["cinLinks"]) >= 2 and mob["cinLinks"][1] > mob["cinLinks"][0] + 10, f"Mobile inline nav not stacked 1/row: {mob}"
         assert mob_home["scrollW"] <= 391 and mob_home["mbnCount"] == 5, mob_home
 
