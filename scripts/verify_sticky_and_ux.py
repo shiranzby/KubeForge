@@ -97,10 +97,11 @@ class CDPClient:
 
 
 def attach_cdp(port: int, match_str: str = "index.html") -> str:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(60):
         time.sleep(0.25)
         try:
-            tabs = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=3).read().decode())
+            tabs = json.loads(opener.open(f"http://127.0.0.1:{port}/json", timeout=3).read().decode())
             for tab in tabs:
                 if tab.get("type") == "page" and match_str in tab.get("url", ""):
                     return tab["webSocketDebuggerUrl"]
@@ -528,7 +529,123 @@ def main() -> int:
         print("ALL 24 VOLUMES AUDIT:", json.dumps(all_vols, ensure_ascii=False))
         assert all_vols["count"] == 24 and len(all_vols["issues"]) == 0, all_vols
 
-        # 11. Mobile 390x844 reader check: sticky topbar + aligned body-portal font select + real font change + drawer gap + zero overflow
+        # 11. Scrolled mobile / 175%-zoom / tablet drawer regression gate (with desktop sidebars pre-collapsed!)
+        set_vp(cdp, 1440, 900)
+        cdp.eval("""(async () => {
+          openVolume('00');
+          await new Promise(r => setTimeout(r, 200));
+          const lay = document.querySelector('.book-chapter-layout');
+          if (!lay.classList.contains('toc-collapsed')) document.getElementById('toggleTocSidebarBtn').click();
+          if (!lay.classList.contains('outline-collapsed')) document.getElementById('toggleOutlineSidebarBtn').click();
+          await new Promise(r => setTimeout(r, 80));
+        })()""")
+
+        for vw, vh, is_mob, save_shots in [(680, 900, False, True), (390, 844, True, False)]:
+            set_vp(cdp, vw, vh, mobile=is_mob)
+            drw_ch = cdp.eval("""(async () => {
+              openVolume('00');
+              await new Promise(r => setTimeout(r, 260));
+              window.scrollTo({ top: 1400, behavior: 'instant' });
+              await new Promise(r => setTimeout(r, 150));
+              const cvCount = document.querySelectorAll('[data-shiran-cv]').length;
+              const mainCv = getComputedStyle(document.getElementById('mainContainer')).contentVisibility;
+              const syBefore = Math.round(window.scrollY);
+              document.getElementById('mrhChaptersBtn').click();
+              await new Promise(r => setTimeout(r, 380));
+              const nav = document.getElementById('book-chapter-nav');
+              const nr = nav.getBoundingClientRect();
+              const hit = document.elementFromPoint(120, 260);
+              const chCount = nav.querySelectorAll('.chapter-link').length;
+              return {
+                cvCount, mainCv, syBefore, syAfter: Math.round(window.scrollY),
+                top: Math.round(nr.top), left: Math.round(nr.left), w: Math.round(nr.width), h: Math.round(nr.height),
+                hitInside: !!(hit && nav.contains(hit)), hitTag: hit ? hit.tagName + '#' + hit.id : 'null',
+                chCount, op: getComputedStyle(nav).opacity, vis: getComputedStyle(nav).visibility,
+              };
+            })()""")
+            print(f"DRAWER CHAPTERS {vw}x{vh}:", drw_ch)
+            assert drw_ch["cvCount"] == 0 and drw_ch["mainCv"] == "visible", drw_ch
+            assert 56 <= drw_ch["top"] <= 62 and drw_ch["left"] == 0 and drw_ch["w"] >= 240 and drw_ch["h"] >= 400, drw_ch
+            assert drw_ch["hitInside"] and drw_ch["chCount"] == 24 and float(drw_ch["op"]) >= 0.99 and drw_ch["vis"] == "visible", drw_ch
+            if save_shots:
+                shot_mc = cdp.send("Page.captureScreenshot", {"format": "png"})
+                (ROOT / "scratch" / "qa-mobile-chapters-scrolled.png").write_bytes(base64.b64decode(shot_mc["result"]["data"]))
+
+            # 1-tap switch directly from Chapters to Outline while Chapters drawer is still open!
+            drw_out = cdp.eval("""(async () => {
+              document.getElementById('mrhOutlineBtn').click();
+              await new Promise(r => setTimeout(r, 380));
+              const nav = document.getElementById('book-chapter-nav');
+              const ctx = document.getElementById('book-reader-context');
+              const nr = nav.getBoundingClientRect();
+              const cr = ctx.getBoundingClientRect();
+              const hit = document.elementFromPoint(window.innerWidth - 100, 260);
+              const tocLinks = ctx.querySelectorAll('#readerTocLinks a').length;
+              return {
+                navClosed: !nav.classList.contains('is-mobile-open') || nr.right <= 0 || getComputedStyle(nav).visibility === 'hidden',
+                top: Math.round(cr.top), right: Math.round(cr.right), innerW: window.innerWidth,
+                w: Math.round(cr.width), h: Math.round(cr.height),
+                hitInside: !!(hit && ctx.contains(hit)), hitTag: hit ? hit.tagName + '#' + hit.id : 'null',
+                tocLinks, op: getComputedStyle(ctx).opacity, vis: getComputedStyle(ctx).visibility,
+              };
+            })()""")
+            print(f"DRAWER OUTLINE {vw}x{vh}:", drw_out)
+            assert drw_out["navClosed"], drw_out
+            assert 56 <= drw_out["top"] <= 62 and abs(drw_out["right"] - drw_out["innerW"]) <= 2 and drw_out["w"] >= 240 and drw_out["h"] >= 400, drw_out
+            assert drw_out["hitInside"] and drw_out["tocLinks"] >= 6 and float(drw_out["op"]) >= 0.99 and drw_out["vis"] == "visible", drw_out
+            if save_shots:
+                shot_mo = cdp.send("Page.captureScreenshot", {"format": "png"})
+                (ROOT / "scratch" / "qa-mobile-outline-scrolled.png").write_bytes(base64.b64decode(shot_mo["result"]["data"]))
+
+            # Click a TOC item inside Outline drawer -> closes drawer & scrolls to heading
+            toc_jump = cdp.eval("""(async () => {
+              const target = document.querySelectorAll('#readerTocLinks a')[2];
+              const hid = target.dataset.hid;
+              target.click();
+              await new Promise(r => setTimeout(r, 450));
+              const hTop = Math.round(document.getElementById(hid).getBoundingClientRect().top);
+              return {
+                panelOpen: document.body.classList.contains('book-panel-open'),
+                backdropOpen: document.getElementById('bookBackdrop').classList.contains('open'),
+                hid, hTop,
+              };
+            })()""")
+            print(f"OUTLINE JUMP {vw}x{vh}:", toc_jump)
+            assert not toc_jump["panelOpen"] and not toc_jump["backdropOpen"], toc_jump
+
+        # Tablet 1024x800 (881..1180px): outline drawer anchored below topbar
+        set_vp(cdp, 1024, 800, mobile=False)
+        tab_out = cdp.eval("""(async () => {
+          openVolume('00');
+          await new Promise(r => setTimeout(r, 220));
+          window.scrollTo({ top: 1400, behavior: 'instant' });
+          await new Promise(r => setTimeout(r, 120));
+          document.getElementById('openOutlineBtn').click();
+          await new Promise(r => setTimeout(r, 380));
+          const ctx = document.getElementById('book-reader-context');
+          const cr = ctx.getBoundingClientRect();
+          const hit = document.elementFromPoint(1024 - 100, 260);
+          const openOk = !!(hit && ctx.contains(hit)) && Math.round(cr.top) >= 56 && Math.round(cr.top) <= 62;
+          document.getElementById('bookBackdrop').click();
+          await new Promise(r => setTimeout(r, 280));
+          return {
+            top: Math.round(cr.top), right: Math.round(cr.right), openOk,
+            closedAfterBackdrop: !document.body.classList.contains('book-panel-open'),
+          };
+        })()""")
+        print("TABLET 1024x800 OUTLINE:", tab_out)
+        assert tab_out["openOk"] and tab_out["closedAfterBackdrop"], tab_out
+
+        # Restore desktop sidebar expanded state before final checks
+        set_vp(cdp, 1440, 900)
+        cdp.eval("""(() => {
+          const lay = document.querySelector('.book-chapter-layout');
+          lay.classList.remove('toc-collapsed', 'outline-collapsed');
+          document.getElementById('toggleTocSidebarBtn').textContent = '收起目录';
+          document.getElementById('toggleOutlineSidebarBtn').textContent = '收起大纲';
+        })()""")
+
+        # 12. Mobile 390x844 reader check: sticky topbar + aligned body-portal font select + real font change + drawer gap + zero overflow
         set_vp(cdp, 390, 844, mobile=True)
         mob = cdp.eval("""(async () => {
           openVolume('02');

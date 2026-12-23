@@ -63,7 +63,7 @@ if (!html.includes('https://github.com/shiranzby/KubeForge')) {
 }
 
 // 5. Required Royal Blue + orthogonal Light/Dark & Paper theme switcher (v5.0)
-for (const tok of ['#2563eb', 'shiran-theme-v5.iife.js', '<theme-button', 'id="paperToggleBtn"', 'data-paper', 'data-theme', 'id="themePopBtn"', 'id="fileDrawerMask"']) {
+for (const tok of ['#2563eb', 'shiran-theme-v5.iife.js', '<theme-button', 'id="paperToggleBtn"', 'data-paper', 'data-theme', 'id="themePopBtn"', 'id="fileDrawerMask"', 'viewportCull: false', 'data-theme-no-cull']) {
   if (!html.includes(tok)) errs.push(`Missing required theme/drawer token: ${tok}`);
 }
 if (!/id="archCanvasCard"/.test(html) || !/id="inspectorBox"/.test(html) || !/id="flowCardsBox"/.test(html)) {
