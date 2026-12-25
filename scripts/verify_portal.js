@@ -94,7 +94,8 @@ for (const cls of [
   'mobile-reading-switch', 'mobile-reader-head', 'sizingSubtabs', 'sizingSubSlider',
   'placeViewToggle', 'placeViewSlider', 'courseViewToggle', 'courseViewSlider',
   'toggleTocSidebarBtn', 'toggleOutlineSidebarBtn', 'fd-back-hint',
-  'topoSvg', 'topoShell', 'topoInspector', 'df-diagram-svg', 'buildDataflowDiagramSvg', 'cmd-hit'
+  'topoSvg', 'topoShell', 'topoInspector', 'df-diagram-svg', 'buildDataflowDiagramSvg', 'cmd-hit',
+  'archScopeBtns', 'blindDrillModal', 'clearResumeBtn', 'kf_reading_pos_v5', 'elective-banner', 'code-tag'
 ]) {
   if (!html.includes(cls)) errs.push(`Missing required reader/catalog/workbench token: ${cls}`);
 }

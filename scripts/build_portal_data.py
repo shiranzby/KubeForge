@@ -18,7 +18,7 @@ MANIFEST_DIRS = [
     "operator", "app-go", "app-v1-nginx", "infra",
 ]
 MANIFEST_TEXT_EXTS = {
-    ".yaml", ".yml", ".json", ".toml", ".tf", ".tfvars", ".hcl",
+    ".yaml", ".yml", ".tpl", ".json", ".toml", ".tf", ".tfvars", ".hcl",
     ".go", ".mod", ".sum", ".sh", ".ps1", ".py", ".js", ".ts",
     ".html", ".css", ".conf", ".cfg", ".ini", ".md", ".txt", ".env",
 }
@@ -102,8 +102,12 @@ def build_manifests_bundle() -> tuple[int, str]:
                 continue
             if p.suffix.lower() in MANIFEST_TEXT_EXTS or p.name.startswith(("Dockerfile", "Jenkinsfile", "Makefile")):
                 files.append(p)
-    for pat in ("*.sh", "*.ps1"):
-        files.extend(sorted((ROOT / "scripts").glob(pat)))
+    for pat in ("*.sh", "*.ps1", "*.py"):
+        for sp in sorted((ROOT / "scripts").glob(pat)):
+            if sp.name in ("cleanup_gcp_api.py", "verify_manifests_and_rules.py", "test_cleanup_gcp_api.py") or sp.suffix in (".sh", ".ps1"):
+                files.append(sp)
+    if (ROOT / ".env.example").exists():
+        files.append(ROOT / ".env.example")
     if (ROOT / "docs").exists():
         files.extend(p for p in sorted((ROOT / "docs").glob("*.md")) if p.name not in MANIFEST_EXCLUDE_NAMES)
         if (ROOT / "docs" / "postmortems").exists():

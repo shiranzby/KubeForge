@@ -907,6 +907,9 @@ gcloud compute instances stop k8s-mgr --zone=us-central1-a --project=k8s-learn-s
 - [ ] 确认 Artifact Registry 付费漏洞扫描保持 **`API 已停用`**，改用免费 Trivy 扫描。
 - [ ] 能演示从 Pod 的 `imageID` 反查 Artifact Registry 的 `sha256` Digest 与镜像内 OCI Labels 的 Git SHA。
 
+> **无 GCP 账号本地替代路线（T07）**：
+> 暂时没有 Artifact Registry 权限的读者，可直接在本机运行 `bash scripts/local_quickstart.sh --mode=docker`（单容器验证 `GET /api/items`）或 `--mode=kind`（构建 `kubeforge-go:local` / `kubeforge-nginx:local` 并用 `kind load docker-image` 直载本地集群，零云凭据复现本册镜像与探针实验）。
+
 > **下课停机省钱卡片（`k8s-mgr` 止损提醒）**：
 > 如果你只学完第 01–04 册、今天不继续启 GKE（第 05 册），请立即在 Windows PowerShell 停止管理机：
 > ```powershell

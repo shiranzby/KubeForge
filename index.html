@@ -922,6 +922,27 @@ main#mainContainer, .view, #courseReader, .book-chapter-layout {
 .pano-modal-head span { font-size: 11.8px; color: var(--muted); display: block; }
 .pano-modal-body { padding: 14px 16px 18px; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; scrollbar-width: none; }
 .pano-modal-body::-webkit-scrollbar { display: none; }
+/* ==================== Scope Pills, Code Context Badges & Blind Drill Modal (T06/T10/T16) ==================== */
+.scope-pills { display: inline-flex; gap: 4px; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+.scope-pill { border: 0; background: transparent; color: var(--muted); padding: 4px 9px; border-radius: 6px; font-size: 11.4px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; transition: .15s; }
+.scope-pill:hover { color: var(--ink); }
+.scope-pill.active { background: var(--brand-btn); color: #fff; }
+.code-tag { font-size: 10.4px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.code-tag.danger { background: var(--red-bg); color: var(--red-ink); border-color: rgba(225,29,72,.28); }
+.code-tag.mutate { background: var(--warn-bg); color: var(--warn-ink); border-color: rgba(245,158,11,.28); }
+.code-tag.ro { background: var(--ok-bg); color: var(--ok-ink); border-color: rgba(16,185,129,.28); }
+.elective-banner { margin-top: 18px; padding: 14px 18px; border-radius: var(--radius-lg); border: 1px dashed var(--line-strong); background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.elective-banner p { margin: 2px 0 0; font-size: 12.2px; color: var(--muted); }
+.blind-card { width: min(920px, 95vw); max-height: 90dvh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 24px 64px rgba(2,12,28,.45); overflow: hidden; transform: scale(.96); transition: transform .2s var(--ease-out); }
+.pano-modal-mask.open .blind-card { transform: scale(1); }
+.blind-body { padding: 16px 18px 22px; overflow-y: auto; flex: 1; min-height: 0; display: grid; gap: 12px; }
+.blind-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.blind-ev-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.blind-ev-pre { margin: 0; padding: 12px 14px; border-radius: 9px; background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; line-height: 1.56; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+.blind-hyp-grid { display: grid; gap: 6px; }
+.blind-hyp { display: flex; gap: 8px; align-items: flex-start; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 12.6px; cursor: pointer; }
+.blind-hint-box { padding: 10px 13px; border-left: 3px solid #f59e0b; border-radius: 0 8px 8px 0; background: var(--warn-bg); color: var(--ink); font-size: 12.6px; }
+.blind-reveal-box { padding: 14px 16px; border: 1px solid rgba(16,185,129,.38); border-radius: 10px; background: var(--ok-bg); display: grid; gap: 8px; font-size: 12.8px; }
 .modal-mask {
   position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(4,8,18,.86); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center; padding: 18px;
@@ -1288,7 +1309,14 @@ footer { margin-top: 34px; padding: 18px var(--page-gutter); border-top: 1px sol
         <div class="arch-grid">
           <div class="arch-canvas-card" id="archCanvasCard">
             <div class="svg-toolbar">
-              <span style="font-size:12px;color:var(--muted)">缩放时在画布内部平滑平移，不撑高整页；点击任意节点查看右栏详情：</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <div class="scope-pills" id="archScopeBtns" role="group" aria-label="架构显示范围">
+                  <button type="button" class="scope-pill active" data-scope="all">全部组件 (33)</button>
+                  <button type="button" class="scope-pill" data-scope="core">P0 必修主线</button>
+                  <button type="button" class="scope-pill" data-scope="elective">P1/P2 同类选修</button>
+                </div>
+                <span style="font-size:11.6px;color:var(--muted)">点击节点查详情 · 缩放后可拖动平移</span>
+              </div>
               <div style="display:flex;gap:6px">
                 <button class="btn sm" id="zoomOutBtn">缩小 -</button>
                 <button class="btn sm" id="zoomResetBtn">100%</button>
@@ -1442,9 +1470,11 @@ footer { margin-top: 34px; padding: 18px var(--page-gutter); border-top: 1px sol
           <span class="eyebrow" style="margin-bottom:6px">KubeForge 全套在线书籍目录</span>
           <h2>GCP 云原生 K8s 与 SRE 实战图文教程（24 册）</h2>
           <p id="catalogSummary">覆盖零基础概念、界面分区红框导览、脱敏宽屏实拍标注、每册 YAML 与镜像下载速查表、<code>kubeadm ↔ GKE</code> 迁云对照与高频面试连环追问。</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn primary sm" onclick="openVolume('00')">从第 00 册总架构开始</button>
-            <button class="btn sm" id="resumeReadingBtn" onclick="openVolume('01')">继续上次阅读</button>
+            <button class="btn sm" id="resumeReadingBtn" onclick="openVolume('01')">从第 01 册起步</button>
+            <button class="btn sm" id="clearResumeBtn" type="button" style="display:none" title="仅清除本机保存的阅读位置">清除位置</button>
+            <button class="btn sm" id="openBlindBtn" type="button" onclick="openBlindDrill()">症状盲测排障 (8 题)</button>
             <button class="btn sm" onclick="openFileDrawer('docs/artifacts-and-manifests.md')">镜像与 YAML 总目录</button>
             <button class="btn sm" onclick="openPanoModal('all')">弹出七层架构沙盘</button>
           </div>
@@ -1470,6 +1500,16 @@ footer { margin-top: 34px; padding: 18px var(--page-gutter); border-top: 1px sol
         </div>
       </div>
       <div id="courseGrid"></div>
+      <div class="elective-banner">
+        <div>
+          <strong style="font-size:13.6px">主线极简 × 同类选修分层说明（含 12 项规划中待实测扩展）</strong>
+          <p><code>P0</code>（14 册）为默认必修闭环；<code>P1/P2</code>（10 册）为已实测同类替代/进阶选修；<code>T11 / T19–T21 / T25–T32</code>（Cilium、Argo Rollouts、OTel+Tempo、MySQL HA、k6、Backstage、OpenCost、GPU vLLM 等）已归档为选修待做台账，绝不以未实测纸面配置冒充正文。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn sm" onclick="openFileDrawer('docs/elective-roadmap-backlog.md')">查看选修待做路线图</button>
+          <button type="button" class="btn sm" onclick="openFileDrawer('docs/kubeadm-to-cloud-migration.md')">GKE / ACK / TKE 对照</button>
+        </div>
+      </div>
     </div>
 
     <div id="courseReader" style="display:none">
@@ -1478,6 +1518,7 @@ footer { margin-top: 34px; padding: 18px var(--page-gutter); border-top: 1px sol
           <button class="btn sm" id="backLibBtn">返回书库</button>
           <button class="btn sm sidebar-collapse-btn" id="toggleTocSidebarBtn" type="button" title="收起或展开左侧目录">收起目录</button>
           <button class="btn sm" id="openPanoModalBtn" type="button" onclick="openPanoModal('all')">架构沙盘</button>
+          <button class="btn sm" id="readerBlindBtn" type="button" onclick="openBlindDrill()">症状盲测</button>
           <button class="btn sm" type="button" onclick="openFileDrawer('docs/artifacts-and-manifests.md')">镜像/YAML</button>
           <button class="btn sm mobile-drawer-btn" id="openChaptersBtn">篇章主题</button>
           <span class="reader-breadcrumb" id="readerBreadcrumb">KubeForge › 第 00 册</span>
@@ -1607,6 +1648,23 @@ footer { margin-top: 34px; padding: 18px var(--page-gutter); border-top: 1px sol
   </div>
 </div>
 
+<!-- Pure-Frontend Symptom Blind-Drill Modal (T10 — 8 cases, zero spoilers in DOM before Reveal) -->
+<div class="pano-modal-mask" id="blindDrillModal" role="dialog" aria-modal="true" aria-label="第 10 册症状盲测排障">
+  <div class="blind-card">
+    <div class="pano-modal-head">
+      <div>
+        <h3 id="blindHeadTitle">症状盲测排障</h3>
+        <span>纯站内独立自测 · 揭晓前绝不挂载根因与答案 · 无任何外部依赖</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm" type="button" onclick="nextBlindCase(true)">随机抽题</button>
+        <button class="btn sm" type="button" onclick="closeBlindDrill()">关闭 (ESC)</button>
+      </div>
+    </div>
+    <div class="blind-body" id="blindDrillBody"></div>
+  </div>
+</div>
+
 <!-- Modal Lightbox (4 Iron Rules + Click-to-1:1 Zoom!) -->
 <div class="modal-mask" id="lightbox" role="dialog" aria-modal="true" aria-label="图片高清预览">
   <div class="modal-card" id="lbCard">
@@ -1620,9 +1678,9 @@ const IN_DOCS = /\/docs\/(?:[^/]*\.html)?$/i.test(location.pathname);
 const BASE_PREFIX = IN_DOCS ? './' : './docs/';
 const IMG_BASE = BASE_PREFIX + 'images/';
 document.write('<script src="' + BASE_PREFIX + 'shiran-theme-v5.iife.js"><\/script>');
-document.write('<script src="' + BASE_PREFIX + 'course-data.js?v=ba4b0547"><\/script>');
+document.write('<script src="' + BASE_PREFIX + 'course-data.js?v=f9224ee1"><\/script>');
 document.write('<script src="' + BASE_PREFIX + 'interview-data.js?v=0706d331"><\/script>');
-document.write('<script src="' + BASE_PREFIX + 'manifests-data.js?v=202dd9b7"><\/script>');
+document.write('<script src="' + BASE_PREFIX + 'manifests-data.js?v=0dacdefc"><\/script>');
 </script>
 
 <script>
@@ -1946,7 +2004,7 @@ function buildPanorama() {
 
   const pColors = { P0:'#047857', P1:'#b45309', P2:'#6d28d9' };
   const node = (id, x, y, w, h, bd, t, s, pr) => {
-    const g = svgEl('g', { class:'node', 'data-id':id, 'data-flows':NODE_META[id].flows.join(',') }, svg);
+    const g = svgEl('g', { class:'node', 'data-id':id, 'data-prio':pr, 'data-flows':NODE_META[id].flows.join(',') }, svg);
     svgEl('rect', { class:'ring', x:x-2.5, y:y-2.5, width:w+5, height:h+5, rx:11, fill:'none', stroke:bd, 'stroke-width':'1.8' }, g);
     svgEl('rect', { class:'bg', x, y, width:w, height:h, rx:9, fill:'var(--svg-card)', stroke:bd, 'stroke-width':'1.6' }, g);
     svgEl('rect', { x:x+8, y:y+1, width:w-16, height:2.8, rx:1.5, fill:bd }, g);
@@ -2060,19 +2118,25 @@ function selectNode(id) {
     </div>`;
 }
 
-function applyFlow(flow) {
-  curFlow = flow;
+let curArchScope = 'all';
+function applyArchFilters() {
+  const flow = curFlow || 'all';
   document.querySelectorAll('#flowTabs .ftab').forEach(b => b.classList.toggle('active', b.dataset.flow === flow));
   syncSlider(document.getElementById('flowTabs'), document.getElementById('flowSlider'), '.ftab.active', FLOW_COLORS[flow]);
-  document.getElementById('flowCaption').innerHTML = `<span>${FLOW_CAPTIONS[flow]}</span><span class="mono" style="color:var(--brand)">${flow === 'all' ? 'ACTIVE: ALL' : 'ANIMATING: ' + flow.toUpperCase()}</span>`;
+  document.querySelectorAll('#archScopeBtns .scope-pill').forEach(b => b.classList.toggle('active', b.dataset.scope === curArchScope));
+  const scopeLabel = curArchScope === 'core' ? ' · P0 必修主线' : (curArchScope === 'elective' ? ' · P1/P2 同类选修' : '');
+  document.getElementById('flowCaption').innerHTML = `<span>${FLOW_CAPTIONS[flow]}${scopeLabel ? `（当前筛选：${scopeLabel.slice(3)}）` : ''}</span><span class="mono" style="color:var(--brand)">${flow === 'all' ? 'ACTIVE: ' + curArchScope.toUpperCase() : 'ANIMATING: ' + flow.toUpperCase()}</span>`;
   let activeCount = 0;
   document.querySelectorAll('#panoSvg .node').forEach(n => {
-    const ok = flow === 'all' || n.dataset.flows.split(',').includes(flow);
+    const flowOk = flow === 'all' || n.dataset.flows.split(',').includes(flow);
+    const pr = n.dataset.prio || 'P0';
+    const scopeOk = curArchScope === 'all' || (curArchScope === 'core' ? pr === 'P0' : pr !== 'P0');
+    const ok = flowOk && scopeOk;
     n.classList.toggle('dimmed', !ok);
-    n.classList.toggle('halo', flow !== 'all' && ok);
+    n.classList.toggle('halo', (flow !== 'all' || curArchScope !== 'all') && ok);
     if (ok) activeCount++;
   });
-  document.getElementById('activeFlowStat').textContent = `MODE: ${flow.toUpperCase()} · ${activeCount} NODES`;
+  document.getElementById('activeFlowStat').textContent = `MODE: ${flow.toUpperCase()} / ${curArchScope.toUpperCase()} · ${activeCount} NODES`;
   document.querySelectorAll('#panoSvg .edge').forEach(e => {
     const match = flow !== 'all' && e.dataset.flow === flow;
     e.classList.toggle('dimmed', flow !== 'all' && !match);
@@ -2080,7 +2144,16 @@ function applyFlow(flow) {
   });
   spawnOrbs(flow);
 }
+function applyFlow(flow) {
+  curFlow = flow;
+  applyArchFilters();
+}
+window.setArchScope = (scope) => {
+  curArchScope = (scope === 'core' || scope === 'elective') ? scope : 'all';
+  applyArchFilters();
+};
 document.querySelectorAll('#flowTabs .ftab').forEach(b => b.onclick = () => applyFlow(b.dataset.flow));
+document.querySelectorAll('#archScopeBtns .scope-pill').forEach(b => b.onclick = () => setArchScope(b.dataset.scope));
 
 let svgZoom = 1;
 let svgBaseHeight = 0;
@@ -2153,21 +2226,24 @@ function buildDataflowDiagramSvg(id) {
   let body = '';
   if (id === 'traffic') {
     const boxes =
-      dfBox(14, 62, 134, 60, '#2563eb', '公网 / 灰度客户端', 'X-Canary: always', 'USER') +
-      dfBox(178, 62, 138, 60, '#8b5cf6', 'Gateway / NGINX', 'Header>Cookie>90/10', 'L4 LB') +
-      dfBox(346, 62, 140, 60, '#8b5cf6', 'Istio Envoy', 'STRICT mTLS · 熔断', 'MESH') +
-      dfBox(516, 62, 144, 60, '#f59e0b', 'kubeforge-go', 'X-Trace-ID · UID 10001', 'v2.2.0') +
-      dfBox(690, 20, 156, 56, '#2563eb', 'frontend (Nginx)', '反代 /api/ · UID 101', ':18086') +
-      dfBox(690, 88, 156, 54, '#f59e0b', 'Redis StatefulSet', 'NetPol 仅放行 go-api', ':6379') +
-      dfBox(690, 152, 156, 48, '#06b6d4', 'APM / Loki', '同把 trace_id 关联', 'L6');
+      dfBox(14, 72, 134, 62, '#2563eb', '公网 / 灰度客户端', '/ 与 /api/items 分离', 'USER') +
+      dfBox(178, 72, 146, 62, '#8b5cf6', 'GKE Gateway (L7)', 'gke-l7-global-ext', 'L7 LB') +
+      dfBox(358, 16, 158, 54, '#2563eb', 'kubeforge-frontend', '路径 / 静态页 · UID 101', ':18086') +
+      dfBox(358, 86, 158, 58, '#f59e0b', 'kubeforge-go (90%)', '/api/items · track=stable', 'P0') +
+      dfBox(358, 154, 158, 52, '#ec4899', 'go-canary (10%)', 'X-Canary: always → 100%', 'CANARY') +
+      dfBox(554, 86, 142, 58, '#f59e0b', 'Redis StatefulSet', 'NetPol 仅放行 go-api', ':6379') +
+      dfBox(724, 24, 124, 52, '#8b5cf6', 'Istio 选修对照', 'kubeforge-mesh mTLS', 'P2') +
+      dfBox(724, 146, 124, 52, '#06b6d4', 'Prom / Loki', 'track=stable|canary', 'L6');
     const wires =
-      dfWire('M 148 92 L 178 92', '#8b5cf6', 'HTTPS', 163, 46) +
-      dfWire('M 316 92 L 346 92', '#8b5cf6', 'NEG', 331, 46) +
-      dfWire('M 486 92 L 516 92', '#8b5cf6', 'mTLS', 501, 46) +
-      dfWire('M 660 72 L 690 48', '#8b5cf6') +
-      dfWire('M 660 112 L 690 115', '#f59e0b') +
-      dfWire('M 588 122 L 588 176 L 690 176', '#06b6d4', 'stdout/trace', 632, 194, true);
-    return `<svg class="df-diagram-svg" viewBox="0 0 860 212" xmlns="http://www.w3.org/2000/svg">${defs}${boxes}${wires}</svg>`;
+      dfWire('M 148 103 L 178 103', '#8b5cf6', 'HTTPS', 163, 56) +
+      dfWire('M 324 88 L 358 43', '#2563eb', 'GET /', 330, 42) +
+      dfWire('M 324 103 L 358 115', '#f59e0b', '90%', 338, 100) +
+      dfWire('M 324 118 L 358 180', '#ec4899', '10%/Hdr', 325, 168, true) +
+      dfWire('M 516 115 L 554 115', '#f59e0b') +
+      dfWire('M 516 180 L 554 128', '#ec4899', '', 0, 0, true) +
+      dfWire('M 516 92 L 546 50 L 724 50', '#8b5cf6', '选修', 636, 42, true) +
+      dfWire('M 516 186 L 724 172', '#06b6d4', 'metrics', 626, 194, true);
+    return `<svg class="df-diagram-svg" viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg">${defs}${boxes}${wires}</svg>`;
   }
   if (id === 'cicd') {
     const boxes =
@@ -2990,8 +3066,13 @@ function renderCmd(q) {
     }
     if (cmdCat === 'all' || cmdCat === 'manifest') {
       Object.entries(manifests).forEach(([k, txt]) => {
-        if (matchAll(k + ' ' + txt)) mHits.push({ kind:'清单', label:k, snip:extractSnippet(txt, terms[0]) || txt.slice(0, 90).replace(/\n/g,' '), sub:'YAML/脚本', run:() => openFileDrawer(k) });
+        if (matchAll(k + ' ' + txt)) {
+          const base = k.split('/').pop().toLowerCase();
+          const exact = base === kw || k.toLowerCase() === kw || (kw.includes('.') && base.includes(kw));
+          mHits.push({ _score: exact ? 100 : (k.toLowerCase().includes(kw) ? 40 : 10), kind:'清单', label:k, snip:extractSnippet(txt, terms[0]) || txt.slice(0, 90).replace(/\n/g,' '), sub: exact ? '精确文件' : 'YAML/脚本', run:() => openFileDrawer(k) });
+        }
       });
+      mHits.sort((a, b) => b._score - a._score);
     }
     if (cmdCat === 'all' || cmdCat === 'interview') {
       interviews.forEach(it => {
@@ -3000,8 +3081,11 @@ function renderCmd(q) {
         }
       });
     }
-    if (cmdCat === 'all') { pushCap(tHits, 8); pushCap(sHits, 10); pushCap(bHits, 10); pushCap(mHits, 10); pushCap(iHits, 10); }
-    else { pushCap(tHits, 30); pushCap(sHits, 30); pushCap(bHits, 30); pushCap(mHits, 30); pushCap(iHits, 30); }
+    if (cmdCat === 'all') {
+      const topExact = mHits.filter(x => x._score >= 100);
+      const restM = mHits.filter(x => x._score < 100);
+      pushCap(topExact, 6); pushCap(tHits, 8); pushCap(sHits, 10); pushCap(bHits, 10); pushCap(restM, 8); pushCap(iHits, 10);
+    } else { pushCap(tHits, 30); pushCap(sHits, 30); pushCap(bHits, 30); pushCap(mHits, 30); pushCap(iHits, 30); }
   }
 
   cmdItems = out;
@@ -3047,6 +3131,7 @@ document.addEventListener('keydown', e => {
     else if (lbMask?.classList.contains('open')) closeLightbox();
     else if (document.querySelector('.cselect.open')) closeAllSelects();
     else if (document.getElementById('themePopover')?.classList.contains('open')) document.getElementById('themePopover').classList.remove('open');
+    else if (document.getElementById('blindDrillModal')?.classList.contains('open')) closeBlindDrill();
     else if (panoModal?.classList.contains('open')) closePanoModal();
     else if (document.body.classList.contains('book-panel-open')) closeMobileDrawers();
     return;
@@ -3306,8 +3391,17 @@ function renderMarkdown(md, opts = { collectToc: true }) {
         if (svgStr) html += `<div class="mmd-wrap"><div class="mmd-head"><span>架构 / 流程矢量图</span><span>SVG 实时渲染</span></div><div class="mmd-scroll">${svgStr}</div><details class="mmd-src"><summary>查看 Mermaid 源码</summary><pre>${codeEsc}</pre></details></div>`;
         else html += `<div class="mermaid-card"><div class="mh"><span>流程图源码</span></div><pre>${codeEsc}</pre></div>`;
       } else {
+        const lLow = lang.toLowerCase();
+        let ctxTag = '';
+        if (/^(bash|sh|shell|zsh|powershell|ps1|console)$/.test(lLow)) {
+          if (/--apply|clusters delete|instances delete|rm -rf|detachDisk|delete namespace|delete pvc/.test(rawCode)) ctxTag = '<span class="code-tag danger">高危/变更</span>';
+          else if (/apply |create |patch |helm upgrade|scale |resize |instances stop|instances start|docker push/.test(rawCode)) ctxTag = '<span class="code-tag mutate">变更/部署</span>';
+          else if (/get |describe |logs |diff |status|list|curl |dig |ss |test /.test(rawCode)) ctxTag = '<span class="code-tag ro">只读检查</span>';
+        } else if (/^(yaml|yml|json|hcl|tf|go)$/.test(lLow)) {
+          ctxTag = '<span class="code-tag">配置/源码</span>';
+        }
         const b64 = btoa(unescape(encodeURIComponent(rawCode)));
-        html += `<div class="code-wrap"><div class="code-head"><span>${esc(lang)}</span><button class="copy-btn" onclick="copyCode(this,'${b64}')">复制</button></div><pre>${codeEsc}</pre></div>`;
+        html += `<div class="code-wrap"><div class="code-head"><span>${esc(lang)}${ctxTag}</span><button class="copy-btn" onclick="copyCode(this,'${b64}','${esc(lLow)}')">复制</button></div><pre>${codeEsc}</pre></div>`;
       }
       continue;
     }
@@ -3382,8 +3476,11 @@ function renderMarkdown(md, opts = { collectToc: true }) {
   }
   return { html, toc };
 }
-window.copyCode = (btn, b64) => {
-  const txt = decodeURIComponent(escape(atob(b64)));
+window.copyCode = (btn, b64, lang = '') => {
+  let txt = decodeURIComponent(escape(atob(b64)));
+  if (/^(bash|sh|shell|zsh|powershell|ps1|console)$/.test(lang)) {
+    txt = txt.split('\n').map(line => line.replace(/^\s*(?:\$|PS[^>]*>)\s+/, '')).join('\n');
+  }
   navigator.clipboard?.writeText(txt);
   btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1300);
 };
@@ -3396,7 +3493,9 @@ try { readSet = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]')); } c
 const saveRead = () => { try { localStorage.setItem(READ_KEY, JSON.stringify([...readSet])); } catch {} };
 
 let curPhase = '全部';
-const phases = ['全部', ...new Set(COURSE.map(v => v.phase))];
+const coreCount = COURSE.filter(v => v.prio === 'P0').length;
+const elecCount = COURSE.length - coreCount;
+const phases = ['全部', `P0 必修 (${coreCount})`, `同类选修 (${elecCount})`, ...new Set(COURSE.map(v => v.phase))];
 const phasePills = document.getElementById('phasePills');
 phases.forEach(p => {
   const b = document.createElement('button'); b.className = 'fpill' + (p==='全部'?' active':''); b.textContent = p;
@@ -3412,13 +3511,45 @@ const statVolsEl = document.getElementById('statVols'); if (statVolsEl) statVols
 const statImgsEl = document.getElementById('statImgs'); if (statImgsEl) statImgsEl.textContent = TOTAL_IMGS + ' 张高清图解与实拍 · 含连环追问';
 const catStatsEl = document.getElementById('catStatsLine'); if (catStatsEl) catStatsEl.textContent = `共 ${COURSE.length} 册 · ${TOTAL_LINES.toLocaleString()} 行 · ${TOTAL_IMGS} 张高清图解与实拍`;
 
+const RESUME_KEY = 'kf_reading_pos_v5';
+function loadReadingPos() {
+  try {
+    const raw = localStorage.getItem(RESUME_KEY);
+    if (raw) {
+      const obj = JSON.parse(raw);
+      if (obj && typeof obj.vol === 'string' && COURSE.some(v => v.num === obj.vol)) return obj;
+    }
+    const legacy = localStorage.getItem('kf_last_vol_v4');
+    if (legacy && COURSE.some(v => v.num === legacy)) return { vol: legacy, hid: '', hText: '', ts: 0 };
+  } catch {}
+  return null;
+}
+function saveReadingPos(pos) {
+  try { localStorage.setItem(RESUME_KEY, JSON.stringify(pos)); localStorage.setItem('kf_last_vol_v4', pos.vol); } catch {}
+}
+window.clearReadingPos = () => {
+  try { localStorage.removeItem(RESUME_KEY); localStorage.removeItem('kf_last_vol_v4'); } catch {}
+  syncCatalogProgress();
+};
 function syncCatalogProgress() {
   const rc = readSet.size, tot = Math.max(1, COURSE.length);
   const rcEl = document.getElementById('catReadCount'); if (rcEl) rcEl.textContent = `${rc} / ${COURSE.length} 册`;
   const rbEl = document.getElementById('catReadBar'); if (rbEl) rbEl.style.width = Math.round(rc / tot * 100) + '%';
-  const lastVol = (() => { try { return localStorage.getItem('kf_last_vol_v4') || '01'; } catch { return '01'; } })();
+  const pos = loadReadingPos();
   const rb = document.getElementById('resumeReadingBtn');
-  if (rb) { rb.textContent = `继续第 ${lastVol} 册`; rb.onclick = () => openVolume(lastVol); }
+  const cb = document.getElementById('clearResumeBtn');
+  if (rb) {
+    if (pos) {
+      const sec = pos.hText ? ` › ${pos.hText.slice(0, 14)}${pos.hText.length > 14 ? '…' : ''}` : '';
+      rb.textContent = `继续上次学习 · 第 ${pos.vol} 册${sec}`;
+      rb.onclick = () => openVolume(pos.vol, pos.hText ? { headingText: pos.hText } : {});
+      if (cb) { cb.style.display = 'inline-flex'; cb.onclick = clearReadingPos; }
+    } else {
+      rb.textContent = '从第 01 册起步';
+      rb.onclick = () => openVolume('01');
+      if (cb) cb.style.display = 'none';
+    }
+  }
 }
 
 window.setCourseViewMode = (mode) => {
@@ -3440,7 +3571,13 @@ function cardHtml(v) {
 }
 function renderCourseGrid() {
   const q = (document.getElementById('courseSearch').value || '').trim().toLowerCase();
-  const list = COURSE.filter(v => (curPhase === '全部' || v.phase === curPhase) && (!q || (v.num + v.title + v.keywords + v.phase + (v.headings || []).join(' ')).toLowerCase().includes(q)));
+  const list = COURSE.filter(v => {
+    const phOk = curPhase === '全部'
+      || (curPhase.startsWith('P0 必修') && v.prio === 'P0')
+      || (curPhase.startsWith('同类选修') && v.prio !== 'P0')
+      || v.phase === curPhase;
+    return phOk && (!q || (v.num + v.title + v.keywords + v.phase + (v.headings || []).join(' ')).toLowerCase().includes(q));
+  });
   const grid = document.getElementById('courseGrid');
   document.getElementById('viewListBtn')?.classList.toggle('active', courseViewMode === 'list');
   document.getElementById('viewGridBtn')?.classList.toggle('active', courseViewMode === 'grid');
@@ -3480,7 +3617,7 @@ function renderSidebarTree(activeNum) {
   }).join('');
 }
 
-let tocObserver = null;
+let tocObserver = null, posSaveTimer = null, isRestoringPos = false;
 function bindScrollSpy() {
   if (tocObserver) { window.removeEventListener('scroll', tocObserver); tocObserver = null; }
   const tocPane = document.querySelector('#book-reader-context .article-toc');
@@ -3504,6 +3641,11 @@ function bindScrollSpy() {
         const cb = cur.getBoundingClientRect(), vp = tocPane.getBoundingClientRect();
         if (cb.top < vp.top + 28) tocPane.scrollTop -= (vp.top + 28 - cb.top);
         else if (cb.bottom > vp.bottom - 16) tocPane.scrollTop += (cb.bottom - vp.bottom + 16);
+      }
+      if (!isRestoringPos && curVol && cur) {
+        clearTimeout(posSaveTimer);
+        const snapVol = curVol.num, snapHid = cur.dataset.hid || '', snapText = cur.textContent.trim();
+        posSaveTimer = setTimeout(() => saveReadingPos({ vol: snapVol, hid: snapHid, hText: snapText, ts: Date.now() }), 350);
       }
     }
   };
@@ -3594,7 +3736,11 @@ window.openVolume = (num, opts = {}) => {
   if (idx < 0) return;
   const v = COURSE[idx];
   curVol = v;
-  try { localStorage.setItem('kf_last_vol_v4', v.num); } catch {}
+  isRestoringPos = true;
+  if (!opts.headingText) {
+    saveReadingPos({ vol: v.num, hid: '', hText: '', ts: Date.now() });
+  }
+  setTimeout(() => { isRestoringPos = false; }, 500);
   closeMobileDrawers();
   switchView('course', false);
   history.replaceState(null, '', '#vol-' + v.num);
@@ -3640,11 +3786,174 @@ window.openVolume = (num, opts = {}) => {
   if (opts.highlight) applyInDocSearch(!opts.headingText);
   if (opts.headingText) {
     const found = toc.find(t => t.text === opts.headingText || t.text.includes(opts.headingText));
-    if (found) setTimeout(() => document.getElementById(found.id)?.scrollIntoView({ behavior:'smooth', block:'start' }), 40);
-    else window.scrollTo({ top: 0, behavior: 'instant' });
+    if (found) {
+      saveReadingPos({ vol: v.num, hid: found.id, hText: found.text, ts: Date.now() });
+      setTimeout(() => document.getElementById(found.id)?.scrollIntoView({ behavior:'smooth', block:'start' }), 40);
+    } else window.scrollTo({ top: 0, behavior: 'instant' });
   } else if (!opts.highlight) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
+};
+
+/* ---------- 11b. Pure-Frontend Symptom Blind-Drill Engine (T10 — Zero Spoilers Before Reveal) ---------- */
+const BLIND_CASES = [
+  {
+    id:'INC-01', impact:'新发布副本始终无法进入就绪列表接流量', env:'namespace: kubeforge · GKE 1.36',
+    variants:[
+      { ev:'Events: Failed to pull image ".../kubeforge-go:v9.9.9": rpc error: code = NotFound', log:'RESTARTS: 0 | State: Waiting (ImagePullBackOff)', cfg:'image: .../kubeforge-go:v9.9.9 | pullPolicy: IfNotPresent', ans:'镜像标签不存在（NotFound）：修正 values.yaml 为真实存在的不可变 Tag 或 sha256 Digest，并通过 maxUnavailable: 0 保证旧副本零中断。' },
+      { ev:'Events: failed to fetch oauth token: 403 Forbidden (Artifact Registry)', log:'RESTARTS: 0 | Node SA lacks artifactregistry.reader', cfg:'ServiceAccount: default node compute SA', ans:'拉取鉴权失败（403）：为节点服务账号补充 roles/artifactregistry.reader 最小权限，避免将 403 误判为标签拼错。' }
+    ],
+    hyps:['镜像 Tag/仓库地址错误（NotFound）','节点/拉取凭据无权访问仓库（403）','容器启动后业务进程 crash'],
+    hints:['系统层次：L5 镜像拉取与节点凭据层（容器尚未启动，故 RESTARTS=0）。','只读命令：kubectl -n kubeforge describe pod <pod> 查看 Events 最后一行错误码。','信号判读：NotFound 为标签不存在；403 Forbidden 为权限缺失；i/o timeout 为网络出口异常。'],
+    fix:'先止损保留旧副本，修正 GitOps 期望镜像或 IAM 绑定，再核验新副本 1/1 Ready 且业务请求返回 200。',
+    verify:'kubectl -n kubeforge rollout status deploy/kubeforge-go && kubectl get pods -n kubeforge'
+  },
+  {
+    id:'INC-02', impact:'后台组件或批处理任务运行后反复退出重启', env:'namespace: monitoring / kubeforge',
+    variants:[
+      { ev:'lastState.terminated: reason=OOMKilled exitCode=137', log:'kubectl logs --previous 末尾无 Go panic/stacktrace', cfg:'resources.limits.memory: 256Mi | working_set_bytes: 255Mi', ans:'容器触顶内存限制被内核 SIGKILL（128+9=137）：核查工作集并调整合理 limits（如 Grafana 256Mi→512Mi），Go 服务可加 GOMEMLIMIT。' },
+      { ev:'Node condition MemoryPressure=True · Evicted', log:'Container killed during node memory reclaim', cfg:'QoS: Burstable / BestEffort | requests 未足额预留', ans:'节点压力驱逐而非单纯单容器踩 limit：核对节点 MemoryPressure 事件并合理补齐 requests/limits。' }
+    ],
+    hyps:['内存超限触发 OOMKilled（Exit 137）','节点 MemoryPressure 导致 Eviction','应用自身主动 panic 退出'],
+    hints:['系统层次：L1/L3 Linux cgroups 内存控制与 kubelet 驱逐。','只读命令：kubectl get pod <pod> -o jsonpath="{.status.containerStatuses[0].lastState}"。','信号判读：无日志遗言 + Exit Code 137 优先核查 OOMKilled，注意结合节点 Pressure 排除驱逐。'],
+    fix:'先通过 Git 提高内存上限（或配置 GOMEMLIMIT），保留现场 pod --previous 日志后再观察重启次数归零。',
+    verify:'kubectl -n monitoring describe pod <pod> | grep -E "Reason:|Exit Code:|Memory"'
+  },
+  {
+    id:'INC-03', impact:'Pod 显示 1/1 Running，但经入口访问持续返回 503 / 502', env:'namespace: kubeforge · Service',
+    variants:[
+      { ev:'kubectl get endpointslices -> addresses: <unset>', log:'Pod ready=True，直接 port-forward Pod 返回 200 OK', cfg:'Service selector: app=kubeforge-typo | Pod label: app=kubeforge-go', ans:'空 EndpointSlice（selector 标签拼错）：修复 Service selector 匹配 Pod 标签，避免仅凭 Service OK 绿灯误判。' },
+      { ev:'EndpointSlice 存在但健康检查持续 UNHEALTHY', log:'GoogleHC 来源 35.191.x.x 访问 8080 超时', cfg:'HealthCheckPolicy port: 80（容器实际监听 8080）', ans:'NEG 直连端口或健康检查防火墙错误：将 HealthCheckPolicy 改为容器端口 8080 并放行 130.211.0.0/22、35.191.0.0/16。' }
+    ],
+    hyps:['Service selector 与 Pod 标签不匹配','EndpointSlice 有 IP 但探针/端口/防火墙拦截','业务代码 500 报错'],
+    hints:['系统层次：L3 Service → EndpointSlice → L4 负载均衡健康检查。','只读命令：kubectl -n kubeforge get endpointslices 与 Pod --show-labels 对照。','信号判读：port-forward 单 Pod 正常但走 Service 失败，问题必在服务发现、端口映射或网络策略。'],
+    fix:'对齐 Service selector / targetPort 或 HealthCheckPolicy 端口，复核 EndpointSlice 非空且入口返回 200。',
+    verify:'kubectl -n kubeforge get endpointslices -o wide'
+  },
+  {
+    id:'INC-04', impact:'新发布上线后少量用户反馈 /api/items 失败，但全局告警未响', env:'90/10 灰度发布窗口',
+    variants:[
+      { ev:'全局 5xx: 20/1000 = 2.0%（低于全局 5% 阈值）', log:'track=canary: 20/100 = 20.0% 返回 500', cfg:'KubeForgeHighErrorRate (>5%) 未触发；03-canary-fault-overlay 残留', ans:'经典“全局 5% 掩盖灰度 20% 故障”：同时检查普通权重与 X-Canary 请求头两条入口，立即切回 100/0 并移除隔离故障 overlay。' },
+      { ev:'入口有 100 次灰度请求，但 Prometheus 无 track=canary 曲线', log:'Service kubeforge-go-canary 缺 kubeforge.io/monitor=true', cfg:'KubeForgeCanaryMetricsAbsent 已告警', ans:'监控漏采盲区而非业务健康：补齐发现标签并确认 Targets 双版本均 UP，绝不将“无指标”当作“0 错误”。' }
+    ],
+    hyps:['灰度小比例故障被全局均值稀释','灰度指标漏采导致误判健康','稳定版也出现同比例报错'],
+    hints:['系统层次：L4 分流权重 + L6 指标维度（track=stable|canary）。','只读命令：按 track 维度分别查询 5xx 错误率并检查 Prometheus Targets。','信号判读：全局 2% 燃烧率已达 20x（99.9% SLO），应触发 KubeForgeCanaryHighErrorRate 与 Fast Burn 告警。'],
+    fix:'若 Argo CD 开启 selfHeal 先暂停，将 HTTPRoute 切为 100/0（同时确认 X-Canary 规则），回退 Git 变更并撤销故障 overlay。',
+    verify:'python scripts/verify_manifests_and_rules.py'
+  },
+  {
+    id:'INC-05', impact:'进程依然存活（RESTARTS=0），但连续多分钟接不到业务流量', env:'namespace: kubeforge · Redis 依赖',
+    variants:[
+      { ev:'Pod READY: 0/1 · RESTARTS: 0', log:'GET /healthz -> 200 | GET /readyz -> 503 (redis dial failed)', cfg:'REDIS_REQUIRED=true | kubeforge-redis replicas=0', ans:'强依赖摘流设计正常生效：liveness 只看进程不重启，readiness 探针失败保护用户。恢复 Redis 即可秒级自动挂回。' },
+      { ev:'REDIS_ADDR 指向错误 Service 名', log:'lookup kubeforge-redis-bad: no such host', cfg:'ConfigMap/Env 错填依赖地址', ans:'依赖地址配置错误：更正 REDIS_ADDR 环境变量并核对 CoreDNS 53 端口未被 NetworkPolicy 误拦。' }
+    ],
+    hyps:['下游 Redis 不可用触发 /readyz 摘流','REDIS_ADDR 配置或 DNS 策略阻断','liveness 与 readiness 耦合导致无限重启'],
+    hints:['系统层次：L3 探针隔离（/healthz vs /readyz）与东西向依赖。','只读命令：分别检查 kubectl logs 及 /healthz 与 /readyz 的 HTTP 状态码。','信号判读：RESTARTS=0 且 READY=0/1 说明存活与就绪成功解耦，绝不要盲目删除 Pod。'],
+    fix:'恢复 Redis 副本或更正 REDIS_ADDR，确认 /readyz 返回 200 且 EndpointSlice 重新收录。',
+    verify:'kubectl -n kubeforge get pods,endpointslices'
+  },
+  {
+    id:'INC-06', impact:'业务接口完全正常，但 Grafana Explore 查不到最近的新日志', env:'namespace: logging · Loki + Alloy',
+    variants:[
+      { ev:'Loki Pod CrashLoopBackOff: mkdir /var/loki: read-only file system', log:'persistence.enabled=false 与只读根文件系统冲突', cfg:'Loki 3.6.x Helm Values', ans:'Loki 只读根文件系统未挂载持久化卷：开启 singleBinary.persistence.enabled=true（5Gi PVC）确保可写与重启留存。' },
+      { ev:'Grafana 提示 datasource uid not found', log:'Dashboard 查询固定 uid: Loki，实际数据源随机生成', cfg:'grafana datasources provisioning', ans:'数据源 UID 失配：固定 provisioning 文件中的 uid: Loki 与看板定义严格一致。' }
+    ],
+    hyps:['Loki 只读 FS 或 PVC 权限异常','Alloy 采集 DaemonSet 异常','Grafana 数据源 UID 不匹配'],
+    hints:['系统层次：L6 日志写入（Alloy → Loki PVC）与查询数据源映射。','只读命令：kubectl -n logging get pods,pvc 并查看 loki 启动日志。','信号判读：业务正常但日志断流时，先验证 Loki 自身是否 Running 及 PVC 是否 Bound。'],
+    fix:'开启持久化卷或修复数据源 UID，发送一条测试请求并按低基数标签核验新日志可查询。',
+    verify:'kubectl -n logging get sts,pvc'
+  },
+  {
+    id:'INC-07', impact:'运维手动 patch 修复线上配置后，几十秒内又变回了旧值', env:'namespace: argocd / kubeforge',
+    variants:[
+      { ev:'Argo CD Application status: Synced (auto-sync + selfHeal: true)', log:'Manual kubectl patch 被控制器检测到 OutOfSync 并回滚', cfg:'argocd/application.yaml spec.syncPolicy.automated.selfHeal=true', ans:'GitOps 自愈（selfHeal）覆盖了现场手工改动：正确流程是先暂停 selfHeal 止血，再提交 Git 仓修改作为唯一真相源。' },
+      { ev:'HPA 管理的 Deployment 副本数反复被拉回', log:'values.yaml 固定 replicaCount 与 HPA 冲突', cfg:'缺少 ignoreDifferences: /spec/replicas', ans:'GitOps 与 HPA 争抢副本字段：为受 HPA 托管的 Deployment 在 Argo CD Application 添加 ignoreDifferences。' }
+    ],
+    hyps:['Argo CD selfHeal 自动覆盖手工变更','HPA 与 GitOps replicaCount 字段冲突','另一位运维重复执行了旧 CI 任务'],
+    hints:['系统层次：L5 GitOps 期望状态调谐控制器。','只读命令：argocd app get kubeforge-go 或检查 Application annotations/syncPolicy。','信号判读：“改完自己变回去”是声明式控制器典型特征，查 Git 仓提交历史与 selfHeal 状态。'],
+    fix:'通过 Git PR 或 git revert 修改期望状态（应急时先关 selfHeal），同步后复核 Git、Argo CD 与线上三者一致。',
+    verify:'argocd app diff kubeforge-go'
+  },
+  {
+    id:'INC-08', impact:'访问某个可视化管理页面打不开或直接被拒绝访问（403）', env:'k8s-mgr 隧道 · Kuboard v3',
+    variants:[
+      { ev:'浏览器报错 ERR_UNSAFE_PORT（端口 10080）', log:'容器实际运行正常，curl 127.0.0.1:10080 有响应', cfg:'Chrome 屏蔽 10080 非安全端口', ans:'浏览器端口策略拦截：本项目统一改为映射安全端口 127.0.0.1:10088 即可正常打开。' },
+      { ev:'登录成功但执行变更按钮返回 HTTP 403 Forbidden', log:'当前使用 kubeforge-viewer 只读身份', cfg:'RBAC Role 仅授予 get/list/watch', ans:'RBAC 最小权限正常阻断：只读身份仅用于巡检排障；确需变更须切换授权身份并留审计记录。' }
+    ],
+    hyps:['浏览器 ERR_UNSAFE_PORT 屏蔽端口','SSH -L 隧道断开未映射本机端口','RBAC 最小权限正确拦截越权请求'],
+    hints:['系统层次：运维接入层（隧道/端口）与 L1 K8s RBAC 鉴权层。','只读命令：curl -sSI http://127.0.0.1:10088 并核对 kubectl auth can-i --as=<user>。','信号判读：打不开先区分连接拒绝、浏览器安全端口与 HTTP 403 越权拦截。'],
+    fix:'端口冲突改用 10088；隧道中断重跑 tunnel_helper.ps1；403 场景保持最小权限原则核验身份边界。',
+    verify:'kubectl auth can-i delete deployments -n kubeforge --as=system:serviceaccount:kubeforge:kubeforge-viewer'
+  }
+];
+let blindIdx = 0, blindVar = 0, blindEvTab = 0, blindHintLv = 0, blindRevealed = false, blindMask = document.getElementById('blindDrillModal');
+let downOnBlindMask = false;
+blindMask?.addEventListener('pointerdown', e => { downOnBlindMask = (e.target === blindMask); });
+blindMask?.addEventListener('pointerup', e => { if (downOnBlindMask && e.target === blindMask) closeBlindDrill(); downOnBlindMask = false; });
+
+function renderBlindDrill() {
+  const c = BLIND_CASES[blindIdx];
+  const v = c.variants[blindVar];
+  const body = document.getElementById('blindDrillBody');
+  document.getElementById('blindHeadTitle').textContent = `症状盲测排障 · ${c.id}（${blindIdx + 1} / ${BLIND_CASES.length} · 样本 ${blindVar + 1}/${c.variants.length}）`;
+  const evTexts = [v.ev, v.log, v.cfg];
+  const evLabels = ['Events / 现象', '日志 / 状态', '配置切片'];
+  body.innerHTML = `
+    <div class="blind-meta">
+      <span class="status-label">${esc(c.id)}</span>
+      <span>${esc(c.env)}</span>
+      <span class="prio ${blindHintLv > 0 ? 'p-P1' : 'p-P0'}">${blindHintLv > 0 ? `已使用 ${blindHintLv}/3 级提示` : '无提示独立排查'}</span>
+      <button type="button" class="btn sm" style="margin-left:auto" onclick="toggleBlindVariant()">换相似症状变体复测</button>
+    </div>
+    <div class="ins-block"><b>用户可见症状与影响</b><span>${esc(c.impact)}</span></div>
+    <div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">按需点击查看脱敏只读证据（点击前不展开答案）：</div>
+      <div class="blind-ev-tabs">${evLabels.map((lb, ti) => `<button type="button" class="fpill${blindEvTab===ti?' active':''}" onclick="setBlindEvTab(${ti})">${lb}</button>`).join('')}</div>
+      <pre class="blind-ev-pre" style="margin-top:8px">${esc(evTexts[blindEvTab])}</pre>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">勾出你的优先排查假设（仅作本回合自测）：</div>
+      <div class="blind-hyp-grid">${c.hyps.map((h, hi) => `<label class="blind-hyp"><input type="checkbox" name="bh${hi}"><span>${esc(h)}</span></label>`).join('')}</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${blindHintLv < 3 ? `<button type="button" class="btn sm" onclick="stepBlindHint()">查看第 ${blindHintLv + 1} 级提示</button>` : ''}
+      ${!blindRevealed ? `<button type="button" class="btn sm primary" onclick="revealBlindAnswer()">揭晓根因与修复方案</button>` : ''}
+      <button type="button" class="btn sm" onclick="nextBlindCase(false)">下一题</button>
+      <button type="button" class="btn sm" onclick="closeBlindDrill();openVolume('10')">退出并阅读第 10 册</button>
+    </div>
+    ${blindHintLv > 0 ? c.hints.slice(0, blindHintLv).map((ht, idx) => `<div class="blind-hint-box"><b>提示 ${idx + 1}/3：</b>${esc(ht)}</div>`).join('') : ''}
+    ${blindRevealed ? `<div class="blind-reveal-box">
+      <b>本变体根因结论</b><span>${esc(v.ans)}</span>
+      <b>最小止损与修复步骤</b><span>${esc(c.fix)}</span>
+      <b>复验命令</b><pre class="blind-ev-pre">${esc(c.verify)}</pre>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn sm" onclick="copyPostmortemTpl('${c.id}')">复制五问复盘模板</button>
+        <span style="font-size:11.6px;color:var(--muted);align-self:center">${blindHintLv > 0 ? '记录：本回合借助了提示' : '记录：本回合未展开提示'}</span>
+      </div>
+    </div>` : ''}`;
+}
+window.openBlindDrill = (idx = null) => {
+  if (typeof idx === 'number' && idx >= 0 && idx < BLIND_CASES.length) blindIdx = idx;
+  blindVar = 0; blindEvTab = 0; blindHintLv = 0; blindRevealed = false;
+  blindMask.classList.add('open'); document.body.classList.add('pano-modal-open');
+  renderBlindDrill();
+};
+window.closeBlindDrill = () => {
+  blindMask?.classList.remove('open');
+  if (!panoModal?.classList.contains('open')) document.body.classList.remove('pano-modal-open');
+};
+window.setBlindEvTab = (ti) => { blindEvTab = ti; renderBlindDrill(); };
+window.stepBlindHint = () => { blindHintLv = Math.min(3, blindHintLv + 1); renderBlindDrill(); };
+window.revealBlindAnswer = () => { blindRevealed = true; renderBlindDrill(); };
+window.toggleBlindVariant = () => { blindVar = (blindVar + 1) % BLIND_CASES[blindIdx].variants.length; blindEvTab = 0; blindHintLv = 0; blindRevealed = false; renderBlindDrill(); };
+window.nextBlindCase = (rand) => {
+  if (rand) { let n = blindIdx; if (BLIND_CASES.length > 1) while (n === blindIdx) n = Math.floor(Math.random() * BLIND_CASES.length); blindIdx = n; }
+  else blindIdx = (blindIdx + 1) % BLIND_CASES.length;
+  blindVar = 0; blindEvTab = 0; blindHintLv = 0; blindRevealed = false; renderBlindDrill();
+};
+window.copyPostmortemTpl = (cid) => {
+  const tpl = `## 复盘记录 ${cid}\n1. 用户遇到什么症状与影响范围：\n2. 第一个假设及支持/推翻证据：\n3. 最小止损与恢复动作：\n4. 业务恢复与排除监控漏采证据：\n5. 新增防护/测试与复测条件：`;
+  navigator.clipboard?.writeText(tpl);
 };
 
 let inDocComposing = false;

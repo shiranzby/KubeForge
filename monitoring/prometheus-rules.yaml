@@ -30,6 +30,59 @@ spec:
             summary: "KubeForge HTTP 5xx error rate > 5% on route {{ $labels.route }}"
             description: "5xx ratio exceeded 5% over the last 2 minutes for route {{ $labels.route }} (zero-RPS guard prevents NaN)."
 
+        # T09: Dedicated canary error rate guard.
+        # Under 90/10 split: stable 900 ok + canary 80 ok / 20 fail -> global error is 2% (<5% silent!),
+        # while canary error is 20% (>5%) and fires immediately here.
+        - alert: KubeForgeCanaryHighErrorRate
+          expr: |
+            sum by (namespace, route) (rate(kubeforge_http_requests_total{track="canary",status=~"5.."}[2m]))
+            /
+            clamp_min(sum by (namespace, route) (rate(kubeforge_http_requests_total{track="canary"}[2m])), 0.001) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+            track: canary
+          annotations:
+            summary: "Canary HTTP 5xx error rate > 5% on route {{ $labels.route }}"
+            description: "Canary track failed >5% in 2m even if overall blended error rate stays below 5%. Roll back X-Canary/weight."
+
+        # T04/T09: Detect missing canary scrape targets (distinguish "0 errors" from "telemetry blind spot").
+        - alert: KubeForgeCanaryMetricsAbsent
+          expr: |
+            (kube_deployment_spec_replicas{namespace="kubeforge",deployment="kubeforge-go-canary"} > 0)
+            unless on (namespace)
+            (count by (namespace) (up{namespace="kubeforge",track="canary"} == 1) > 0)
+          for: 2m
+          labels:
+            severity: warning
+            track: canary
+          annotations:
+            summary: "Canary deployment has desired replicas > 0 but Prometheus scrape target is missing"
+            description: "Verify Service kubeforge-go-canary carries labels kubeforge.io/monitor=true and track=canary."
+
+        # T24: Multi-window SLO burn rate alert (30d availability target 99.9% -> allowed error ratio 0.001).
+        # Example: 2% global error rate = 0.02 / 0.001 = 20x burn rate (> 14.4x page threshold).
+        - alert: KubeForgeSLOBurnRateFast
+          expr: |
+            (
+              sum(rate(kubeforge_http_requests_total{status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(kubeforge_http_requests_total[5m])), 0.001)
+            ) / 0.001 > 14.4
+            and
+            (
+              sum(rate(kubeforge_http_requests_total{status=~"5.."}[1h]))
+              /
+              clamp_min(sum(rate(kubeforge_http_requests_total[1h])), 0.001)
+            ) / 0.001 > 14.4
+          for: 2m
+          labels:
+            severity: critical
+            slo: "99.9"
+          annotations:
+            summary: "KubeForge 99.9% SLO error budget burn rate > 14.4x (fast burn)"
+            description: "At 14.4x burn, 2% of the 30-day error budget (1,000 fails per 1M reqs) burns in 1 hour."
+
         - alert: KubeForgeHighMemoryUsage
           expr: |
             sum by (namespace, pod, container) (
@@ -49,8 +102,6 @@ spec:
             description: "Approaching OOMKilled threshold (excludes pods without memory limits and pause container POD)."
 
         # Note (Kubernetes 1.33+): Endpoints API is deprecated in favor of EndpointSlice.
-        # On kube-state-metrics v2.15+, you can migrate to kube_endpointslice_address_available / serving count
-        # once your cluster's kube-state-metrics dashboard rules are upgraded.
         - alert: KubeForgeServiceNoEndpoints
           expr: kube_endpoint_address_available{namespace="kubeforge"} == 0
           for: 30s

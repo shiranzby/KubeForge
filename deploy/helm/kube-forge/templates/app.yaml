@@ -4,6 +4,7 @@ metadata:
   name: {{ include "kube-forge.fullname" . }}
   labels:
     {{- include "kube-forge.labels" . | nindent 4 }}
+    track: stable
     version: {{ .Values.image.tag | quote }}
 spec:
   replicas: {{ .Values.replicaCount }}
@@ -14,6 +15,7 @@ spec:
     metadata:
       labels:
         {{- include "kube-forge.selectorLabels" . | nindent 8 }}
+        track: stable
         version: {{ .Values.image.tag | quote }}
       annotations:
         prometheus.io/scrape: "true"
@@ -116,6 +118,8 @@ metadata:
   name: {{ include "kube-forge.fullname" . }}
   labels:
     {{- include "kube-forge.labels" . | nindent 4 }}
+    track: stable
+    kubeforge.io/monitor: "true"
 spec:
   type: {{ .Values.service.type }}
   selector:

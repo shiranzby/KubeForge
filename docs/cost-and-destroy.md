@@ -17,16 +17,23 @@
 
 ## 二、GCP 云原生资源计费规则与隐性踩坑清单
 
-| 资源 | 计费规则 | 本次学习省钱/防坑策略 |
-| --- | --- | --- |
-| **GKE 控制面** | 标准价 `$0.10/小时`（约 `$74.40/月`） | 选 **Zonal 单可用区集群（`us-central1-a`）**，由 **GKE Free Tier** 每月 `$74.40` 免费额度全额抵扣 |
-| **GKE Worker 节点（standard · 默认推荐）** | `e2-standard-2` Spot 约 **`$0.02/小时`/台** | `2 × e2-standard-2`（**4C / 16G**, `UBUNTU_CONTAINERD`），覆盖 Core + 任意单模块（含 Rook-Ceph），合计仅约 **`$0.04/h`** |
-| **GKE Worker 节点（fullstack · 全栈联调）** | `n2-standard-4` Spot 约 **`$0.04/小时`/台** | `2 × n2-standard-4`（**8C / 32G**, `default-pool` / `UBUNTU_CONTAINERD`，避开 `E2_CPUS=8` 与 `k8s-mgr` 碰撞，使用 `N2_CPUS=32` 配额），实测 7 层 24 组件稳态工作集 **`17.4 GiB / 26.45 GiB`**（Profile 叠加预估上限 **`24.2 GiB`**），合计约 **`$0.08/h`** |
-| **L7 负载均衡（隐性大坑）** | Ingress / Gateway API 创建的 Forwarding Rule 约 **`$0.025/小时`（约 `$18/月`）** | 删除集群前先执行 `kubectl -n kubeforge delete gateway,httproute,ingress,svc --all`，防止孤儿转发规则持续扣费 |
-| **公网 IPv4（隐性大坑）** | 运行中临时 IPv4 或保留未绑定静态 IPv4 均按 **`$0.005/小时`** 计费 | 绝不保留无用静态 IPv4；停止 `k8s-mgr` 后临时 IP 自动释放，计费归 `$0.00` |
-| **GCE 云盘 / PVC** | `pd-standard` 约 `$0.04/GiB·月` | Loki 用的 5Gi `standard-rwo` PVC 在销毁前显式删除；仅保留 `k8s-mgr` 30GB 系统盘（内含 `jenkins_home` 与 **`kuboard_data`** Docker 持久化卷，约 `$1.20/月`，赠金覆盖） |
-| **Artifact Registry** | 每结算账号每月 **前 0.5 GiB 免费** | `kube-forge` 存放 `kubeforge-go:v2.0.0/v2.1.0/v2.2.0`（~7 MB/个）、`kubeforge-operator:v1.0.0`（~6 MB）与 `kubeforge-nginx:v1.0.0/v1.0.1`（~21 MB/个），合计仅 **~69 MB**（约 0.07 GiB），永久保留 **`$0.00`** |
-| **管理节点 `k8s-mgr`** | `e2-medium` 仅在 `RUNNING` 状态计费 | 停机（`TERMINATED`）后 CPU / 内存 / 临时公网 IP 全部 **`$0.00`**，工具、Jenkins 与 Kuboard v3 数据全量保留在系统盘 |
+| 资源 | 标价 / 免费层规则 | 0 节点暂停时是否计费 | 本次实测校准与省钱/防坑策略 |
+| --- | --- | --- | --- |
+| **GKE 控制面** | `$0.10/小时`（约 `$74.40/月`） | 免费层抵扣为 `$0` | 选 **Zonal 单可用区集群（`us-central1-a`）**，前 1 套集群控制面由 **GKE Free Tier** 100% 免除（账单中 `6.06h = HK$4.74` 已自动免除） |
+| **GKE Worker 节点（standard · 默认）** | `e2-standard-2` Spot 约 **`HK$0.56/h`**（双节点算力） | 缩至 0 后算力 **`$0/h`** | `2 × e2-standard-2`（**4C / 16G**, `UBUNTU_CONTAINERD`），覆盖 Core + 任意单模块（含 Rook-Ceph） |
+| **GKE Worker 节点（fullstack · 全栈）** | `n2-standard-4` Spot 约 **`HK$1.92/h`**（双节点算力） | 缩至 0 后算力 **`$0/h`** | `2 × n2-standard-4`（**8C / 32G**, `UBUNTU_CONTAINERD`，避开 `E2_CPUS=8` 与 `k8s-mgr` 碰撞），实测 7 层稳态工作集 **`17.4 / 26.45 GiB`** |
+| **托管 Prometheus（GMP · 隐性刺客 #1）** | 按百万样本计费 | 缩至 0 后停止写入 | 两日实测误被默认开启产生 **`HK$2.63`**；`scripts/up_gke.sh` 已默认加 **`--no-enable-managed-prometheus`**，使用集群内开源 Prometheus 即可 100% 省去 |
+| **Network Intelligence Center（隐性刺客 #2）** | 按在线资源小时附加遥测费 | 停机/删群后归零 | 两日实测曾打开拓扑/分析器产生 **`HK$4.20`**（`1.54+1.54+1.12`）；实验期间避免常驻开启即可省去 |
+| **L7 负载均衡** | Forwarding Rule 约 **`$0.025/小时`（`~$18/月`）** | **若未 `--detach-lb` 会继续计费** | 休眠/销毁前先删 `Gateway` / `HTTPRoute` / `Ingress` / `LoadBalancer` Service，防止孤儿转发规则 |
+| **公网 IPv4** | 临时/未绑定静态 IPv4 约 **`$0.005/小时`** | 停机后临时 IP 自动释放 | 绝不保留无用静态 IPv4 |
+| **GCE 云盘 / PVC** | `pd-standard` 约 **`$0.04/GiB·月`**（`~HK$0.31/天` / 30GB） | **是！磁盘仍静态计费** | 若结算账号首块免费 30GB 盘已被其他项目占用，`k8s-mgr` 30GB 系统盘在停机态仍按约 `HK$0.31/天` 计费（72 天仅 `~HK$22.5`）；彻底退役时删盘归零 |
+| **Artifact Registry** | 每结算账号每月 **前 `0.5 GiB` 免费** | 免费额度内 **`$0`** | 当前 `kube-forge` 仓仅约 **`37.3 MB`**（`0.036 GiB`），远低于 `0.5 GiB` 阈值 |
+| **管理节点 `k8s-mgr`** | `e2-medium` 仅在 `RUNNING` 计费 | 停机后算力与临时 IP **`$0/h`** | 工具、`jenkins_home` 与 `kuboard_data` 保留在系统盘 |
+
+> **关键财务边界三区分（防误判）**：
+> 1. **暂停（`pause_lab.sh`）vs 销毁（`down_gke.sh` + `cleanup_gcp_api.py --apply`）**：0 节点暂停只把**节点算力**降为 `$0/h`，PVC 与 `k8s-mgr` 30GB 盘（及未卸下的 LB）**仍会按月产生少量静态存储费**；只有删除云盘/LB 才是彻底归零。
+> 2. **标价毛额 vs Free Tier 自动免除 vs 赠金抵扣**：结算控制台 `Live costs by SKU` 页面**不含迎新/开发者促销赠金**；两天 4 轮实验毛额约 `HK$48` → Free Tier 减免后净额 `HK$23.69`（含共用账号下旧项目 `us-sc-compute-engine` 背景杂费 `~HK$3.7`）→ 由 `$300` 迎新赠金（剩余 `~HK$2,327`）全额抵扣，信用卡实付 **`HK$0.00`**。
+> 3. **预算告警（Budget Alert）vs 真正停机限制**：`k8s-learn-budget-guard`（`HKD 200/月`）**只发邮件提醒，绝不会自动关机**；真实停机必须由本机执行 `pause_lab.sh` 或先只读巡检 `python scripts/cleanup_gcp_api.py --project=k8s-learn-shy`，再显式确认执行 `python scripts/cleanup_gcp_api.py --apply --project=k8s-learn-shy --yes`。
 
 ---
 

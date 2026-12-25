@@ -21,16 +21,20 @@ import (
 )
 
 type shcSpec struct {
-	TargetURL       string `json:"targetUrl"`
-	IntervalSeconds int    `json:"intervalSeconds,omitempty"`
-	ExpectStatus    int    `json:"expectStatus,omitempty"`
+	TargetURL        string `json:"targetUrl"`
+	IntervalSeconds  int    `json:"intervalSeconds,omitempty"`
+	ExpectStatus     int    `json:"expectStatus,omitempty"`
+	FailureThreshold int    `json:"failureThreshold,omitempty"`
+	SuccessThreshold int    `json:"successThreshold,omitempty"`
 }
 
 type shcStatus struct {
 	Phase               string `json:"phase"`
 	HTTPStatus          int    `json:"httpStatus"`
 	LastChecked         string `json:"lastChecked"`
+	LastTransitionTime  string `json:"lastTransitionTime,omitempty"`
 	ConsecutiveFailures int    `json:"consecutiveFailures"`
+	ConsecutiveSuccess  int    `json:"consecutiveSuccess,omitempty"`
 	Message             string `json:"message"`
 }
 
@@ -347,6 +351,49 @@ func (c *controller) patchStatus(ctx context.Context, name string, st shcStatus)
 	return nil
 }
 
+// statusMeaningfullyChanged prevents redundant /status PATCH writes on steady-state polls (T12).
+func statusMeaningfullyChanged(prev, next shcStatus) bool {
+	return prev.Phase != next.Phase ||
+		prev.HTTPStatus != next.HTTPStatus ||
+		prev.ConsecutiveFailures != next.ConsecutiveFailures ||
+		prev.ConsecutiveSuccess != next.ConsecutiveSuccess ||
+		prev.Message != next.Message
+}
+
+func applyThresholdTransition(prev, probe shcStatus, spec shcSpec, nowStr string) shcStatus {
+	failThr := spec.FailureThreshold
+	if failThr <= 0 {
+		failThr = 1
+	}
+	okThr := spec.SuccessThreshold
+	if okThr <= 0 {
+		okThr = 1
+	}
+	out := probe
+	out.LastChecked = nowStr
+	out.LastTransitionTime = prev.LastTransitionTime
+
+	if probe.Phase == "Healthy" {
+		out.ConsecutiveFailures = 0
+		out.ConsecutiveSuccess = prev.ConsecutiveSuccess + 1
+		if prev.Phase != "" && prev.Phase != "Healthy" && out.ConsecutiveSuccess < okThr {
+			out.Phase = prev.Phase
+			out.Message = fmt.Sprintf("recovering (%d/%d): %s", out.ConsecutiveSuccess, okThr, probe.Message)
+		}
+	} else {
+		out.ConsecutiveSuccess = 0
+		out.ConsecutiveFailures = prev.ConsecutiveFailures + 1
+		if prev.Phase == "Healthy" && out.ConsecutiveFailures < failThr {
+			out.Phase = "Healthy"
+			out.Message = fmt.Sprintf("pending degraded (%d/%d): %s", out.ConsecutiveFailures, failThr, probe.Message)
+		}
+	}
+	if out.Phase != prev.Phase || out.LastTransitionTime == "" {
+		out.LastTransitionTime = nowStr
+	}
+	return out
+}
+
 func (c *controller) reconcileOnce(ctx context.Context) error {
 	items, err := c.listObjects(ctx)
 	if err != nil {
@@ -356,6 +403,7 @@ func (c *controller) reconcileOnce(ctx context.Context) error {
 		c.lastProbe = make(map[string]time.Time)
 	}
 	now := c.now()
+	nowStr := now.UTC().Format(time.RFC3339)
 	seen := make(map[string]struct{}, len(items))
 	for _, obj := range items {
 		ns := obj.Metadata.Namespace
@@ -371,13 +419,17 @@ func (c *controller) reconcileOnce(ctx context.Context) error {
 		}
 		c.lastProbe[key] = now
 
-		next := evaluateProbe(ctx, c.probeClient, obj.Spec, obj.Status.ConsecutiveFailures)
+		rawNext := evaluateProbe(ctx, c.probeClient, obj.Spec, obj.Status.ConsecutiveFailures)
+		next := applyThresholdTransition(obj.Status, rawNext, obj.Spec, nowStr)
+		if !statusMeaningfullyChanged(obj.Status, next) {
+			continue
+		}
 		if err := c.patchStatus(ctx, obj.Metadata.Name, next); err != nil {
 			log.Printf("reconcile error name=%s err=%v", obj.Metadata.Name, err)
 			continue
 		}
-		log.Printf("reconciled shc=%s target=%s interval=%s phase=%s http=%d failures=%d",
-			key, obj.Spec.TargetURL, interval, next.Phase, next.HTTPStatus, next.ConsecutiveFailures)
+		log.Printf("reconciled shc=%s target=%s interval=%s phase=%s http=%d failures=%d successes=%d",
+			key, obj.Spec.TargetURL, interval, next.Phase, next.HTTPStatus, next.ConsecutiveFailures, next.ConsecutiveSuccess)
 	}
 	for k := range c.lastProbe {
 		if _, ok := seen[k]; !ok {

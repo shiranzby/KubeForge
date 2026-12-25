@@ -37,12 +37,14 @@ spec:
               value: "v2.2.0-canary"
             - name: GIT_SHA
               value: "canary10"
+            # Aligned with stable defaults (T03). To inject faults in an isolated lab drill,
+            # apply deploy/gateway/03-canary-fault-overlay.yaml and restore this file afterward.
             - name: ENABLE_DEBUG_FAULT
-              value: "true"
+              value: "false"
             - name: REDIS_ADDR
               value: "kubeforge-redis:6379"
             - name: REDIS_REQUIRED
-              value: "false"
+              value: "true"
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -80,6 +82,8 @@ metadata:
   labels:
     app: kubeforge-go-canary
     tier: backend-go
+    track: canary
+    kubeforge.io/monitor: "true"
 spec:
   type: ClusterIP
   selector:

@@ -984,9 +984,13 @@ gcloud compute forwarding-rules list --project=k8s-learn-shy
 
 ---
 
+> **隔离故障开关与退役迁移说明（`T03 / T14`）**：
+> - `deploy/gateway/02-httproute-canary.yaml` 现已与稳定版对齐为安全默认值（`ENABLE_DEBUG_FAULT: "false"`、`REDIS_REQUIRED: "true"`），并补齐 `kubeforge.io/monitor: "true"` 与 `track: canary` 监控发现标签。做混沌演练时请单独施加 **`deploy/gateway/03-canary-fault-overlay.yaml`**，演练完毕立即重 apply `02-httproute-canary.yaml` 复位。
+> - 社区 `kubernetes/ingress-nginx` 已宣布于 2026-03 退役（见第 19 册历史对照），新项目推荐主线统一使用本册 **Gateway API**。
+
 > **下课省钱操作：隔夜 0 节点休眠 vs 跨周彻底销毁**
 > - **隔夜 1–3 天内继续学**：**本册网关规则最吃钱（约 `$0.025/h ≈ $18/月`）！** 务必加 `--detach-lb` 执行 `bash scripts/pause_lab.sh --detach-lb`，删掉收费 LB/Gateway/Ingress 并把节点缩 `0` 停 `k8s-mgr`，保留全部集群对象；次日 2 分钟唤醒并重 apply 网关 YAML。
-> - **跨周超过 3 天不用**：执行 `bash scripts/down_gke.sh` 逆序销毁集群与网关，再用 `python scripts/cleanup_gcp_api.py` 确认 Forwarding Rule 与静态 IP 严格归 `0`。
+> - **跨周超过 3 天不用**：执行 `bash scripts/down_gke.sh` 逆序销毁集群与网关，再用 `python scripts/cleanup_gcp_api.py --project=<PROJECT_ID>` 只读巡检（需执行清理时加 `--apply --project=<PROJECT_ID> --yes`）确认 Forwarding Rule 与静态 IP 严格归 `0`。
 
 ---
 

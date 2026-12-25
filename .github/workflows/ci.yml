@@ -1,0 +1,54 @@
+name: KubeForge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python test deps
+        run: python -m pip install --upgrade pip pyyaml pillow
+
+      - name: Go unit tests (app-go)
+        working-directory: app-go
+        run: go test ./...
+
+      - name: Go unit tests (operator)
+        working-directory: operator
+        run: go test ./...
+
+      - name: Cleanup script safety unit tests (T01, offline mock)
+        run: python scripts/test_cleanup_gcp_api.py
+
+      - name: Cross-file manifests, ServiceMonitor & SLO rules gate (T03-T05/T09/T13/T24)
+        run: python scripts/verify_manifests_and_rules.py
+
+      - name: Tutorials integrity & secret-leak check
+        run: python scripts/verify_tutorials.py
+
+      - name: Portal static JS/DOM QA gate
+        run: node scripts/verify_portal.js

@@ -751,7 +751,7 @@ kubectl -n kubeforge delete deployment kubeforge-ha-demo
 
 ### 休眠 vs 彻底销毁决策对照表
 
-| 场景维度 | 模式 A：隔夜 0 节点休眠（`pause_lab.sh`） | 模式 B：跨周彻底销毁（`down_gke.sh` + `cleanup_gcp_api.py`） |
+| 场景维度 | 模式 A：隔夜 0 节点休眠（`pause_lab.sh`） | 模式 B：跨周彻底销毁（`down_gke.sh` + `cleanup_gcp_api.py --apply`） |
 | --- | --- | --- |
 | **适用停学时长** | 连续学习期（隔夜 / 停学 **≤ 3 天**） | 停学 **> 3 天** 或全部结课归档 |
 | **GKE 控制面 & `etcd` 状态** | **100% 保留**（Zonal Free Tier **`$0/h`**） | 彻底删除 |
@@ -792,7 +792,7 @@ bash scripts/resume_lab.sh --chapter 14
 powershell -ExecutionPolicy Bypass -File scripts/tunnel_helper.ps1
 ```
 
-> **成本红线提醒**：`pause_lab.sh` 会刻意保留你的 `rook-osd-*`（3×20G，约 `$2.4/月`）和 `loki` PVC（5G，约 `$0.20/月`）以免丢实验数据；如果接下来超过 3 天不碰集群，请务必改跑 `bash scripts/down_gke.sh` + `python scripts/cleanup_gcp_api.py` 彻底清空孤儿磁盘与负载均衡！
+> **成本红线提醒**：`pause_lab.sh` 会刻意保留你的 `rook-osd-*`（3×20G，约 `$2.4/月`）和 `loki` PVC（5G，约 `$0.20/月`）以免丢实验数据；`scripts/up_gke.sh` 现已默认附带 `--no-enable-managed-prometheus` 避免 GMP 双写采样费（`HK$2.63/两天实测`）。如果超过 3 天不碰集群，请先跑只读巡检 `python scripts/cleanup_gcp_api.py --project=<PROJECT_ID>`，核对列表后再显式执行 `bash scripts/down_gke.sh && python scripts/cleanup_gcp_api.py --apply --project=<PROJECT_ID> --yes`！
 
 ---
 

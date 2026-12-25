@@ -821,8 +821,8 @@ terraform plan
 ---
 
 > **下课省钱操作：隔夜 0 节点休眠 vs 跨周彻底销毁**
-> - **隔夜 1–3 天内继续学（Mode A）**：`bash scripts/pause_lab.sh --detach-lb`（保留 `etcd` 全部集群进度、算力归 `$0/h`，次日 `resume_lab.sh --chapter 12` 2 分钟恢复）。
-> - **跨周超过 3 天不用（Mode B）**：`bash scripts/down_gke.sh` + `gcloud compute instances stop k8s-mgr`（或本机 `python scripts/cleanup_gcp_api.py`），核验 6 条巡检命令全部归零！
+> - **隔夜 1–3 天内继续学（Mode A）**：`bash scripts/pause_lab.sh --detach-lb`（保留 `etcd` 全部集群进度、算力归 `$0/h`，次日 `resume_lab.sh --chapter 12` 2 分钟恢复；注意仍有静态盘费约 `HK$0.31/天` / 30GB）。
+> - **跨周超过 3 天不用（Mode B）**：`bash scripts/down_gke.sh` + 先只读巡检 `python scripts/cleanup_gcp_api.py --project=<PROJECT_ID>`（默认零写入），确认清单后显式执行 `python scripts/cleanup_gcp_api.py --apply --project=<PROJECT_ID> --yes`，核验全部实验资源归零！
 
 ---
 

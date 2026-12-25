@@ -853,6 +853,11 @@ argocd app rollback kubeforge-go 1
 | 浏览器打开 `127.0.0.1:18443` 提示不安全证书 | Argo CD 默认启用自签 TLS | 实验环境点「继续前往」；CLI 登录加 `--insecure` |
 | `argocd-server` 转发断开或提示 `connection refused` | `port-forward` 后台进程因网络抖动退出 | 重新运行 `kubectl -n argocd port-forward svc/argocd-server 18443:443 >/tmp/pf-argocd.log 2>&1 &` |
 | `git-server` Pod 重启后仓库空了 | 实验清单用了 `emptyDir: {}` | 重跑一遍 `bash scripts/setup_argocd_gitops_demo.sh` 恢复；生产务必改用外部 Git 平台 |
+| Argo CD 渲染跳过 `ServiceMonitor` | 离线/先装应用时 `.Capabilities.APIVersions.Has` 为假 | 先装监控栈（推荐）再同步应用，或在确认 CRD 已存在后显式设置 `serviceMonitor.forceRender: true` |
+
+> **Helm / Argo CD 与监控栈安装顺序双路线（`T05`）**：
+> 1. **路线 A（推荐）**：先安装 `kube-prometheus-stack` 确认 `ServiceMonitor` CRD 就绪 → 再同步 `kubeforge-go` Chart，自动渲染 `ServiceMonitor` 并抓取 `track=stable` / `track=canary` 双版本。
+> 2. **路线 B（先应用后监控）**：先装应用时因缺少 CRD 模板会静默跳过 `ServiceMonitor`（不报错）；补装监控栈后必须重跑 `helm upgrade` 或触发 Argo CD 刷新重新渲染（或离线阶段开启 `serviceMonitor.forceRender: true`），切勿同时手工再建重复 `ServiceMonitor`。
 
 ### 7.4 一键清理回滚（恢复到接入 GitOps 前）
 

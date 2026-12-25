@@ -49,4 +49,6 @@ echo "=== 5. Check residual billable resources ==="
 echo "--- Artifact Registry Images (free up to 0.5 GiB) ---"
 gcloud artifacts docker images list "${REGION}-docker.pkg.dev/${PROJECT}/kube-forge" --include-tags || true
 
-echo "Done! Remember to stop k8s-mgr VM and run scripts/cleanup_gcp_api.py for full LB/IP/disk sweep."
+echo "Done! Next steps:"
+echo "  1. Read-only audit (0 writes): python scripts/cleanup_gcp_api.py --project=${PROJECT}"
+echo "  2. Guarded cleanup (requires explicit confirmation): python scripts/cleanup_gcp_api.py --apply --project=${PROJECT} --yes"

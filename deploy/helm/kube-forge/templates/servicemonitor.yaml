@@ -1,4 +1,4 @@
-{{- if and .Values.serviceMonitor.enabled (.Capabilities.APIVersions.Has "monitoring.coreos.com/v1/ServiceMonitor") }}
+{{- if and .Values.serviceMonitor.enabled (or .Values.serviceMonitor.forceRender (.Capabilities.APIVersions.Has "monitoring.coreos.com/v1/ServiceMonitor")) }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -9,7 +9,10 @@ metadata:
 spec:
   selector:
     matchLabels:
-      {{- include "kube-forge.selectorLabels" . | nindent 6 }}
+      kubeforge.io/monitor: "true"
+  targetLabels:
+    - track
+    - app
   endpoints:
     - port: http
       path: /metrics

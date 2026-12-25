@@ -898,6 +898,19 @@ kubectl -n kubeforge delete svc fault-broken-svc --ignore-not-found
 
 ---
 
+> **双版本采集修复、灰度漏报对照与 `99.9%` SLO 演算（`T04 / T09 / T24`）**：
+> - **修复漏采**：`templates/servicemonitor.yaml` 已改为按 `kubeforge.io/monitor: "true"` 同时发现稳定版（`track: stable`）与灰度版（`track: canary`）Service，并经 `targetLabels: [track, app]` 写入指标维度，消除此前仅选 `app: kubeforge-go` 导致灰度漏采的盲区。
+> - **为什么不能只看全局 `5%` 告警**：
+>
+> | 同一窗口合成样本 | 稳定版 | 灰度版 | 整体错误率 | 灰度错误率 | 告警判断 |
+> | --- | --- | --- | --- | --- | --- |
+> | 正常 | 900 成功 | 100 成功 | `0.0%` | `0.0%` | 全部健康（双目标活跃） |
+> | **灰度异常（经典漏报）** | 900 成功 | 80 成功 / 20 失败 | **`2.0%`** | **`20.0%`** | 全局 `5%` 沉默！**`KubeForgeCanaryHighErrorRate` 与 `KubeForgeSLOBurnRateFast` 立即触发** |
+> | 灰度漏采 | 可见 900 成功 | 入口 100 请求，应用无指标 | 失真 | 无数据 | **`KubeForgeCanaryMetricsAbsent`** 报警（绝不当作“零错误”） |
+> | 无请求 | 0 次 | 0 次 | 未定义 | 未定义 | `clamp_min(..., 0.001)` 防除零 `NaN`，另看主动探测 |
+>
+> - **错误预算与燃烧率验算**：按 30 天可用性 SLO **`99.9%`**（允许错误率 `0.1%`），100 万有效请求允许失败 **`1,000` 次**。上述 `20` 次失败消耗该月度预算的 **`2.0%`**；短窗口整体错误率 `2.0%` 相对允许比例 `0.1%` 的燃烧率 = **`20x`**（高于快速报警阈值 `14.4x`）。可用 `python scripts/verify_manifests_and_rules.py` 离线复算全部 4 组样本。
+
 > **下课省钱操作：隔夜 0 节点休眠 vs 跨周彻底销毁**
 > - **隔夜 1–3 天内继续学**：`bash scripts/pause_lab.sh --detach-lb`（保留 `etcd` 与 `storage-loki-0` 5Gi 云盘仅约 `$0.20/月`，算力费用归 `$0/h`；次日 2 分钟恢复）。
 > - **跨周超过 3 天不用**：执行 `bash scripts/down_gke.sh`（注意脚本会**先删 `statefulset loki` 解锁，再删 `pvc --all`**，严防 5Gi 孤儿云盘持续计费！），再停 `k8s-mgr`。

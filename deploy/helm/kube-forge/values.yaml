@@ -104,7 +104,9 @@ redis:
       memory: 96Mi
 
 serviceMonitor:
-  # Automatically skipped when the monitoring.coreos.com/v1/ServiceMonitor CRD is not installed
+  # Automatically skipped when the monitoring.coreos.com/v1/ServiceMonitor CRD is not installed.
+  # Set forceRender: true only when rendering offline or when kube-prometheus-stack CRDs are pre-installed via another pipeline stage.
   enabled: true
+  forceRender: false
   interval: 15s
   releaseLabel: kube-prom-stack

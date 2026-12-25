@@ -695,6 +695,80 @@ def main() -> int:
         assert len(mob["cinLinks"]) >= 2 and mob["cinLinks"][1] > mob["cinLinks"][0] + 10, f"Mobile inline nav not stacked 1/row: {mob}"
         assert mob_home["scrollW"] <= 391 and mob_home["mbnCount"] == 5, mob_home
 
+        # 13. Verify T06 scope filter, T10 zero-spoiler blind drill, T15 section resume & clear, T17 exact filename search
+        set_vp(cdp, 1440, 900)
+        new_feats = cdp.eval("""(async () => {
+          // T06: arch scope filter
+          switchView('arch');
+          await new Promise(r => setTimeout(r, 120));
+          setArchScope('core');
+          const coreActive = document.querySelectorAll('#panoSvg .node:not(.dimmed)').length;
+          setArchScope('elective');
+          const elecActive = document.querySelectorAll('#panoSvg .node:not(.dimmed)').length;
+          setArchScope('all');
+          const allActive = document.querySelectorAll('#panoSvg .node:not(.dimmed)').length;
+
+          // T10: blind drill zero-spoiler before reveal + hints + reveal + variant toggle
+          openBlindDrill(3); // INC-04 canary blind spot
+          await new Promise(r => setTimeout(r, 150));
+          const bodyBefore = document.getElementById('blindDrillBody').innerText;
+          const noRevealBefore = !bodyBefore.includes('本变体根因结论');
+          stepBlindHint();
+          const bodyHint = document.getElementById('blindDrillBody').innerText;
+          const hintShown = bodyHint.includes('提示 1/3');
+          revealBlindAnswer();
+          const bodyAfter = document.getElementById('blindDrillBody').innerText;
+          const revealedOk = bodyAfter.includes('本变体根因结论') && bodyAfter.includes('最小止损与修复步骤');
+          toggleBlindVariant();
+          const varReset = !document.getElementById('blindDrillBody').innerText.includes('本变体根因结论');
+          closeBlindDrill();
+
+          // T15: section-level resume + clear
+          localStorage.removeItem('kf_reading_pos_v5');
+          localStorage.removeItem('kf_last_vol_v4');
+          syncCatalogProgress();
+          const firstVisitBtn = document.getElementById('resumeReadingBtn').textContent;
+          openVolume('06', { headingText: '探针' });
+          await new Promise(r => setTimeout(r, 200));
+          backToCourseCatalog();
+          syncCatalogProgress();
+          const savedBtn = document.getElementById('resumeReadingBtn').textContent;
+          const clearVis = getComputedStyle(document.getElementById('clearResumeBtn')).display !== 'none';
+          clearReadingPos();
+          const afterClearBtn = document.getElementById('resumeReadingBtn').textContent;
+
+          // T17: exact filename search ranks file first
+          openCmd();
+          const inp = document.getElementById('cmdInput');
+          inp.value = 'cleanup_gcp_api.py';
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 80));
+          const topCleanup = document.querySelector('#cmdList .cmd-item-title')?.innerText || '';
+          inp.value = '_helpers.tpl';
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 80));
+          const topHelpers = document.querySelector('#cmdList .cmd-item-title')?.innerText || '';
+          inp.value = 'OOMKilled';
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 80));
+          const oomHits = document.querySelectorAll('#cmdList .cmd-item').length;
+          closeCmd();
+
+          return { coreActive, elecActive, allActive, noRevealBefore, hintShown, revealedOk, varReset, firstVisitBtn, savedBtn, clearVis, afterClearBtn, topCleanup, topHelpers, oomHits };
+        })()""")
+        print("T06/T10/T15/T17 CHECK:", json.dumps(new_feats, ensure_ascii=False))
+        assert new_feats["allActive"] == 33 and 10 <= new_feats["coreActive"] <= 20 and new_feats["coreActive"] + new_feats["elecActive"] == 33, new_feats
+        assert new_feats["noRevealBefore"] and new_feats["hintShown"] and new_feats["revealedOk"] and new_feats["varReset"], new_feats
+        assert "起步" in new_feats["firstVisitBtn"] and "继续上次学习" in new_feats["savedBtn"] and new_feats["clearVis"] and "起步" in new_feats["afterClearBtn"], new_feats
+        assert "cleanup_gcp_api.py" in new_feats["topCleanup"] and "_helpers.tpl" in new_feats["topHelpers"] and new_feats["oomHits"] >= 3, new_feats
+
+        # Save visual proof of blind drill modal
+        cdp.eval("switchView('course'); openBlindDrill(3);")
+        time.sleep(0.25)
+        shot_bd = cdp.send("Page.captureScreenshot", {"format": "png"})
+        (ROOT / "scratch" / "qa-blind-drill.png").write_bytes(base64.b64decode(shot_bd["result"]["data"]))
+        cdp.eval("closeBlindDrill();")
+
         # Runtime console exceptions / failed HTTP requests
         errs = [e for e in cdp.events if e.get("method") == "Runtime.exceptionThrown"]
         bad_http = [

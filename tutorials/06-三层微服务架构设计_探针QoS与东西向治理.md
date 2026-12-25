@@ -906,9 +906,11 @@ pkill -f "port-forward svc/kubeforge-frontend" 2>/dev/null || true
 
 ---
 
+> **主线串联提示（`GET /api/items` 实验主线 `T08`）**：第 `06–10` 册用同一条 `GET /api/items` 请求串起全链路——本册确认稳定版 `track: stable` 的三探针与 `kubeforge.io/monitor: "true"` 标签 → 第 `07` 册验证 `90/10` 灰度与隔离故障覆盖层 `deploy/gateway/03-canary-fault-overlay.yaml` → 第 `08` 册核对镜像 Digest 与 GitOps 回退 → 第 `09` 册双版本独立采集与 `20x` 燃烧率告警 → 第 `10` 册盲测止损与复盘。
+
 > **下课省钱操作：隔夜 0 节点休眠 vs 跨周彻底销毁**
 > - **隔夜 1–3 天内继续学（保留 100% 集群对象进度，算力归 `$0/h`）**：`bash scripts/pause_lab.sh --detach-lb`（清理收费 LB/Gateway/Ingress、节点池缩至 `0` 台、停机 `k8s-mgr`，保留 `etcd` 与 `kuboard_data` / `jenkins_home` 卷；次日 2 分钟恢复）。
-> - **跨周超过 3 天不用（彻底归零防隐性账单）**：`bash scripts/down_gke.sh`（逆序清理 Argo App → GW/Ingress/Svc → `sts loki` → `pvc` → 删集群），再停 `k8s-mgr` 或本机跑 `python scripts/cleanup_gcp_api.py` 确认全空。
+> - **跨周超过 3 天不用（彻底归零防隐性账单）**：`bash scripts/down_gke.sh`（逆序清理 Argo App → GW/Ingress/Svc → `sts loki` → `pvc` → 删集群），再运行只读巡检 `python scripts/cleanup_gcp_api.py --project=<PROJECT_ID>`，确认后加 `--apply --project=<PROJECT_ID> --yes` 清理。
 
 ---
 

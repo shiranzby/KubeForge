@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | **克隆教学仓库** | `k8s-learn-gcp/` | 全部脚本与教程源码 | [github.com/shiranzby/KubeForge](https://github.com/shiranzby/KubeForge) |
 | **本机休眠与恢复脚本** | `scripts/pause_lab.sh` / `resume_lab.sh` | 本机 Git Bash / WSL 专用 | [pause_lab.sh](../scripts/pause_lab.sh) · [resume_lab.sh](../scripts/resume_lab.sh) |
-| **API 清理巡检脚本** | `scripts/cleanup_gcp_api.py` | 睡前 `$0` 零燃烧审计 | [cleanup_gcp_api.py](../scripts/cleanup_gcp_api.py) |
+| **API 清理巡检脚本** | `scripts/cleanup_gcp_api.py` | 默认只读巡检（零写入）；执行清理须显式加 `--apply --project <ID> --yes` | [cleanup_gcp_api.py](../scripts/cleanup_gcp_api.py) |
 | **基线与销毁台账** | `docs/g0-env-check.md` · `docs/cost-and-destroy.md` | 环境与零残留核验 | [g0-env-check.md](../docs/g0-env-check.md) · [cost-and-destroy.md](../docs/cost-and-destroy.md) |
 | **Google Cloud 免费试用** | `$300` 迎新赠金（90 天） | 身份验证后开通 | [cloud.google.com/free](https://cloud.google.com/free) |
 | **Google Cloud SDK (`gcloud`)** | Windows / Linux CLI | 推荐 `winget` 或官方安装包 | [gcloud CLI 官方安装文档](https://cloud.google.com/sdk/docs/install) |
@@ -30,7 +30,12 @@
 
 ![GCP 注册领赠金与防扣费安全闭环](../docs/images/01f_gcp_signup_credit_safety_flow.png)
 
-> **图解导读**：绑卡仅做身份验证，未手动点升级前免费试用不会自动扣真钱；切记 Budget Alert（预算告警）**只发邮件不会自动停机**，真正的 `$0.00` 防线靠每晚下课在本机跑 `pause_lab.sh` / `cleanup_gcp_api.py`。
+> **图解导读**：绑卡仅做身份验证，未手动点升级前免费试用不会自动扣真钱；切记 Budget Alert（预算告警）**只发邮件不会自动停机**，真正的 `$0.00` 防线靠每晚下课在本机跑 `pause_lab.sh`，跨周用 `python scripts/cleanup_gcp_api.py --project=<ID>` **先只读巡检**、确认无误后再显式加 `--apply --project <ID> --yes` 执行清理。
+>
+> **真实账单避坑提醒（基于两日 4 轮实测脱敏样本）**：
+> - `Live costs by SKU` 页面**不含迎新赠金抵扣**（仅反映 Free Tier 免除后的净额）；`HK$23.69` 实为 `HK$48` 毛额减免 Free Tier 后由 `$300` 迎新赠金全额覆盖（信用卡实付 `HK$0.00`）。
+> - 抓出两项默认隐性开销：**托管 Prometheus（GMP `HK$2.63`）** 与 **Network Intelligence Center（`HK$4.20`）**。`scripts/up_gke.sh` 现已默认传 **`--no-enable-managed-prometheus`**，直接省去双写采样费。
+> - 停机留盘边界：`k8s-mgr` 30GB 盘在账号首块免费 30GB 被其他项目占用时，停机仍计约 `HK$0.31/天`（72 天仅 `~HK$22.5`）；只有删盘删集群才是彻底归 `$0.00`。
 
 如果你现在连 Google Cloud 账号都还没有，先花 5 分钟完成以下 4 步；已经领完赠金的同学可直接跳到第一节「1.1 生活类比」：
 
